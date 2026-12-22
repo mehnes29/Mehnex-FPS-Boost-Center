@@ -21,7 +21,7 @@ namespace SistemMonitoru
 
     internal static class AutoUpdater
     {
-        public const string CurrentVersion = "2.5.2";
+        public const string CurrentVersion = "2.5.3";
         // Default GitHub repository (can be overridden via update_repo.txt next to MehnexFPSBoostCenter.exe)
         public const string DefaultGitHubRepo = "mehnes29/Mehnex-FPS-Boost-Center";
 
@@ -67,11 +67,11 @@ namespace SistemMonitoru
                     res.LatestVersion = string.IsNullOrEmpty(cleanLatest) ? CurrentVersion : cleanLatest;
                     res.ReleasePageUrl = string.IsNullOrEmpty(htmlUrl) ? ("https://github.com/" + repo + "/releases/latest") : htmlUrl;
                     res.DownloadUrl = assetUrl;
-                    res.ReleaseNotes = string.IsNullOrEmpty(body) ? "Yeni Ã¶zellikler, performans iyileÅŸtirmeleri ve hata dÃ¼zeltmeleri." : body.Replace("\\r\\n", "\n").Replace("\\n", "\n");
+                    res.ReleaseNotes = string.IsNullOrEmpty(body) ? "Yeni özellikler, performans iyileştirmeleri ve hata düzeltmeleri." : body.Replace("\\r\\n", "\n").Replace("\\n", "\n");
                     res.HasUpdate = IsNewerVersion(res.LatestVersion, CurrentVersion);
                     res.Message = res.HasUpdate
-                        ? string.Format("Yeni sÃ¼rÃ¼m hazÄ±r: v{0} (Mevcut: v{1})", res.LatestVersion, CurrentVersion)
-                        : string.Format("Uygulama gÃ¼ncel âœ“ (v{0})", CurrentVersion);
+                        ? string.Format("Yeni sürüm hazır: v{0} (Mevcut: v{1})", res.LatestVersion, CurrentVersion)
+                        : string.Format("Uygulama güncel ✓ (v{0})", CurrentVersion);
                 }
             }
             catch (WebException wex)
@@ -81,18 +81,18 @@ namespace SistemMonitoru
                 {
                     res.Success = true;
                     res.HasUpdate = false;
-                    res.Message = "GÃ¼ncel (v" + CurrentVersion + ") â€” HenÃ¼z GitHub Release yayÄ±nlanmamÄ±ÅŸ (" + repo + ").";
+                    res.Message = "Güncel (v" + CurrentVersion + ") — Henüz GitHub Release yayınlanmamış (" + repo + ").";
                 }
                 else
                 {
                     res.Success = false;
-                    res.Message = "GÃ¼ncelleme sunucusuna baÄŸlanÄ±lamadÄ±: " + wex.Message;
+                    res.Message = "Güncelleme sunucusuna bağlanılamadı: " + wex.Message;
                 }
             }
             catch (Exception ex)
             {
                 res.Success = false;
-                res.Message = "GÃ¼ncelleme kontrol hatasÄ±: " + ex.Message;
+                res.Message = "Güncelleme kontrol hatası: " + ex.Message;
             }
             return res;
         }
@@ -104,9 +104,9 @@ namespace SistemMonitoru
                 if (info != null && !string.IsNullOrEmpty(info.ReleasePageUrl))
                 {
                     try { Process.Start(info.ReleasePageUrl); } catch { }
-                    return "Ä°ndirme sayfasÄ± tarayÄ±cÄ±da aÃ§Ä±ldÄ±.";
+                    return "İndirme sayfası tarayıcıda açıldı.";
                 }
-                return "GeÃ§erli indirme baÄŸlantÄ±sÄ± bulunamadÄ±.";
+                return "Geçerli indirme bağlantısı bulunamadı.";
             }
 
             try
@@ -140,7 +140,7 @@ namespace SistemMonitoru
                 }
 
                 if (!File.Exists(tmpSetup) || new FileInfo(tmpSetup).Length < 500000)
-                    return "Ä°ndirilen kurulum dosyasÄ± eksik gÃ¶rÃ¼nÃ¼yor.";
+                    return "İndirilen kurulum dosyası eksik görünüyor.";
 
                 // Launch silent updater (PrepareToInstall automatically closes current KontrolPanel.exe and relaunches updated version!)
                 Process.Start(new ProcessStartInfo(tmpSetup, "/SILENT /NORESTART")
@@ -148,11 +148,11 @@ namespace SistemMonitoru
                     UseShellExecute = true,
                     Verb = "runas"
                 });
-                return "âœ“ GÃ¼ncelleme indirildi â€” kurulum otomatik baÅŸlatÄ±lÄ±yor...";
+                return "✓ Güncelleme indirildi — kurulum otomatik başlatılıyor...";
             }
             catch (Exception ex)
             {
-                return "GÃ¼ncelleme indirilemedi: " + ex.Message;
+                return "Güncelleme indirilemedi: " + ex.Message;
             }
         }
 
