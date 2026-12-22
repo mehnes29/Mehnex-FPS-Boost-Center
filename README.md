@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="screenshots/banner.png" alt="Mehnex FPS Boost Center" width="100%" />
+</p>
+
 <div align="center">
 
 # ⚡ Mehnex FPS Boost Center
