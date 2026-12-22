@@ -244,6 +244,7 @@ namespace SistemMonitoru
         private double CurFps = 0, CurFrameMs = 0, AvgFps = 0, Low1Fps = 0;
         private double FpsSum = 0;
         private int FpsCount = 0;
+        private long LastDropLogTick = 0;
 
         // Live telemetry pushed from MinimalWindow
         public double CpuTemp = -1, CpuLoad = 0, CpuClockMhz = 0, CpuPower = 0;
@@ -566,6 +567,17 @@ namespace SistemMonitoru
             double[] arr = FpsSamples.ToArray();
             Array.Sort(arr);
             Low1Fps = arr[Math.Max(0, (int)(arr.Length * 0.03))];
+
+            // Track sudden severe FPS drops (e.g. >45ms frame spike while avg > 60 FPS, throttled to once per 30s)
+            if (AvgFps >= 60 && CurFrameMs >= 45.0)
+            {
+                long now = Stopwatch.GetTimestamp();
+                if (LastDropLogTick == 0 || (now - LastDropLogTick) > Stopwatch.Frequency * 30)
+                {
+                    LastDropLogTick = now;
+                    CrashAndFeedbackTracker.LogEvent("FPS_DROP", string.Format("Anlik={0:0} FPS ({1:0.0} ms) | Ort={2:0} | %1Low={3:0} | CPU={4:0}°C | GPU={5:0}°C", CurFps, CurFrameMs, AvgFps, Low1Fps, CpuTemp, GpuTemp));
+                }
+            }
         }
 
         private void DrawFrametimeGraph()

@@ -658,10 +658,10 @@ namespace SistemMonitoru
         private bool UserDraggingSlider = false;
         private bool UpdatingFanSliders = false;
 
-        private const int TotalPageCount = 20;
-        private Button[] TabBtns = new Button[20];
-        private StackPanel[] TabPages = new StackPanel[20];
-        private Border[] TabIndicators = new Border[20];
+        private const int TotalPageCount = 21;
+        private Button[] TabBtns = new Button[21];
+        private StackPanel[] TabPages = new StackPanel[21];
+        private Border[] TabIndicators = new Border[21];
         private readonly Dictionary<int, FrameworkElement> SidebarRowMap = new Dictionary<int, FrameworkElement>();
         private readonly List<TextBlock> SidebarSectionHeaders = new List<TextBlock>();
         private TextBox TxtSidebarSearch;
@@ -670,7 +670,7 @@ namespace SistemMonitoru
         private TextBlock LblPageIcon;
         private static readonly string[] PageIcons = {
             "🌡", "🌀", "🖥", "⌨", "🖱", "🎧", "🔧", "🚀", "📊", "🧰",
-            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖"
+            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖", "🐛"
         };
         private static readonly string[] ShortPageNames = {
             "Isı & Sensörler", "Fan Kontrolü", "Tüm Cihazlar",
@@ -679,7 +679,7 @@ namespace SistemMonitoru
             "Günlük Araçlar", "Ağ & Disk", "RAM Temizleyici",
             "Ekran Kaydı & SS", "FPS Göstergesi",
             "Hızlandırma", "BIOS & Temizlik", "Tema & Görünüm",
-            "AMD X3D", "Uygulama Sınırla", "Windows Kısayolları"
+            "AMD X3D", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir"
         };
         private static readonly string[] SidebarSectionTitles = {
             "GENEL", "OYUN & PERFORMANS", "ÇEVRE BİRİMLERİ", "ARAÇLAR & SİSTEM"
@@ -688,7 +688,7 @@ namespace SistemMonitoru
             new[] { 14, 0, 1, 8 },
             new[] { 13, 7, 17, 11, 18 },
             new[] { 2, 3, 4, 5 },
-            new[] { 12, 10, 6, 15, 9, 19, 16 }
+            new[] { 12, 10, 6, 15, 9, 19, 16, 20 }
         };
 
         // UI Studio Customization State
@@ -941,7 +941,8 @@ namespace SistemMonitoru
             "Ekran Kaydı, SS & 20dk Replay", "FPS Göstergesi (HUD)",
             "Hızlandırma Merkezi", "BIOS, Güvenlik & Temizlik",
             "Tema & Görünüm Stüdyosu", "AMD X3D Performans Merkezi",
-            "Uygulama Kaynak Sınırlayıcı", "Windows Kısayolları Rehberi"
+            "Uygulama Kaynak Sınırlayıcı", "Windows Kısayolları Rehberi",
+            "Hata Bildir, Çökme & FPS Drop Takibi"
         };
         private static readonly string[] PageSubs = {
             "İşlemci çekirdekleri, ekran kartı VRAM/HotSpot, RAM, anakart ve disk ısıları",
@@ -963,7 +964,8 @@ namespace SistemMonitoru
             "16 hazır aydınlık/karanlık tema veya kendi özel renk temanı oluştur ve kaydet",
             "AMD Ryzen X3D (Tek/Çift CCD) otomatik algılama, VBS kapatma ve CCD0 oyun sabitleme",
             "Chrome, Discord gibi arka plan uygulamalarına gerçek RAM, CPU, İnternet ve GPU sınırı koy",
-            "90+ Windows 10/11 ve tarayıcı kısayolunu kategorilere göre hızlıca ara ve öğren"
+            "90+ Windows 10/11 ve tarayıcı kısayolunu kategorilere göre hızlıca ara ve öğren",
+            "Çökme ve FPS drop kayıtlarını incele, tek tıkla geliştiriciye hata veya özellik bildirimi gönder"
         };
 
         private static MediaBrush H(string hex) { return new MediaBrush((MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(hex)); }
@@ -1591,6 +1593,7 @@ namespace SistemMonitoru
             BuildX3dTab(TabPages[17]);
             BuildAppLimiterTab(TabPages[18]);
             BuildShortcutsTab(TabPages[19]);
+            BuildBugReportTab(TabPages[20]);
 
             sv.Content = contentGrid;
             mainArea.Children.Add(sv);
@@ -6768,6 +6771,20 @@ namespace SistemMonitoru
                         BtnQuickUpdate.Foreground = MediaBrushes.White;
                         BtnQuickUpdate.BorderBrush = H("#10E88A");
                         ShowQuickToast("Yeni güncelleme hazır: v" + res.LatestVersion + " ⬆");
+
+                        // Automatically notify user once per new version with exact changelog ("Şunlar düzeltildi!")
+                        try
+                        {
+                            string flagFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KontrolPanel", "last_notified_ver.txt");
+                            string lastNotified = File.Exists(flagFile) ? File.ReadAllText(flagFile).Trim() : "";
+                            if (silent && IsVisible && lastNotified != res.LatestVersion)
+                            {
+                                Directory.CreateDirectory(Path.GetDirectoryName(flagFile));
+                                File.WriteAllText(flagFile, res.LatestVersion);
+                                OnUpdateButtonClicked();
+                            }
+                        }
+                        catch { }
                     }
                     else if (!silent)
                     {
@@ -6991,6 +7008,98 @@ namespace SistemMonitoru
                 spGuide.Children.Add(new TextBlock { Text = t, FontSize = 11.2, Foreground = H("#CBD5E1"), Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
         }
 
+        private void BuildBugReportTab(StackPanel p)
+        {
+            // 1) Bug & Feature Feedback Form (Direct to GitHub Issues!)
+            StackPanel spForm;
+            p.Children.Add(MinimalRow(out spForm));
+            spForm.Children.Add(new TextBlock { Text = "🐛 Hata Bildirimi & Özellik İsteği (Doğrudan Geliştiriciye İletilir)", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 4) });
+            spForm.Children.Add(new TextBlock { Text = "Yaşadığın herhangi bir çökme, FPS drop, ping/fan/RGB hatası veya yeni özellik fikrini buradan bildir. Gönderdiğin bildirim doğrudan GitHub Issues listesine düşer, düzeltilip yeni sürümle tüm bilgisayarlara otomatik gönderilir!", FontSize = 10.8, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+
+            Grid row1 = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+            row1.ColumnDefinitions.Add(new ColumnDefinition());
+
+            StackPanel cCat = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+            cCat.Children.Add(new TextBlock { Text = "Konu / Kategori", FontSize = 10.5, Foreground = H("#94A3B8"), Margin = new Thickness(0, 0, 0, 3) });
+            ComboBox cmbCat = new ComboBox { Height = 28 };
+            cmbCat.Items.Add("Çökme / Donma");
+            cmbCat.Items.Add("Düşük FPS / Drop");
+            cmbCat.Items.Add("Ping / Jitter / PL");
+            cmbCat.Items.Add("Fan / Sıcaklık Sensörü");
+            cmbCat.Items.Add("Klavye / Mouse / RGB");
+            cmbCat.Items.Add("Ses / EQ / Kayıt");
+            cmbCat.Items.Add("Yeni Özellik İsteği");
+            cmbCat.SelectedIndex = 0;
+            cCat.Children.Add(cmbCat); Grid.SetColumn(cCat, 0); row1.Children.Add(cCat);
+
+            StackPanel cTit = new StackPanel();
+            cTit.Children.Add(new TextBlock { Text = "Kısa Başlık", FontSize = 10.5, Foreground = H("#94A3B8"), Margin = new Thickness(0, 0, 0, 3) });
+            TextBox txtBugTitle = new TextBox { Height = 28, ToolTip = "Örn: CS2 oynarken FPS HUD 0 gösteriyor" };
+            cTit.Children.Add(txtBugTitle); Grid.SetColumn(cTit, 1); row1.Children.Add(cTit);
+            spForm.Children.Add(row1);
+
+            spForm.Children.Add(new TextBlock { Text = "Detaylı Açıklama (Ne oldu, hangi oyun/ekranda oldu?)", FontSize = 10.5, Foreground = H("#94A3B8"), Margin = new Thickness(0, 0, 0, 3) });
+            TextBox txtBugDesc = new TextBox { Height = 78, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, 0, 8) };
+            spForm.Children.Add(txtBugDesc);
+
+            CheckBox chkIncDiag = new CheckBox { Content = "Anonim donanım özeti (CPU/GPU/RAM) + son çökme/FPS drop kayıtlarını ekle (Kişisel veri içermez)", IsChecked = true, Foreground = H("#CBD5E1"), FontSize = 10.8, Margin = new Thickness(0, 0, 0, 10) };
+            spForm.Children.Add(chkIncDiag);
+
+            TextBlock lblBugStatus = new TextBlock { Text = "", FontSize = 10.8, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+            WrapPanel bugBtns = new WrapPanel();
+            Button btnSendBug = new Button { Content = "📤 Hata Bildirimini GitHub'a Gönder", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 4), Background = H("#00B870"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 11.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnSendBug.Click += (s, e) =>
+            {
+                string cat = cmbCat.SelectedItem != null ? cmbCat.SelectedItem.ToString() : "Hata";
+                string url = CrashAndFeedbackTracker.BuildGitHubIssueUrl(cat, txtBugTitle.Text, txtBugDesc.Text, chkIncDiag.IsChecked == true, LastSnapshot);
+                try
+                {
+                    Process.Start(url);
+                    lblBugStatus.Text = "✓ Hazır hata raporu GitHub sayfasında açıldı — 'Submit new issue' butonuna basman yeterli!";
+                    ShowQuickToast("Hata raporu hazırlandı 🐛");
+                }
+                catch (Exception ex) { lblBugStatus.Text = "Açılamadı: " + ex.Message; }
+            };
+            Button btnViewIssues = new Button { Content = "📋 Bildirilen Hataları & Çözümleri Gör", Padding = new Thickness(11, 8, 11, 8), Margin = new Thickness(0, 0, 0, 4), Background = H("#1B2844"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            btnViewIssues.Click += (s, e) => { try { Process.Start("https://github.com/" + AutoUpdater.GetConfiguredRepo() + "/issues"); } catch { } };
+            bugBtns.Children.Add(btnSendBug); bugBtns.Children.Add(btnViewIssues);
+            spForm.Children.Add(bugBtns);
+            spForm.Children.Add(lblBugStatus);
+
+            // 2) Live Local Crash & FPS Drop Telemetry Viewer
+            StackPanel spLog;
+            p.Children.Add(MinimalRow(out spLog));
+            DockPanel logHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            TextBox txtDiagView = new TextBox { Height = 125, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 10.5 };
+            Action loadLogs = () =>
+            {
+                txtDiagView.Text = "Taranıyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    StringBuilder sb = new StringBuilder();
+                    sb.AppendLine("--- UYGULAMA ÇÖKME & FPS DROP KAYITLARI ---");
+                    sb.AppendLine(CrashAndFeedbackTracker.ReadRecentLogs(15));
+                    sb.AppendLine();
+                    sb.AppendLine("--- WINDOWS SON OYUN / UYGULAMA ÇÖKMELERİ (EventLog) ---");
+                    var wins = CrashAndFeedbackTracker.ReadRecentWindowsCrashEvents(5);
+                    if (wins.Count == 0) sb.AppendLine("Son dönemde Windows uygulama çökmesi bulunamadı ✓");
+                    else foreach (string w in wins) sb.AppendLine(w);
+                    Dispatcher.BeginInvoke(new Action(() => txtDiagView.Text = sb.ToString()));
+                });
+            };
+            Button btnClrLog = new Button { Content = "🧹 Logu Temizle", Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(6, 0, 0, 0), Background = H("#2A1B2E"), Foreground = H("#FF6B81"), BorderThickness = new Thickness(0), FontSize = 10.5, Cursor = Cursors.Hand };
+            btnClrLog.Click += (s, e) => { CrashAndFeedbackTracker.ClearLogs(); loadLogs(); ShowQuickToast("Log temizlendi ✓"); };
+            Button btnRefLog = new Button { Content = "↻ Tara & Yenile", Padding = new Thickness(9, 4, 9, 4), Background = H("#1B2844"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            btnRefLog.Click += (s, e) => loadLogs();
+            DockPanel.SetDock(btnClrLog, Dock.Right); DockPanel.SetDock(btnRefLog, Dock.Right);
+            logHdr.Children.Add(btnClrLog); logHdr.Children.Add(btnRefLog);
+            logHdr.Children.Add(new TextBlock { Text = "🔍 Otomatik Çökme & FPS Drop İzleyici (Son Kayıtlar)", FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF"), VerticalAlignment = VerticalAlignment.Center });
+            spLog.Children.Add(logHdr);
+            spLog.Children.Add(txtDiagView);
+            loadLogs();
+        }
+
         internal string RunUiSelfTestSmoke(Snapshot snap)
         {
             int tabsOk = 0, themesOk = 0, presetsOk = 0;
@@ -7056,6 +7165,16 @@ namespace SistemMonitoru
             if (!created) return;
             bool startMin = args.Length > 0 && args[0] == "--minimized";
             Application app = new Application();
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                Exception ex = e.ExceptionObject as Exception;
+                CrashAndFeedbackTracker.LogEvent("CRASH", ex != null ? (ex.GetType().Name + ": " + ex.Message) : "Unknown unhandled exception");
+            };
+            app.DispatcherUnhandledException += (s, e) =>
+            {
+                CrashAndFeedbackTracker.LogEvent("UI_ERROR", e.Exception.GetType().Name + ": " + e.Exception.Message);
+                e.Handled = true;
+            };
             app.Run(new MinimalWindow(startMin));
         }
 
@@ -7215,6 +7334,15 @@ namespace SistemMonitoru
                 int pid; string exe;
                 var active = GameAutoProfileEngine.DetectRunningGame(out pid, out exe);
                 return string.Format("SupportedGames={0}, RunningGame={1}", cnt, active != null ? active.DisplayName : "Yok (Hazir)");
+            });
+
+            check("16. CrashAndFeedbackTracker & AutoUpdater", () =>
+            {
+                var upd = AutoUpdater.CheckForUpdate();
+                string issueUrl = CrashAndFeedbackTracker.BuildGitHubIssueUrl("Test", "Smoke", "OK", true, snap);
+                var crashes = CrashAndFeedbackTracker.ReadRecentWindowsCrashEvents(3);
+                return string.Format("Repo={0}, Latest=v{1}, IssueUrlLen={2}, WinCrashEvents={3}",
+                    AutoUpdater.GetConfiguredRepo(), upd.LatestVersion, issueUrl.Length, crashes.Count);
             });
 
             eng.Close();
