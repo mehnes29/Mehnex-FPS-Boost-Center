@@ -995,7 +995,7 @@ namespace SistemMonitoru
             SetupTray();
             StartPollLoop();
             // Automatically create a Windows System Restore Point in background on launch (safety net!)
-            ThreadPool.QueueUserWorkItem(_ => SystemOptimizer.CreateSystemRestorePoint("Kontrol Panel Otomatik Güvenlik Yedeği"));
+            ThreadPool.QueueUserWorkItem(_ => SystemOptimizer.CreateSystemRestorePoint("Mehnex FPS Boost Center Otomatik Güvenlik Yedeği"));
             // Silent background update check (checks GitHub Releases for newer version)
             ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(3000); CheckAppUpdateAsync(true); });
 
@@ -1990,7 +1990,7 @@ namespace SistemMonitoru
 
             LblSuperIoNote = new TextBlock
             {
-                Text = "Not: Kasa ve işlemci fan kontrolü için resmi imzalı PawnIO sürücüsünün kurulu ve çalışıyor olması gerekir (Kontrol Panel Kurulum otomatik kurar).",
+                Text = "Not: Kasa ve işlemci fan kontrolü için resmi imzalı PawnIO sürücüsünün kurulu ve çalışıyor olması gerekir (Mehnex FPS Boost Center Kurulum otomatik kurar).",
                 FontSize = 11, Foreground = H("#7A88A8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 8, 4, 0)
             };
             p.Children.Add(LblSuperIoNote);
@@ -2009,7 +2009,7 @@ namespace SistemMonitoru
                     StackPanel spMsi;
                     Border msiCard = MinimalRow(out spMsi);
                     spMsi.Children.Add(new TextBlock { Text = "⚡ MSI Center Fan Entegrasyonu & Hızlandırıcı", FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = H("#FFB800"), Margin = new Thickness(0, 0, 0, 4) });
-                    TextBlock lblMsiSt = new TextBlock { Text = "MSI Center ve Kontrol Panel aynı anda SuperIO çipine yazarsa egzoz/kasa fanı dur-kalk yapabilir. Tek tıkla çakışmasız moda geç veya MSI Center'ı hızlandır.", FontSize = 10.8, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+                    TextBlock lblMsiSt = new TextBlock { Text = "MSI Center ve Mehnex FPS Boost Center aynı anda SuperIO çipine yazarsa egzoz/kasa fanı dur-kalk yapabilir. Tek tıkla çakışmasız moda geç veya MSI Center'ı hızlandır.", FontSize = 10.8, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
                     spMsi.Children.Add(lblMsiSt);
 
                     WrapPanel msiBtns = new WrapPanel();
@@ -2039,7 +2039,7 @@ namespace SistemMonitoru
                             Dispatcher.BeginInvoke(new Action(() =>
                             {
                                 bStopMsi.IsEnabled = true;
-                                lblMsiSt.Text = "✓ Çakışmasız Mod aktif (" + stopped + " MSI fan servisi durduruldu) — Artık tüm fanları sıfır çakışmayla Kontrol Panel yönetir!";
+                                lblMsiSt.Text = "✓ Çakışmasız Mod aktif (" + stopped + " MSI fan servisi durduruldu) — Artık tüm fanları sıfır çakışmayla Mehnex FPS Boost Center yönetir!";
                                 lblMsiSt.Foreground = H("#10E88A");
                                 ShowQuickToast("MSI Fan Çakışması Kesildi ✓");
                             }));
@@ -2066,7 +2066,7 @@ namespace SistemMonitoru
                             }
                             Dispatcher.BeginInvoke(new Action(() =>
                             {
-                                lblMsiSt.Text = "✓ Kontrol Panel fanları Oto'ya alındı ve MSI Center servisleri başlatıldı.";
+                                lblMsiSt.Text = "✓ Mehnex FPS Boost Center fanları Oto'ya alındı ve MSI Center servisleri başlatıldı.";
                                 lblMsiSt.Foreground = H("#00E5FF");
                                 ShowQuickToast("MSI Center Fan Modu Aktif ✓");
                             }));
@@ -2790,7 +2790,7 @@ namespace SistemMonitoru
             {
                 string cfg = @"C:\Program Files\EqualizerAPO\Configurator.exe";
                 if (File.Exists(cfg)) { try { Process.Start(cfg); } catch { } }
-                else { LblEqStatus.Text = "Equalizer APO kurulu değil — Sürücü sekmesinden veya KontrolPanel_Setup.exe ile kurabilirsin."; }
+                else { LblEqStatus.Text = "Equalizer APO kurulu değil — Sürücü sekmesinden veya Mehnex_FPS_Boost_Center_Setup.exe ile kurabilirsin."; }
             };
             Button bDts = new Button { Content = "DTS Sound Unbound", Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#242D45"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
             bDts.Click += (s, e) => { try { Process.Start("explorer.exe", @"shell:AppsFolder\DTSInc.DTSSoundUnbound_t5j2fzbtdg37r!App"); } catch { } };
@@ -3071,7 +3071,7 @@ namespace SistemMonitoru
                         Button bInst = new Button { Content = "Kur / Güncelle", Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(8, 0, 0, 0), Background = H("#1F2A44"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
                         bInst.Click += (snd, ev) =>
                         {
-                            if (MessageBox.Show(item.Title + " resmi kaynağından indirilip kurulsun mu?", "Kurulum İzni — Kontrol Panel", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                            if (MessageBox.Show(item.Title + " resmi kaynağından indirilip kurulsun mu?", "Kurulum İzni — Mehnex FPS Boost Center", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                             bInst.IsEnabled = false; bInst.Content = "Kuruluyor...";
                             LblDrvLog.Text = item.Title + " indiriliyor ve kuruluyor...";
                             ThreadPool.QueueUserWorkItem(__ =>
@@ -3481,7 +3481,7 @@ namespace SistemMonitoru
                 LblFpsLog.Text = "Windows Sistem Geri Yükleme Noktası oluşturuluyor (10-20 sn)...";
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
-                    string r = SystemOptimizer.CreateSystemRestorePoint("Kontrol Panel Manuel Güvenlik Yedeği");
+                    string r = SystemOptimizer.CreateSystemRestorePoint("Mehnex FPS Boost Center Manuel Güvenlik Yedeği");
                     Dispatcher.BeginInvoke(new Action(() => { LblFpsLog.Text = r; bRestorePt.IsEnabled = true; }));
                 });
             };
@@ -3550,7 +3550,7 @@ namespace SistemMonitoru
             DockPanel stHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
             Button bRefStart = new Button { Content = "Listeyi Yenile", Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(6, 0, 0, 0), Background = H("#1F2A44"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
             bRefStart.Click += (s, e) => RefreshStartupApps();
-            Button biStart = MakeInfoBtn("Başlangıç Uygulamaları Yöneticisi", "Windows açılırken arka planda otomatik başlayıp CPU ve RAM tüketen gereksiz programları tek tıkla devre dışı bırakmanı sağlar.", "Seçtiğin uygulamayı Registry Run anahtarından güvenli yedek anahtarına taşır; 'Etkinleştir' dediğinde anında geri gelir.", "Antivirüs ve Kontrol Panel güvenlik amacıyla listeden hariç tutulur.");
+            Button biStart = MakeInfoBtn("Başlangıç Uygulamaları Yöneticisi", "Windows açılırken arka planda otomatik başlayıp CPU ve RAM tüketen gereksiz programları tek tıkla devre dışı bırakmanı sağlar.", "Seçtiğin uygulamayı Registry Run anahtarından güvenli yedek anahtarına taşır; 'Etkinleştir' dediğinde anında geri gelir.", "Antivirüs ve Mehnex FPS Boost Center güvenlik amacıyla listeden hariç tutulur.");
             DockPanel.SetDock(biStart, Dock.Right);
             DockPanel.SetDock(bRefStart, Dock.Right);
             stHdr.Children.Add(biStart); stHdr.Children.Add(bRefStart);
@@ -3709,7 +3709,7 @@ namespace SistemMonitoru
             DockPanel dh = new DockPanel();
             Button bRef = new Button { Content = "Donanımı Yenile", Padding = new Thickness(10, 5, 10, 5), Background = H("#1F2A44"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
             bRef.Click += (s, e) => LoadHardwareSpecsUi();
-            Button biSp = MakeInfoBtn("CPU-Z / GPU-Z & HWiNFO64 Entegrasyonu", "İşlemci, ekran kartı (gerçek 64-bit VRAM), anakart/BIOS, tüm RAM slotları ve disklerin teknik kimliğini okur. Bilgisayarda HWiNFO64 (Shared Memory açık) çalışıyorsa canlı sensörleri doğrudan HWiNFO64'ten de çeker.", "WMI SMBIOS/EDID + 64-bit GPU Registry + HWiNFO_SENS_SM2 paylaşımlı bellek okur — sistemde hiçbir değişiklik yapmaz.", "HWiNFO64 kullanıyorsan Ayarlar > Shared Memory Support'u açtığında Kontrol Panel otomatik HWiNFO64'e bağlanır.");
+            Button biSp = MakeInfoBtn("CPU-Z / GPU-Z & HWiNFO64 Entegrasyonu", "İşlemci, ekran kartı (gerçek 64-bit VRAM), anakart/BIOS, tüm RAM slotları ve disklerin teknik kimliğini okur. Bilgisayarda HWiNFO64 (Shared Memory açık) çalışıyorsa canlı sensörleri doğrudan HWiNFO64'ten de çeker.", "WMI SMBIOS/EDID + 64-bit GPU Registry + HWiNFO_SENS_SM2 paylaşımlı bellek okur — sistemde hiçbir değişiklik yapmaz.", "HWiNFO64 kullanıyorsan Ayarlar > Shared Memory Support'u açtığında Mehnex FPS Boost Center otomatik HWiNFO64'e bağlanır.");
             DockPanel.SetDock(biSp, Dock.Right);
             DockPanel.SetDock(bRef, Dock.Right);
             dh.Children.Add(biSp); dh.Children.Add(bRef);
@@ -4019,7 +4019,7 @@ namespace SistemMonitoru
                 }));
             }));
 
-            Tray = new WinForms.NotifyIcon { Visible = true, ContextMenuStrip = m, Text = "Kontrol Panel" };
+            Tray = new WinForms.NotifyIcon { Visible = true, ContextMenuStrip = m, Text = "Mehnex FPS Boost Center" };
             Tray.MouseClick += (s, e) => { if (e.Button == WinForms.MouseButtons.Left) ToggleWindow(); };
         }
 
@@ -6953,7 +6953,7 @@ namespace SistemMonitoru
         {
             if (LastUpdateInfo != null && LastUpdateInfo.HasUpdate)
             {
-                string prompt = string.Format("Kontrol Panel v{0} yayınlandı! (Mevcut: v{1})\n\nYenilikler:\n{2}\n\nŞimdi tek tıkla indirip güncellensin mi?",
+                string prompt = string.Format("Mehnex FPS Boost Center v{0} yayınlandı! (Mevcut: v{1})\n\nYenilikler:\n{2}\n\nŞimdi tek tıkla indirip güncellensin mi?",
                     LastUpdateInfo.LatestVersion, LastUpdateInfo.CurrentVersion, LastUpdateInfo.ReleaseNotes);
                 if (MessageBox.Show(prompt, "Yeni Güncelleme Hazır", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                 {
@@ -7399,7 +7399,7 @@ namespace SistemMonitoru
                 }
             };
 
-            sb.AppendLine("=== KONTROL PANEL KAPSAMLI SELF-TEST ===");
+            sb.AppendLine("=== MEHNEX FPS BOOST CENTER KAPSAMLI SELF-TEST ===");
             sb.AppendLine("Tarih: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
 
             HardwareEngine eng = new HardwareEngine();

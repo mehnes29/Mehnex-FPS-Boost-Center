@@ -261,7 +261,7 @@ namespace SistemMonitoru
         public FpsOverlayWindow(HudConfig cfg)
         {
             Cfg = cfg ?? new HudConfig();
-            Title = "Kontrol Panel Pro HUD";
+            Title = "Mehnex FPS Boost HUD";
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
             Background = MediaBrushes.Transparent;

@@ -21,8 +21,8 @@ namespace SistemMonitoru
 
     internal static class AutoUpdater
     {
-        public const string CurrentVersion = "2.5.0";
-        // Default GitHub repository (can be overridden via update_repo.txt next to KontrolPanel.exe)
+        public const string CurrentVersion = "2.5.1";
+        // Default GitHub repository (can be overridden via update_repo.txt next to MehnexFPSBoostCenter.exe)
         public const string DefaultGitHubRepo = "mehnes29/Mehnex-FPS-Boost-Center";
 
         public static string GetConfiguredRepo()
@@ -49,7 +49,7 @@ namespace SistemMonitoru
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)3072;
                 HttpWebRequest req = (HttpWebRequest)WebRequest.Create(apiUrl);
-                req.UserAgent = "KontrolPanel-AutoUpdater/" + CurrentVersion;
+                req.UserAgent = "MehnexFPSBoostCenter-AutoUpdater/" + CurrentVersion;
                 req.Accept = "application/vnd.github+json";
                 req.Timeout = 8000;
 
@@ -112,11 +112,11 @@ namespace SistemMonitoru
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)3072;
-                string tmpSetup = Path.Combine(Path.GetTempPath(), "KontrolPanel_Setup_Update.exe");
+                string tmpSetup = Path.Combine(Path.GetTempPath(), "Mehnex_FPS_Boost_Center_Update.exe");
                 try { if (File.Exists(tmpSetup)) File.Delete(tmpSetup); } catch { }
 
                 HttpWebRequest req = (HttpWebRequest)WebRequest.Create(info.DownloadUrl);
-                req.UserAgent = "KontrolPanel-AutoUpdater/" + CurrentVersion;
+                req.UserAgent = "MehnexFPSBoostCenter-AutoUpdater/" + CurrentVersion;
                 req.Timeout = 30000;
 
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())

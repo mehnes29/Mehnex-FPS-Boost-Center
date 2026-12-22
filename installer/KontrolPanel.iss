@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
 AppName=Mehnex FPS Boost Center
-AppVersion=2.5.0
-AppVerName=Mehnex FPS Boost Center 2.5.0
+AppVersion=2.5.1
+AppVerName=Mehnex FPS Boost Center 2.5.1
 AppPublisher=mehnes_2917
 DefaultDirName={autopf}\Mehnex FPS Boost Center
 DefaultGroupName=Mehnex FPS Boost Center
@@ -13,9 +13,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=Mehnex_FPS_Boost_Center_Setup
 SetupIconFile=..\config\app.ico
-UninstallDisplayIcon={app}\KontrolPanel.exe
+UninstallDisplayIcon={app}\MehnexFPSBoostCenter.exe
 UninstallDisplayName=Mehnex FPS Boost Center
-VersionInfoVersion=2.5.0.0
+VersionInfoVersion=2.5.1.0
 VersionInfoCompany=mehnes_2917
 VersionInfoDescription=Mehnex FPS Boost Center Kurulum Sihirbazi
 VersionInfoProductName=Mehnex FPS Boost Center
@@ -68,9 +68,12 @@ Name: "pawnio"; Description: "PawnIO Resmi Sensör Sürücüsünü kur (yüklü 
 Name: "openrgb"; Description: "OpenRGB 1.1 kur (Tüm klavye/mouse RGB — yüklü değilse)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: unchecked
 Name: "eqapo"; Description: "Equalizer APO kur (Canlı 10-Bant Kulaklık EQ — yüklü değilse)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: unchecked
 
+[InstallDelete]
+Type: files; Name: "{app}\KontrolPanel.exe"
+Type: files; Name: "{app}\KontrolPanel.exe.config"
 [Files]
-Source: "..\dist\KontrolPanel.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\dist\KontrolPanel.exe.config"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\MehnexFPSBoostCenter.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\MehnexFPSBoostCenter.exe.config"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\update_repo.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
@@ -80,18 +83,18 @@ Source: "..\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Root: HKCU; Subkey: "Software\MehnexFPSBoostCenter"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 
 [Icons]
-Name: "{group}\Mehnex FPS Boost Center"; Filename: "{app}\KontrolPanel.exe"; IconFilename: "{app}\KontrolPanel.exe"
+Name: "{group}\Mehnex FPS Boost Center"; Filename: "{app}\MehnexFPSBoostCenter.exe"; IconFilename: "{app}\MehnexFPSBoostCenter.exe"
 Name: "{group}\Mehnex FPS Boost Center Kaldır"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Mehnex FPS Boost Center"; Filename: "{app}\KontrolPanel.exe"; IconFilename: "{app}\KontrolPanel.exe"; Tasks: desktopicon
+Name: "{autodesktop}\Mehnex FPS Boost Center"; Filename: "{app}\MehnexFPSBoostCenter.exe"; IconFilename: "{app}\MehnexFPSBoostCenter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "schtasks.exe"; Parameters: "/Create /TN ""KontrolPanel_AutoStart"" /TR ""\""{app}\KontrolPanel.exe\"" --minimized"" /SC ONLOGON /RL HIGHEST /F"; Flags: runhidden waituntilterminated; Tasks: autostart
+Filename: "schtasks.exe"; Parameters: "/Create /TN ""MehnexFPSBoostCenter_AutoStart"" /TR ""\""{app}\MehnexFPSBoostCenter.exe\"" --minimized"" /SC ONLOGON /RL HIGHEST /F"; Flags: runhidden waituntilterminated; Tasks: autostart
 Filename: "winget.exe"; Parameters: "install -e --id jthedering.EqualizerAPO --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "Equalizer APO kuruluyor..."; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: eqapo
-Filename: "{app}\KontrolPanel.exe"; Description: "Mehnex FPS Boost Center'ı şimdi başlat"; Flags: nowait postinstall skipifsilent shellexec
+Filename: "{app}\MehnexFPSBoostCenter.exe"; Description: "Mehnex FPS Boost Center'ı şimdi başlat"; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallRun]
-Filename: "taskkill.exe"; Parameters: "/F /IM KontrolPanel.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAppBeforeUninstall"
-Filename: "schtasks.exe"; Parameters: "/Delete /TN ""KontrolPanel_AutoStart"" /F"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutoStart"
+Filename: "taskkill.exe"; Parameters: "/F /IM MehnexFPSBoostCenter.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAppBeforeUninstall"
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""MehnexFPSBoostCenter_AutoStart"" /F"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutoStart"
 
 [Code]
 var
@@ -139,6 +142,8 @@ var
 begin
   Result := '';
   Exec('taskkill.exe', '/F /IM KontrolPanel.exe', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+  Exec('schtasks.exe', '/Delete /TN "KontrolPanel_AutoStart" /F', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+  Exec('taskkill.exe', '/F /IM MehnexFPSBoostCenter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
   DeleteFile(ExpandConstant('{autodesktop}\Kontrol Panel.lnk'));
   DeleteFile(ExpandConstant('{userdesktop}\Kontrol Panel.lnk'));
   Sleep(500);
@@ -156,6 +161,8 @@ begin
     if MsgBox('Mehnex FPS Boost Center bilgisayarından tamamen kaldırılsın mı?', mbConfirmation, MB_YESNO) = IDYES then
     begin
       Exec('taskkill.exe', '/F /IM KontrolPanel.exe', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+  Exec('schtasks.exe', '/Delete /TN "KontrolPanel_AutoStart" /F', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+  Exec('taskkill.exe', '/F /IM MehnexFPSBoostCenter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
       Exec(ExistingUninstallExe, '', '', SW_SHOWNORMAL, ewNoWait, ResCode);
       Abort;
     end

@@ -6,13 +6,13 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $wpf = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF'
 
-Write-Host '[1/3] KontrolPanel.exe derleniyor (x64)...' -ForegroundColor Cyan
+Write-Host '[1/3] MehnexFPSBoostCenter.exe derleniyor (x64)...' -ForegroundColor Cyan
 $sources = Get-ChildItem (Join-Path $root 'src\*.cs') | Select-Object -ExpandProperty FullName
 
 & $csc /nologo /platform:x64 /target:winexe /optimize+ `
   /win32icon:"$root\config\app.ico" `
   /win32manifest:"$root\config\app.manifest" `
-  /out:"$dist\KontrolPanel.exe" `
+  /out:"$dist\MehnexFPSBoostCenter.exe" `
   /r:"$wpf\PresentationFramework.dll" `
   /r:"$wpf\PresentationCore.dll" `
   /r:"$wpf\WindowsBase.dll" `
@@ -29,7 +29,7 @@ $sources = Get-ChildItem (Join-Path $root 'src\*.cs') | Select-Object -ExpandPro
 if ($LASTEXITCODE -ne 0) { throw "Derleme basarisiz (EXIT=$LASTEXITCODE)" }
 
 Write-Host '[2/3] Config, ikon ve DLL dosyalari dist/ icine kopyalaniyor...' -ForegroundColor Cyan
-Copy-Item -Force "$root\config\KontrolPanel.exe.config" "$dist\"
+Copy-Item -Force "$root\config\MehnexFPSBoostCenter.exe.config" "$dist\"
 Copy-Item -Force "$root\config\app.ico" "$dist\"
 if (Test-Path -LiteralPath "$root\config\update_repo.txt") { Copy-Item -Force "$root\config\update_repo.txt" "$dist\" }
 Copy-Item -Force "$root\libs\*.dll" "$dist\"
@@ -41,5 +41,5 @@ if ($iscc) {
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup basarisiz (EXIT=$LASTEXITCODE)" }
     Write-Host "TAMAMLANDI! -> $dist\Mehnex_FPS_Boost_Center_Setup.exe" -ForegroundColor Green
 } else {
-    Write-Host "TAMAMLANDI! -> $dist\KontrolPanel.exe (Kurulum paketi icin Inno Setup 6 kurabilirsin)" -ForegroundColor Green
+    Write-Host "TAMAMLANDI! -> $dist\MehnexFPSBoostCenter.exe (Kurulum paketi icin Inno Setup 6 kurabilirsin)" -ForegroundColor Green
 }

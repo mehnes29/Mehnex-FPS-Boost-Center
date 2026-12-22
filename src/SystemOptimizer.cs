@@ -176,7 +176,7 @@ namespace SistemMonitoru
                         if (string.IsNullOrEmpty(val)) continue;
                         string low = (name + " " + val).ToLowerInvariant();
                         // Never touch SecurityHealth / Kaspersky / KontrolPanel
-                        if (low.Contains("securityhealth") || low.Contains("kaspersky") || low.Contains("kontrolpanel")) continue;
+                        if (low.Contains("securityhealth") || low.Contains("kaspersky") || low.Contains("kontrolpanel") || low.Contains("mehnex")) continue;
                         list.Add(new StartupAppEntry { Name = name, Command = val, IsMachine = isMachine, IsEnabled = enabled });
                     }
                 }
@@ -313,7 +313,7 @@ namespace SistemMonitoru
         }
 
         // 7) Automatic & Manual Windows System Restore Point (Official WMI SystemRestore — 100% safety net!)
-        public static string CreateSystemRestorePoint(string description = "Kontrol Panel Güvenlik Yedeği")
+        public static string CreateSystemRestorePoint(string description = "Mehnex FPS Boost Center Güvenlik Yedeği")
         {
             try
             {
