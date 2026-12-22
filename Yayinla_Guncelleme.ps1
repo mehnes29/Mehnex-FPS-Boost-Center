@@ -21,7 +21,7 @@ $asmFile = Join-Path $root 'src\AssemblyInfo.cs'
 $issFile = Join-Path $root 'installer\KontrolPanel.iss'
 $issContent = (Get-Content -LiteralPath $issFile -Raw -Encoding UTF8) `
   -replace 'AppVersion=.*', "AppVersion=$cleanVer" `
-  -replace 'AppVerName=.*', "AppVerName=Kontrol Panel $cleanVer" `
+  -replace 'AppVerName=.*', "AppVerName=Mehnex FPS Boost Center $cleanVer" `
   -replace 'VersionInfoVersion=.*', "VersionInfoVersion=$cleanVer.0"
 [System.IO.File]::WriteAllText($issFile, $issContent, (New-Object System.Text.UTF8Encoding($true)))
 

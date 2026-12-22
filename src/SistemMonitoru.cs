@@ -1329,6 +1329,7 @@ namespace SistemMonitoru
                 Background = H("#FF0D111A"),
                 BorderBrush = H("#1E293B"),
                 BorderThickness = new Thickness(0, 0, 1, 0),
+                CornerRadius = new CornerRadius(14, 0, 0, 14),
                 Padding = new Thickness(12, 14, 10, 12)
             };
             SidebarBorder = sidebar;
@@ -1602,25 +1603,19 @@ namespace SistemMonitoru
 
             Grid shellOverlay = new Grid();
             shellOverlay.Children.Add(layout);
-            // Sleek 2.5px neon gradient accent strip across top of the window
+            // TopAccentStrip only shown when RGB Edge Border is OFF so rounded RGB corners stay 100% smooth & oval!
             TopAccentStrip = new Border
             {
-                Height = 2.5, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false,
+                Height = 2.0, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false,
+                Margin = new Thickness(16, 0, 16, 0), CornerRadius = new CornerRadius(1),
+                Visibility = UiRgbEdgeEnabled ? Visibility.Collapsed : Visibility.Visible,
                 Background = new System.Windows.Media.LinearGradientBrush(
                     (MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(ThemeAccents[CurrentThemeIdx]),
                     (MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(ThemeSecondaries[CurrentThemeIdx]), 0)
             };
             shellOverlay.Children.Add(TopAccentStrip);
-            // Customizable Thin Animated RGB Edge Outline around all 4 edges & rounded corners!
-            RgbEdgeBorder = new Border
-            {
-                CornerRadius = new CornerRadius(15.5),
-                BorderThickness = new Thickness(UiRgbEdgeThickness),
-                IsHitTestVisible = false,
-                Opacity = UiRgbEdgeOpacity / 100.0,
-                Visibility = UiRgbEdgeEnabled ? Visibility.Visible : Visibility.Collapsed
-            };
-            shellOverlay.Children.Add(RgbEdgeBorder);
+            // Smooth rounded RGB Edge applied directly to ShellBorder so ALL 4 corners are perfectly oval!
+            RgbEdgeBorder = shell;
             UpdateRgbEdgeFrame();
             TextBlock gripHint = new TextBlock
             {
@@ -6447,12 +6442,19 @@ namespace SistemMonitoru
 
         private void UpdateRgbEdgeFrame()
         {
-            if (RgbEdgeBorder == null) return;
-            if (!UiRgbEdgeEnabled) { RgbEdgeBorder.Visibility = Visibility.Collapsed; return; }
+            if (ShellBorder == null) return;
+            if (!UiRgbEdgeEnabled)
+            {
+                ShellBorder.BorderThickness = new Thickness(1);
+                ShellBorder.BorderBrush = H(UseCustomTheme ? CustBorderBg : ThemeCardBorders[CurrentThemeIdx]);
+                if (TopAccentStrip != null) TopAccentStrip.Visibility = UiShowTopAccent ? Visibility.Visible : Visibility.Collapsed;
+                return;
+            }
+            if (TopAccentStrip != null) TopAccentStrip.Visibility = Visibility.Collapsed;
             if (!IsVisible || WindowState == WindowState.Minimized) return; // 0% CPU when hidden/gaming!
 
-            RgbEdgeBorder.Visibility = Visibility.Visible;
-            RgbEdgeBorder.BorderThickness = new Thickness(UiRgbEdgeThickness);
+            ShellBorder.CornerRadius = new CornerRadius(16);
+            ShellBorder.BorderThickness = new Thickness(UiRgbEdgeThickness);
 
             RgbEdgeAngle = (RgbEdgeAngle + (0.012 * UiRgbEdgeSpeed)) % (Math.PI * 2.0);
             double cx = 0.5 + 0.5 * Math.Cos(RgbEdgeAngle);
@@ -6460,54 +6462,50 @@ namespace SistemMonitoru
             System.Windows.Point sp = new System.Windows.Point(cx, cy);
             System.Windows.Point ep = new System.Windows.Point(1.0 - cx, 1.0 - cy);
 
+            byte alpha = (byte)Math.Max(45, Math.Min(255, Math.Round((UiRgbEdgeOpacity / 100.0) * 255.0)));
+            if (UiRgbEdgeMode == 2)
+            {
+                double pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.Sin(RgbEdgeAngle * 2.0));
+                alpha = (byte)Math.Max(30, Math.Min(255, Math.Round(alpha * pulse)));
+            }
+
             if (UiRgbEdgeMode == 5)
             {
                 string accHex = (!string.IsNullOrEmpty(CustomAccentOverride) && CustomAccentOverride.StartsWith("#")) ? CustomAccentOverride : ThemeAccents[CurrentThemeIdx];
-                RgbEdgeBorder.BorderBrush = H(accHex);
-                RgbEdgeBorder.Opacity = UiRgbEdgeOpacity / 100.0;
+                MediaColor c = (MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(accHex);
+                ShellBorder.BorderBrush = new MediaBrush(MediaColor.FromArgb(alpha, c.R, c.G, c.B));
                 return;
             }
 
-            if (UiRgbEdgeMode == 2)
+            GradientStopCollection stops = new GradientStopCollection();
+            if (UiRgbEdgeMode == 0 || UiRgbEdgeMode == 2)
             {
-                // Breathing neon pulse
-                double pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.Sin(RgbEdgeAngle * 2.0));
-                RgbEdgeBorder.Opacity = (UiRgbEdgeOpacity / 100.0) * pulse;
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 0, 229, 255), 0.00));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 124, 58, 237), 0.25));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 255, 46, 196), 0.50));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 255, 184, 0), 0.75));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 16, 232, 138), 1.00));
+            }
+            else if (UiRgbEdgeMode == 1)
+            {
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 0, 229, 255), 0.0));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 14, 165, 233), 0.35));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 255, 42, 109), 0.7));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 168, 85, 247), 1.0));
+            }
+            else if (UiRgbEdgeMode == 3)
+            {
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 255, 30, 66), 0.0));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 255, 115, 0), 0.5));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 255, 214, 0), 1.0));
             }
             else
             {
-                RgbEdgeBorder.Opacity = UiRgbEdgeOpacity / 100.0;
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 16, 232, 138), 0.0));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 0, 229, 255), 0.5));
+                stops.Add(new GradientStop(MediaColor.FromArgb(alpha, 168, 85, 247), 1.0));
             }
-
-            GradientStopCollection stops = new GradientStopCollection();
-            if (UiRgbEdgeMode == 0 || UiRgbEdgeMode == 2) // Rainbow Flow / Breathing Rainbow
-            {
-                stops.Add(new GradientStop(MediaColor.FromRgb(0, 229, 255), 0.00));
-                stops.Add(new GradientStop(MediaColor.FromRgb(124, 58, 237), 0.25));
-                stops.Add(new GradientStop(MediaColor.FromRgb(255, 46, 196), 0.50));
-                stops.Add(new GradientStop(MediaColor.FromRgb(255, 184, 0), 0.75));
-                stops.Add(new GradientStop(MediaColor.FromRgb(16, 232, 138), 1.00));
-            }
-            else if (UiRgbEdgeMode == 1) // Cyber Dual Neon
-            {
-                stops.Add(new GradientStop(MediaColor.FromRgb(0, 229, 255), 0.0));
-                stops.Add(new GradientStop(MediaColor.FromRgb(14, 165, 233), 0.35));
-                stops.Add(new GradientStop(MediaColor.FromRgb(255, 42, 109), 0.7));
-                stops.Add(new GradientStop(MediaColor.FromRgb(168, 85, 247), 1.0));
-            }
-            else if (UiRgbEdgeMode == 3) // Fire
-            {
-                stops.Add(new GradientStop(MediaColor.FromRgb(255, 30, 66), 0.0));
-                stops.Add(new GradientStop(MediaColor.FromRgb(255, 115, 0), 0.5));
-                stops.Add(new GradientStop(MediaColor.FromRgb(255, 214, 0), 1.0));
-            }
-            else // Aurora
-            {
-                stops.Add(new GradientStop(MediaColor.FromRgb(16, 232, 138), 0.0));
-                stops.Add(new GradientStop(MediaColor.FromRgb(0, 229, 255), 0.5));
-                stops.Add(new GradientStop(MediaColor.FromRgb(168, 85, 247), 1.0));
-            }
-            RgbEdgeBorder.BorderBrush = new System.Windows.Media.LinearGradientBrush(stops, sp, ep);
+            ShellBorder.BorderBrush = new System.Windows.Media.LinearGradientBrush(stops, sp, ep);
         }
 
         private void ApplyUiCustomizations(bool save)
