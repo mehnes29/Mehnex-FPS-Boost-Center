@@ -23,7 +23,7 @@ namespace SistemMonitoru
     {
         public const string CurrentVersion = "2.1.0";
         // Default GitHub repository (can be overridden via update_repo.txt next to KontrolPanel.exe)
-        public const string DefaultGitHubRepo = "mehnes2917/KontrolPanel";
+        public const string DefaultGitHubRepo = "mehnes29/KontrolPanel";
 
         public static string GetConfiguredRepo()
         {
