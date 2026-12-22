@@ -1,0 +1,9 @@
+dist/
+*.log
+selftest_report.txt
+diag.txt
+*.user
+*.suo
+.vs/
+bin/
+obj/

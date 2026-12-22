@@ -1,0 +1,180 @@
+[Setup]
+AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
+AppName=Kontrol Panel
+AppVersion=2.1.0
+AppVerName=Kontrol Panel 2.1.0
+AppPublisher=mehnes_ 2917
+DefaultDirName={autopf}\Kontrol Panel
+DefaultGroupName=Kontrol Panel
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir=..\dist
+OutputBaseFilename=KontrolPanel_Setup
+SetupIconFile=..\config\app.ico
+UninstallDisplayIcon={app}\KontrolPanel.exe
+UninstallDisplayName=Kontrol Panel
+VersionInfoVersion=2.1.0.0
+VersionInfoCompany=mehnes_ 2917
+VersionInfoDescription=Kontrol Panel Kurulum Sihirbazi
+VersionInfoProductName=Kontrol Panel
+VersionInfoCopyright=Copyright (c) 2026 mehnes_ 2917
+Compression=none
+SolidCompression=no
+WizardStyle=modern
+CloseApplications=force
+
+[Languages]
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Masaüstüne Kontrol Panel kısayolu oluştur"; GroupDescription: "Kısayollar:"; Flags: checkedonce
+Name: "autostart"; Description: "Windows açılışında otomatik başlat (Yönetici yetkili)"; GroupDescription: "Başlangıç:"; Flags: checkedonce
+Name: "pawnio"; Description: "PawnIO Resmi Sensör Sürücüsünü kur (yüklü değilse indirir)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: checkedonce
+Name: "openrgb"; Description: "OpenRGB 1.1 kur (Tüm klavye/mouse RGB — yüklü değilse)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: unchecked
+Name: "eqapo"; Description: "Equalizer APO kur (Canlı 10-Bant Kulaklık EQ — yüklü değilse)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: unchecked
+
+[Files]
+Source: "..\dist\KontrolPanel.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\KontrolPanel.exe.config"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\app.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\update_repo.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\Kontrol Panel"; Filename: "{app}\KontrolPanel.exe"; IconFilename: "{app}\KontrolPanel.exe"
+Name: "{group}\Kontrol Panel Kaldır"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Kontrol Panel"; Filename: "{app}\KontrolPanel.exe"; IconFilename: "{app}\KontrolPanel.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "schtasks.exe"; Parameters: "/Create /TN ""KontrolPanel_AutoStart"" /TR ""\""{app}\KontrolPanel.exe\"" --minimized"" /SC ONLOGON /RL HIGHEST /F"; Flags: runhidden waituntilterminated; Tasks: autostart
+Filename: "winget.exe"; Parameters: "install -e --id jthedering.EqualizerAPO --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "Equalizer APO kuruluyor..."; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: eqapo
+Filename: "{app}\KontrolPanel.exe"; Description: "Kontrol Panel'i şimdi başlat"; Flags: nowait postinstall skipifsilent runascurrentuser
+
+[UninstallRun]
+Filename: "taskkill.exe"; Parameters: "/F /IM KontrolPanel.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAppBeforeUninstall"
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""KontrolPanel_AutoStart"" /F"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutoStart"
+
+[Code]
+var
+  DownloadPage: TDownloadWizardPage;
+  MaintPage: TInputOptionWizardPage;
+  ExistingUninstallExe: String;
+
+function GetExistingUninstallString: String;
+var
+  UninstStr: String;
+begin
+  Result := '';
+  if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}_is1', 'UninstallString', UninstStr) or
+     RegQueryStringValue(HKCU, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}_is1', 'UninstallString', UninstStr) then
+  begin
+    Result := RemoveQuotes(UninstStr);
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  ExistingUninstallExe := GetExistingUninstallString();
+  MaintPage := CreateInputOptionPage(wpWelcome,
+    'Kontrol Panel Zaten Kurulu — Bakım Seçenekleri',
+    'Mevcut kurulumu onarabilir (Repair) veya tamamen kaldırabilirsin (Uninstall).',
+    'Lütfen yapmak istediğin işlemi seçip İleri''ye tıkla:',
+    True, False);
+  MaintPage.Add('Tamir Et / Güncelle (Repair) — Eksik veya bozuk dosyaları onarır ve son sürüme günceller');
+  MaintPage.Add('Uygulamayı Kaldır (Uninstall) — Kontrol Panel''i, kısayolları ve başlangıç kaydını tamamen siler');
+  MaintPage.SelectedValueIndex := 0;
+
+  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if PageID = MaintPage.ID then
+    Result := (ExistingUninstallExe = '') or (not FileExists(ExistingUninstallExe));
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResCode: Integer;
+begin
+  Result := '';
+  Exec('taskkill.exe', '/F /IM KontrolPanel.exe', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+  Sleep(500);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  ResCode: Integer;
+  NeedPawn, NeedRgb: Boolean;
+begin
+  Result := True;
+
+  if (CurPageID = MaintPage.ID) and (MaintPage.SelectedValueIndex = 1) then
+  begin
+    if MsgBox('Kontrol Panel bilgisayarından tamamen kaldırılsın mı?', mbConfirmation, MB_YESNO) = IDYES then
+    begin
+      Exec('taskkill.exe', '/F /IM KontrolPanel.exe', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+      Exec(ExistingUninstallExe, '', '', SW_SHOWNORMAL, ewNoWait, ResCode);
+      Abort;
+    end
+    else
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  if CurPageID = wpReady then
+  begin
+    NeedPawn := WizardIsTaskSelected('pawnio') and (not FileExists(ExpandConstant('{sys}\drivers\PawnIO.sys'))) and (not DirExists(ExpandConstant('{autopf}\PawnIO')));
+    NeedRgb  := WizardIsTaskSelected('openrgb') and (not FileExists(ExpandConstant('{autopf}\OpenRGB\OpenRGB.exe')));
+    if NeedPawn or NeedRgb then
+    begin
+      DownloadPage.Clear;
+      if NeedPawn then
+        DownloadPage.Add('https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe', 'PawnIO_setup.exe', '');
+      if NeedRgb then
+        DownloadPage.Add('https://codeberg.org/OpenRGB/OpenRGB/releases/download/release_1.1/OpenRGB_1.1_Windows_64_8e16de2.zip', 'OpenRGB_1.1.zip', '');
+      DownloadPage.Show;
+      try
+        try
+          DownloadPage.Download;
+        except
+        end;
+      finally
+        DownloadPage.Hide;
+      end;
+    end;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResCode: Integer;
+  PawnExe: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    if WizardIsTaskSelected('pawnio') then
+    begin
+      PawnExe := ExpandConstant('{tmp}\PawnIO_setup.exe');
+      if FileExists(PawnExe) then
+      begin
+        Exec(PawnExe, '-install -silent', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+        Exec('sc.exe', 'config PawnIO start= auto', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+        Exec('sc.exe', 'start PawnIO', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+      end;
+    end;
+    if WizardIsTaskSelected('openrgb') then
+    begin
+      if FileExists(ExpandConstant('{tmp}\OpenRGB_1.1.zip')) and not FileExists(ExpandConstant('{autopf}\OpenRGB\OpenRGB.exe')) then
+      begin
+        ForceDirectories(ExpandConstant('{autopf}\OpenRGB'));
+        Exec('tar.exe', '-xf "' + ExpandConstant('{tmp}\OpenRGB_1.1.zip') + '" --strip-components=1 -C "' + ExpandConstant('{autopf}\OpenRGB') + '"', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
+      end;
+    end;
+  end;
+end;
