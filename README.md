@@ -24,7 +24,7 @@
 
 ### Oyun & Performans
 - **🎮 Gerçek Oyun İçi FPS Göstergesi (HUD)**: Enjeksiyonsuz, anti-cheat güvenli resmi Windows **DXGI ETW Present** FPS motoru; 21 ayrı sensör, frametime grafiği, boyut/renk/font/şeffaflık ayarı ve sürükle-sabitle modu.
-- **🚀 Oyun & Ping Optimizasyonu**: 74+ oyunluk otomatik algılama + özel `.exe` ekleme, oyun açılınca otomatik yüksek öncelik + Standby RAM temizliği + özel ses EQ (oyun kapanınca geri alır), DNS/Ping/Jitter testi, QoS DSCP 46.
+- **🚀 Oyun & Ping / Jitter / Sıfır PL Optimizasyonu**: 74+ oyunluk otomatik algılama + özel `.exe` ekleme, oyun açılınca otomatik yüksek öncelik + Standby RAM temizliği + özel ses EQ (oyun kapanınca geri alır); **Ethernet NIC donanım optimizasyonu** (Interrupt Moderation, EEE/Green Ethernet, Flow Control, 1024 RX/TX UDP arabelleği), Windows **UDP URO kapatma**, **TCP RSS / ECN**, **Nagle kapalı**, **QoS DSCP 46**, canlı DNS/Ping/Jitter testi ve Ev Modemi vs. İSS gecikme teşhisi.
 - **🔥 AMD Ryzen X3D Merkezi**: Tek-CCD (`5800X3D/7800X3D/9800X3D`) ve Çift-CCD (`7900X3D/7950X3D/9900X3D/9950X3D`) otomatik algılama, VBS/HVCI yönetimi ve oyunları CCD0 3D V-Cache çekirdeklerine sabitleme.
 - **🧠 RAM Temizleyici**: Kernel Standby List / WorkingSet / Modified List bellek temizliği, Akıllı Otomatik Temizleyici ve Windows RAM yönetimi düzeltici.
 - **🚦 Uygulama Sınırlayıcı**: Arka plan uygulamalarına (Chrome, Discord, Spotify vb.) gerçek Windows **RAM, CPU %, İnternet (QoS), Çekirdek ve GPU / EcoQoS** sınırı koyma.
