@@ -12,7 +12,21 @@
 
 [**⬇ Tek Tıkla İndir (`Mehnex_FPS_Boost_Center_Setup.exe`)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) &nbsp;•&nbsp; [**🐛 Hata Bildir / Özellik İste**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/issues) &nbsp;•&nbsp; [**🔒 Gizlilik Politikası**](PRIVACY_POLICY.md) &nbsp;•&nbsp; [**📜 İmzalama Politikası**](CODE_SIGNING_POLICY.md)
 
+<br/>
+
+<img src="screenshots/01_hizlandirma_merkezi.png" alt="Mehnex FPS Boost Center — Hızlandırma Merkezi" width="96%"/>
+
 </div>
+
+---
+
+## 📸 Uygulama İçi Ekran Görüntüleri
+
+| 🌡 Isı, Çekirdek Saatleri & Canlı Sensörler | 🌀 Akıllı Fan Kontrol Merkezi |
+| :---: | :---: |
+| <img src="screenshots/02_isi_ve_sensorler.png" alt="Isı ve Sensörler"/> | <img src="screenshots/03_fan_kontrolu.png" alt="Fan Kontrolü"/> |
+| **🌈 4 Ayrı Evrensel RGB Merkezi (Ortak + Klavye/Mouse/Kulaklık)** | **🎨 16 Tema & Ayarlanabilir İnce RGB Pencere Çerçevesi** |
+| <img src="screenshots/04_klavye_ve_rgb.png" alt="Klavye ve Evrensel RGB"/> | <img src="screenshots/05_tema_ve_rgb_cerceve.png" alt="Tema ve İnce RGB Çerçeve"/> |
 
 ---
 

@@ -7189,6 +7189,38 @@ namespace SistemMonitoru
             loadLogs();
         }
 
+        internal void CaptureShowcaseScreenshots(string outDir, Snapshot snap)
+        {
+            Directory.CreateDirectory(outDir);
+            if (snap != null) Render(snap);
+            UpdateRgbEdgeFrame();
+            Show();
+            UpdateLayout();
+            var pages = new[] {
+                new KeyValuePair<int, string>(14, "01_hizlandirma_merkezi.png"),
+                new KeyValuePair<int, string>(0,  "02_isi_ve_sensorler.png"),
+                new KeyValuePair<int, string>(1,  "03_fan_kontrolu.png"),
+                new KeyValuePair<int, string>(3,  "04_klavye_ve_rgb.png"),
+                new KeyValuePair<int, string>(16, "05_tema_ve_rgb_cerceve.png")
+            };
+            foreach (var kv in pages)
+            {
+                SelectTab(kv.Key);
+                if (snap != null) Render(snap);
+                UpdateRgbEdgeFrame();
+                UpdateLayout();
+                Dispatcher.Invoke(DispatcherPriority.Render, new Action(() => { }));
+                Thread.Sleep(250);
+                int w = (int)Math.Max(1120, Math.Round(ActualWidth));
+                int h = (int)Math.Max(760, Math.Round(ActualHeight));
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                rtb.Render(this);
+                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                using (var fs = File.Create(Path.Combine(outDir, kv.Value))) enc.Save(fs);
+            }
+        }
+
         internal string RunUiSelfTestSmoke(Snapshot snap)
         {
             int tabsOk = 0, themesOk = 0, presetsOk = 0;
@@ -7221,6 +7253,18 @@ namespace SistemMonitoru
         [STAThread]
         public static void Main(string[] args)
         {
+            if (args.Length > 1 && args[0] == "--capture-shots")
+            {
+                HardwareEngine eng = new HardwareEngine();
+                Snapshot snap = eng.Sample(true);
+                Application capApp = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                MinimalWindow win = new MinimalWindow(false);
+                win.CaptureShowcaseScreenshots(args[1], snap);
+                win.Close();
+                eng.Close();
+                capApp.Shutdown();
+                return;
+            }
             if (args.Length > 0 && args[0] == "--self-test")
             {
                 RunFullSelfTest();
