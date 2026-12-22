@@ -41,7 +41,11 @@
 
 1. Sağ taraftaki **[Releases](../../releases/latest)** bölümünden **`KontrolPanel_Setup.exe`** dosyasını indirin.
 2. Kurulum sihirbazını çalıştırın (Repair / Onar ve Uninstall / Kaldır desteği yerleşiktir).
-   - *Not: Uygulama açık kaynaklı ve ücretsiz olduğu için imzasızdır; Windows SmartScreen çıkarsa **"Ek bilgi → Yine de çalıştır"** diyebilirsiniz.*
+
+> **Windows SmartScreen / Akıllı Uygulama Denetimi (Kod 4551) Hakkında:**
+> - Bu yazılım **%100 açık kaynaklı ve ücretsizdir** (tüm C# kaynak kodlarını bu repoda tek tek inceleyebilir veya kendi bilgisayarınızda `build.ps1` ile derleyebilirsiniz).
+> - Henüz ücretli ticari Kod İmzalama Sertifikası (Code Signing) alınmadığı için Windows SmartScreen çıkabilir (**"Ek bilgi → Yine de çalıştır"** diyebilirsiniz).
+> - **Windows 11 "Akıllı Uygulama Denetimi (Smart App Control)" = Açık** olan sistemlerde Microsoft imzasız tüm `.exe` dosyalarını `kod 4551` ile engeller — bu bir virüs uyarısı değil, dijital imza kontrolüdür.
 
 ---
 

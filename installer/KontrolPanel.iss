@@ -1,8 +1,8 @@
-[Setup]
+﻿[Setup]
 AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
 AppName=Kontrol Panel
-AppVersion=2.1.0
-AppVerName=Kontrol Panel 2.1.0
+AppVersion=2.1.1
+AppVerName=Kontrol Panel 2.1.1
 AppPublisher=mehnes_ 2917
 DefaultDirName={autopf}\Kontrol Panel
 DefaultGroupName=Kontrol Panel
@@ -15,7 +15,7 @@ OutputBaseFilename=KontrolPanel_Setup
 SetupIconFile=..\config\app.ico
 UninstallDisplayIcon={app}\KontrolPanel.exe
 UninstallDisplayName=Kontrol Panel
-VersionInfoVersion=2.1.0.0
+VersionInfoVersion=2.1.1.0
 VersionInfoCompany=mehnes_ 2917
 VersionInfoDescription=Kontrol Panel Kurulum Sihirbazi
 VersionInfoProductName=Kontrol Panel
@@ -29,11 +29,11 @@ CloseApplications=force
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Masaüstüne Kontrol Panel kısayolu oluştur"; GroupDescription: "Kısayollar:"; Flags: checkedonce
-Name: "autostart"; Description: "Windows açılışında otomatik başlat (Yönetici yetkili)"; GroupDescription: "Başlangıç:"; Flags: checkedonce
-Name: "pawnio"; Description: "PawnIO Resmi Sensör Sürücüsünü kur (yüklü değilse indirir)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: checkedonce
-Name: "openrgb"; Description: "OpenRGB 1.1 kur (Tüm klavye/mouse RGB — yüklü değilse)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: unchecked
-Name: "eqapo"; Description: "Equalizer APO kur (Canlı 10-Bant Kulaklık EQ — yüklü değilse)"; GroupDescription: "Opsiyonel Bileşenler:"; Flags: unchecked
+Name: "desktopicon"; Description: "MasaÃ¼stÃ¼ne Kontrol Panel kÄ±sayolu oluÅŸtur"; GroupDescription: "KÄ±sayollar:"; Flags: checkedonce
+Name: "autostart"; Description: "Windows aÃ§Ä±lÄ±ÅŸÄ±nda otomatik baÅŸlat (YÃ¶netici yetkili)"; GroupDescription: "BaÅŸlangÄ±Ã§:"; Flags: checkedonce
+Name: "pawnio"; Description: "PawnIO Resmi SensÃ¶r SÃ¼rÃ¼cÃ¼sÃ¼nÃ¼ kur (yÃ¼klÃ¼ deÄŸilse indirir)"; GroupDescription: "Opsiyonel BileÅŸenler:"; Flags: checkedonce
+Name: "openrgb"; Description: "OpenRGB 1.1 kur (TÃ¼m klavye/mouse RGB â€” yÃ¼klÃ¼ deÄŸilse)"; GroupDescription: "Opsiyonel BileÅŸenler:"; Flags: unchecked
+Name: "eqapo"; Description: "Equalizer APO kur (CanlÄ± 10-Bant KulaklÄ±k EQ â€” yÃ¼klÃ¼ deÄŸilse)"; GroupDescription: "Opsiyonel BileÅŸenler:"; Flags: unchecked
 
 [Files]
 Source: "..\dist\KontrolPanel.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -44,13 +44,13 @@ Source: "..\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Kontrol Panel"; Filename: "{app}\KontrolPanel.exe"; IconFilename: "{app}\KontrolPanel.exe"
-Name: "{group}\Kontrol Panel Kaldır"; Filename: "{uninstallexe}"
+Name: "{group}\Kontrol Panel KaldÄ±r"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Kontrol Panel"; Filename: "{app}\KontrolPanel.exe"; IconFilename: "{app}\KontrolPanel.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "schtasks.exe"; Parameters: "/Create /TN ""KontrolPanel_AutoStart"" /TR ""\""{app}\KontrolPanel.exe\"" --minimized"" /SC ONLOGON /RL HIGHEST /F"; Flags: runhidden waituntilterminated; Tasks: autostart
 Filename: "winget.exe"; Parameters: "install -e --id jthedering.EqualizerAPO --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "Equalizer APO kuruluyor..."; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: eqapo
-Filename: "{app}\KontrolPanel.exe"; Description: "Kontrol Panel'i şimdi başlat"; Flags: nowait postinstall skipifsilent runascurrentuser
+Filename: "{app}\KontrolPanel.exe"; Description: "Kontrol Panel'i ÅŸimdi baÅŸlat"; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM KontrolPanel.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAppBeforeUninstall"
@@ -78,12 +78,12 @@ procedure InitializeWizard;
 begin
   ExistingUninstallExe := GetExistingUninstallString();
   MaintPage := CreateInputOptionPage(wpWelcome,
-    'Kontrol Panel Zaten Kurulu — Bakım Seçenekleri',
-    'Mevcut kurulumu onarabilir (Repair) veya tamamen kaldırabilirsin (Uninstall).',
-    'Lütfen yapmak istediğin işlemi seçip İleri''ye tıkla:',
+    'Kontrol Panel Zaten Kurulu â€” BakÄ±m SeÃ§enekleri',
+    'Mevcut kurulumu onarabilir (Repair) veya tamamen kaldÄ±rabilirsin (Uninstall).',
+    'LÃ¼tfen yapmak istediÄŸin iÅŸlemi seÃ§ip Ä°leri''ye tÄ±kla:',
     True, False);
-  MaintPage.Add('Tamir Et / Güncelle (Repair) — Eksik veya bozuk dosyaları onarır ve son sürüme günceller');
-  MaintPage.Add('Uygulamayı Kaldır (Uninstall) — Kontrol Panel''i, kısayolları ve başlangıç kaydını tamamen siler');
+  MaintPage.Add('Tamir Et / GÃ¼ncelle (Repair) â€” Eksik veya bozuk dosyalarÄ± onarÄ±r ve son sÃ¼rÃ¼me gÃ¼nceller');
+  MaintPage.Add('UygulamayÄ± KaldÄ±r (Uninstall) â€” Kontrol Panel''i, kÄ±sayollarÄ± ve baÅŸlangÄ±Ã§ kaydÄ±nÄ± tamamen siler');
   MaintPage.SelectedValueIndex := 0;
 
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
@@ -114,7 +114,7 @@ begin
 
   if (CurPageID = MaintPage.ID) and (MaintPage.SelectedValueIndex = 1) then
   begin
-    if MsgBox('Kontrol Panel bilgisayarından tamamen kaldırılsın mı?', mbConfirmation, MB_YESNO) = IDYES then
+    if MsgBox('Kontrol Panel bilgisayarÄ±ndan tamamen kaldÄ±rÄ±lsÄ±n mÄ±?', mbConfirmation, MB_YESNO) = IDYES then
     begin
       Exec('taskkill.exe', '/F /IM KontrolPanel.exe', '', SW_HIDE, ewWaitUntilTerminated, ResCode);
       Exec(ExistingUninstallExe, '', '', SW_SHOWNORMAL, ewNoWait, ResCode);
@@ -178,3 +178,4 @@ begin
     end;
   end;
 end;
+
