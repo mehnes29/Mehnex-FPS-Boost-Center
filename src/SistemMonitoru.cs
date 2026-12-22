@@ -764,7 +764,21 @@ namespace SistemMonitoru
         private Border TopAccentStrip, ShellBorder, SidebarBorder, MiniTelemetryCard, ThemeFooterBox;
         private readonly List<Border> AllCardBorders = new List<Border>();
         private ComboBox CmbThemeSelector;
-        private TextBlock LblBrandTitle, LblQuickToast;
+        private TextBlock LblBrandTitle, LblBrandSlogan, LblQuickToast;
+        private int SloganIdx = 0;
+        private DispatcherTimer SloganTimer;
+        private static readonly string[] EpicSlogans = {
+            "Windows'un zincirlerini kır. Donanımının gerçek gücüne hükmet.",
+            "Break free from Windows bloat. Unleash your hardware's true power.",
+            "Hantallığı sil. Saf hız, sıfır gecikme, tam kontrol.",
+            "Erase the bloat. Pure speed, zero lag, total control.",
+            "Windows seni yavaşlatmasın — makineni uykudan uyandır.",
+            "Don't let Windows slow you down — awaken your machine.",
+            "Arka plan gürültüsünü sustur. Sadece saf performans kalsın.",
+            "Silence the background noise. Only pure performance remains.",
+            "Hantallıktan kurtul. Sisteme hükmet.",
+            "Ditch the sluggishness. Command your system."
+        };
         private Button BtnQuickAwake, BtnQuickTopmost;
         private Border[] ThemeDots = new Border[5];
 
@@ -1012,6 +1026,10 @@ namespace SistemMonitoru
             RgbEdgeTimer.Tick += (s, e) => UpdateRgbEdgeFrame();
             RgbEdgeTimer.Start();
 
+            SloganTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
+            SloganTimer.Tick += (s, e) => RotateBrandSlogan();
+            SloganTimer.Start();
+
             UtilityTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             UtilityTimer.Tick += (s, e) => OnUtilityTick();
             UtilityTimer.Start();
@@ -1258,6 +1276,24 @@ namespace SistemMonitoru
             }
         }
 
+        private void RotateBrandSlogan()
+        {
+            if (LblBrandSlogan == null || !IsVisible || WindowState == WindowState.Minimized) return;
+            try
+            {
+                var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(280));
+                fadeOut.Completed += (s, e) =>
+                {
+                    SloganIdx = (SloganIdx + 1) % EpicSlogans.Length;
+                    LblBrandSlogan.Text = EpicSlogans[SloganIdx];
+                    var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(380));
+                    LblBrandSlogan.BeginAnimation(OpacityProperty, fadeIn);
+                };
+                LblBrandSlogan.BeginAnimation(OpacityProperty, fadeOut);
+            }
+            catch { }
+        }
+
         private void ShowQuickToast(string msg)
         {
             if (LblQuickToast == null) return;
@@ -1301,7 +1337,8 @@ namespace SistemMonitoru
             brandBox.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed && !IsInteractiveControl(e.OriginalSource as DependencyObject)) { try { DragMove(); } catch { } } };
             LblBrandTitle = new TextBlock { Text = "KONTROL PANEL", FontSize = 15, FontWeight = FontWeights.ExtraBold, Foreground = H(ThemeAccents[CurrentThemeIdx]) };
             brandBox.Children.Add(LblBrandTitle);
-            brandBox.Children.Add(new TextBlock { Text = "Sade • Hızlı • Tam Kontrol", FontSize = 10, Foreground = H("#64748B"), Margin = new Thickness(0, 1, 0, 8) });
+            LblBrandSlogan = new TextBlock { Text = EpicSlogans[0], FontSize = 9.6, Foreground = H("#7DD3FC"), Margin = new Thickness(0, 2, 0, 8), TextWrapping = TextWrapping.Wrap, MinHeight = 26 };
+            brandBox.Children.Add(LblBrandSlogan);
             Border miniCard = new Border { Background = H("#121825"), BorderBrush = H("#1E293B"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 8) };
             MiniTelemetryCard = miniCard;
             LblSideMiniStats = new TextBlock { Text = "CPU: --°  •  GPU: --°\nRAM: --%  •  M: --", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = H("#CBD5E1"), LineHeight = 16 };
