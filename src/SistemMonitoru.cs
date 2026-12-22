@@ -970,7 +970,7 @@ namespace SistemMonitoru
 
         public MinimalWindow(bool startMinimized)
         {
-            Title = "Kontrol Panel";
+            Title = "Mehnex FPS Boost Center";
             Width = 1120; Height = 760;
             MinWidth = 880; MinHeight = 600;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -1335,7 +1335,7 @@ namespace SistemMonitoru
             // Brand + Live Mini Telemetry + Instant Menu Search at top of sidebar (draggable area!)
             StackPanel brandBox = new StackPanel { Margin = new Thickness(2, 0, 4, 8), Background = MediaBrushes.Transparent };
             brandBox.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed && !IsInteractiveControl(e.OriginalSource as DependencyObject)) { try { DragMove(); } catch { } } };
-            LblBrandTitle = new TextBlock { Text = "KONTROL PANEL", FontSize = 15, FontWeight = FontWeights.ExtraBold, Foreground = H(ThemeAccents[CurrentThemeIdx]) };
+            LblBrandTitle = new TextBlock { Text = "MEHNEX FPS BOOST", FontSize = 14.5, FontWeight = FontWeights.ExtraBold, Foreground = H(ThemeAccents[CurrentThemeIdx]) };
             brandBox.Children.Add(LblBrandTitle);
             LblBrandSlogan = new TextBlock { Text = EpicSlogans[0], FontSize = 9.6, Foreground = H("#7DD3FC"), Margin = new Thickness(0, 2, 0, 8), TextWrapping = TextWrapping.Wrap, MinHeight = 26 };
             brandBox.Children.Add(LblBrandSlogan);

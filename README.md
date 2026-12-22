@@ -1,11 +1,14 @@
-# Kontrol Panel — Açık Kaynak Sistem, Fan, Donanım & FPS Merkezi
+# Mehnex FPS Boost Center — Açık Kaynak Sistem, Fan, Donanım & FPS Merkezi
+
+> *"Windows'un zincirlerini kır. Donanımının gerçek gücüne hükmet."*  
+> *"Break free from Windows bloat. Unleash your hardware's true power."*
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-0078D6)
 ![Framework](https://img.shields.io/badge/.NET%20Framework-4.7.2%20WPF-512BD4)
 ![License](https://img.shields.io/badge/License-MIT-10E88A)
-![Version](https://img.shields.io/badge/Release-v2.1.0-38BDF8)
+![Version](https://img.shields.io/badge/Release-v2.2.0-38BDF8)
 
-**Kontrol Panel**, oyuncular ve ileri düzey Windows kullanıcıları için tamamen **açık kaynaklı**, hafif (~40 MB RAM), reklamsız ve her bilgisayar ile uyumlu hepsi-bir-arada sistem kontrol merkezidir.
+**Mehnex FPS Boost Center**, oyuncular ve ileri düzey Windows kullanıcıları için tamamen **açık kaynaklı**, hafif (~40 MB RAM), reklamsız ve her bilgisayar ile uyumlu hepsi-bir-arada sistem hızlandırma ve donanım kontrol merkezidir.
 
 > **Yayıncı / Geliştirici:** `mehnes_2917`
 

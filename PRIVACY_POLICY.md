@@ -1,7 +1,7 @@
-# Privacy Policy — Kontrol Panel
+# Privacy Policy — Mehnex FPS Boost Center
 
 **Effective Date:** December 2026  
-**Project:** Kontrol Panel (`https://github.com/mehnes29/KontrolPanel`)  
+**Project:** Mehnex FPS Boost Center (`https://github.com/mehnes29/KontrolPanel`)  
 **License:** MIT License  
 
 ## 1. No Personal Data Collection

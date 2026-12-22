@@ -1,4 +1,4 @@
-# Code Signing Policy — Kontrol Panel
+# Code Signing Policy — Mehnex FPS Boost Center
 
 This project is open source under the MIT License and hosted at https://github.com/mehnes29/KontrolPanel.
 
