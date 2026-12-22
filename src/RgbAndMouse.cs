@@ -808,6 +808,60 @@ namespace SistemMonitoru
             r = (byte)((rr + m) * 255); g = (byte)((gg + m) * 255); b = (byte)((bb + m) * 255);
         }
 
+        public static bool HasCompxMouseHardware()
+        {
+            return !string.IsNullOrEmpty(Native.FindHidPath("vid_3554", "", ""))
+                || !string.IsNullOrEmpty(Native.FindHidPath("vid_1d57", "", ""))
+                || !string.IsNullOrEmpty(Native.FindHidPath("vid_25a7", "", ""));
+        }
+
+        public static string ApplyCategoryEffect(string category, string effectType, byte r, byte g, byte b, int brightPct, int speed)
+        {
+            var all = ListAllDevices();
+            List<OpenRgbDeviceInfo> targets = new List<OpenRgbDeviceInfo>();
+            bool isAll = string.IsNullOrEmpty(category) || category == "Tümü";
+            foreach (var d in all)
+            {
+                if (isAll || string.Equals(d.Category, category, StringComparison.OrdinalIgnoreCase))
+                    targets.Add(d);
+            }
+            if (targets.Count == 0)
+            {
+                return category + " kategorisinde RGB cihaz bulunamadı — OpenRGB Kur & Başlat veya Windows 11 Dinamik Aydınlatma'yı kullanabilirsin.";
+            }
+
+            if (effectType == "Kapat")
+            {
+                int off = 0;
+                foreach (var d in targets) { SetSingleDeviceColor(d, 0, 0, 0, 0); off++; }
+                return category + ": " + off + " cihazın LED'i kapatıldı ✓";
+            }
+
+            if (effectType == "Sabit")
+            {
+                int ok = 0;
+                foreach (var d in targets) { SetSingleDeviceColor(d, r, g, b, brightPct); ok++; }
+                return category + ": " + ok + " cihaza renk uygulandı ✓";
+            }
+
+            // Live animated effects (Gökkuşağı, Nefes, Siber Dalga, Ateş, Buz)
+            RgbEffectDef ef = new RgbEffectDef { Category = "Animasyon", Name = effectType, HwMode = 0x04, R1 = r, G1 = g, B1 = b, R2 = 168, G2 = 85, B2 = 247, R3 = 0, G3 = 229, B3 = 255 };
+            if (effectType == "Gökkuşağı Akış") { ef.HwMode = 0x10; ef.R1 = 0; ef.G1 = 229; ef.B1 = 255; ef.R2 = 255; ef.G2 = 46; ef.B2 = 196; ef.R3 = 16; ef.G3 = 232; ef.B3 = 138; }
+            else if (effectType == "Nefes Alan") { ef.HwMode = 0x02; ef.R1 = r; ef.G1 = g; ef.B1 = b; ef.R2 = r; ef.G2 = g; ef.B2 = b; ef.R3 = r; ef.G3 = g; ef.B3 = b; }
+            else if (effectType == "Siber Dalga") { ef.HwMode = 0x04; ef.R1 = 0; ef.G1 = 229; ef.B1 = 255; ef.R2 = 124; ef.G2 = 58; ef.B2 = 237; ef.R3 = 255; ef.G3 = 42; ef.B3 = 109; }
+            else if (effectType == "Alev") { ef.HwMode = 0x04; ef.R1 = 255; ef.G1 = 20; ef.B1 = 0; ef.R2 = 255; ef.G2 = 120; ef.B2 = 0; ef.R3 = 255; ef.G3 = 215; ef.B3 = 0; }
+            else if (effectType == "Buz & Aurora") { ef.HwMode = 0x04; ef.R1 = 16; ef.G1 = 232; ef.B1 = 138; ef.R2 = 0; ef.G2 = 229; ef.B2 = 255; ef.R3 = 168; ef.G3 = 85; ef.B3 = 247; }
+
+            int brLevel = Math.Max(1, Math.Min(4, (int)Math.Round(brightPct / 25.0)));
+            int done = 0;
+            foreach (var d in targets)
+            {
+                if (d.IsDirectTirus) { TirusRgbLibrary.Apply(ef, brLevel, speed); done++; }
+                else { ApplyEffect(ef, brLevel, speed, d.Index); done++; }
+            }
+            return category + " (" + effectType + "): " + done + " cihaza canlı animasyon uygulandı ✓";
+        }
+
         public static string ApplyEffect(RgbEffectDef ef, int bright, int speed, int targetDevIdx = -1)
         {
             if (!TryStartOpenRgbServer())

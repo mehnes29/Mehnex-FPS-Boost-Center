@@ -2094,8 +2094,93 @@ namespace SistemMonitoru
             p.Children.Add(PanelBatts);
         }
 
+        private void BuildDedicatedRgbCard(StackPanel p, string category, string title, string accentHex)
+        {
+            StackPanel sp;
+            p.Children.Add(MinimalRow(out sp));
+            DockPanel hdr = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+            Button bWin11Rgb = new Button { Content = "💡 Win11 Dinamik RGB", Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(5, 0, 0, 0), Background = H("#1B2844"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, ToolTip = "Windows 11 yerleşik sürücüsüz RGB ayarlarını aç" };
+            bWin11Rgb.Click += (s, e) => { try { Process.Start("ms-settings:personalization-lighting"); } catch { } };
+            Button bOpenRgb = new Button { Content = "📥 OpenRGB Başlat", Padding = new Thickness(8, 3, 8, 3), Background = H("#102822"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, ToolTip = "Tüm marka (Razer, Logitech, Corsair, ASUS, MSI, SteelSeries, HyperX) RGB cihazları için OpenRGB SDK" };
+            DockPanel.SetDock(bWin11Rgb, Dock.Right);
+            DockPanel.SetDock(bOpenRgb, Dock.Right);
+            hdr.Children.Add(bWin11Rgb); hdr.Children.Add(bOpenRgb);
+            hdr.Children.Add(new TextBlock { Text = title, FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H(accentHex), VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(hdr);
+
+            TextBlock lblSt = new TextBlock { Text = "Tüm markalarla uyumlu (OpenRGB SDK + Doğrudan HID) — Bir efekt veya renk seç.", FontSize = 10.5, Foreground = H("#8F9DB8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) };
+            bOpenRgb.Click += (s, e) =>
+            {
+                bOpenRgb.IsEnabled = false; lblSt.Text = "OpenRGB başlatılıyor / taranıyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = OpenRgbSdkClient.DownloadAndStartOpenRgb();
+                    Dispatcher.BeginInvoke(new Action(() => { bOpenRgb.IsEnabled = true; lblSt.Text = res; ScanRgbDevicesUi(); }));
+                });
+            };
+
+            Slider slBr = new Slider { Minimum = 15, Maximum = 100, Value = 100, Width = 110, VerticalAlignment = VerticalAlignment.Center, ToolTip = "Parlaklık" };
+
+            // 6 Live Animation / Off Buttons
+            WrapPanel animRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 7) };
+            string[] modes = { "🌈 Gökkuşağı Akış", "🌊 Nefes Alan", "⚡ Siber Dalga", "🔥 Alev", "❄️ Buz & Aurora", "⬛ LED Kapat" };
+            string[] keys  = { "Gökkuşağı Akış", "Nefes Alan", "Siber Dalga", "Alev", "Buz & Aurora", "Kapat" };
+            for (int i = 0; i < modes.Length; i++)
+            {
+                string capKey = keys[i];
+                Button mb = new Button { Content = modes[i], Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(0, 0, 5, 4), Background = capKey == "Kapat" ? H("#2A1B2E") : H("#162035"), Foreground = capKey == "Kapat" ? H("#FF6B81") : H("#E6EEFF"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+                mb.Click += (s, e) =>
+                {
+                    int br = (int)slBr.Value;
+                    lblSt.Text = category + " → " + capKey + " uygulanıyor...";
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        string res = OpenRgbSdkClient.ApplyCategoryEffect(category, capKey, 0, 229, 255, br, 3);
+                        Dispatcher.BeginInvoke(new Action(() => { lblSt.Text = res; ShowQuickToast(category + " RGB ✓"); }));
+                    });
+                };
+                animRow.Children.Add(mb);
+            }
+            sp.Children.Add(animRow);
+
+            // 9 Quick Solid Color Swatches + Brightness Slider
+            DockPanel colRow = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
+            StackPanel brWrap = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            brWrap.Children.Add(new TextBlock { Text = "Parlaklık: ", FontSize = 10.5, Foreground = H("#8F9DB8"), VerticalAlignment = VerticalAlignment.Center });
+            brWrap.Children.Add(slBr);
+            DockPanel.SetDock(brWrap, Dock.Right);
+            colRow.Children.Add(brWrap);
+
+            WrapPanel dots = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            string[] swatchHex = { "#FF1E42", "#FF7A00", "#FFD600", "#10E88A", "#00E5FF", "#3B82F6", "#A855F7", "#FF2EC4", "#FFFFFF" };
+            foreach (string hex in swatchHex)
+            {
+                MediaColor mc = (MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+                byte cr = mc.R, cg = mc.G, cb = mc.B;
+                Border sw = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = H(hex), BorderBrush = H("#334155"), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 6, 0), Cursor = Cursors.Hand, ToolTip = hex };
+                sw.MouseLeftButtonUp += (s, e) =>
+                {
+                    int br = (int)slBr.Value;
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        string res = OpenRgbSdkClient.ApplyCategoryEffect(category, "Sabit", cr, cg, cb, br, 3);
+                        Dispatcher.BeginInvoke(new Action(() => { lblSt.Text = res; ShowQuickToast(category + " Renk ✓"); }));
+                    });
+                };
+                dots.Children.Add(sw);
+            }
+            colRow.Children.Add(dots);
+            sp.Children.Add(colRow);
+            sp.Children.Add(lblSt);
+        }
+
         private void BuildRgbTab(StackPanel p)
         {
+            // 0) Unified ALL-SYNC RGB Control (Keyboard + Mouse + Headset + RAM + Motherboard + Fans together!)
+            BuildDedicatedRgbCard(p, "Tümü", "🌈 Ortak RGB Merkezi (Tüm Bağlı RGB Cihazlar Senkron)", "#10E88A");
+            // 0B) Dedicated Keyboard-Only RGB Control
+            BuildDedicatedRgbCard(p, "Klavye", "⌨ Klavye Özel RGB Efektleri (Tüm Markalar)", "#38BDF8");
+
             // 1) Keyboard Summary Card (Brand/Model, Battery/Connection, Hardware Hz)
             StackPanel spKbTop;
             p.Children.Add(MinimalRow(out spKbTop));
@@ -2554,6 +2639,9 @@ namespace SistemMonitoru
                 LblMsSaveMsg.Text = ok ? ("Kaydedildi! (" + hz + " Hz • " + deb + " ms • " + lod + " mm)") : "Compx 8K Mouse bağlı değil (üstteki Windows ayarları geçerlidir).";
             };
             sp3.Children.Add(btnSaveMs); sp3.Children.Add(LblMsSaveMsg);
+
+            // Dedicated Mouse-Only RGB Control (Works on Razer, Logitech, SteelSeries, Corsair, HyperX, Glorious, ASUS, ATK, etc.)
+            BuildDedicatedRgbCard(p, "Mouse", "🖱 Mouse Özel RGB Efektleri (Tüm Markalar)", "#38BDF8");
         }
 
         private void BuildAudioAndReactionTab(StackPanel p)
@@ -2759,6 +2847,9 @@ namespace SistemMonitoru
 
             LblEqStatus = new TextBlock { Text = "", FontSize = 10.5, Foreground = H("#00E68A"), Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap };
             spEq.Children.Add(LblEqStatus);
+
+            // Dedicated Headset-Only RGB Control (Works on HyperX, Razer, Corsair, SteelSeries, Logitech, ASUS ROG, etc.)
+            BuildDedicatedRgbCard(p, "Kulaklık", "🎧 Kulaklık Özel RGB Efektleri (Tüm Markalar)", "#A855F7");
         }
 
         private void ApplyNamedEqPreset(string presetKey)
