@@ -9,7 +9,7 @@ $wpf = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF'
 Write-Host '[1/3] MehnexFPSBoostCenter.exe derleniyor (x64)...' -ForegroundColor Cyan
 $sources = Get-ChildItem (Join-Path $root 'src\*.cs') | Select-Object -ExpandProperty FullName
 
-& $csc /nologo /platform:x64 /target:winexe /optimize+ `
+& $csc /nologo /utf8output /codepage:65001 /platform:x64 /target:winexe /optimize+ `
   /win32icon:"$root\config\app.ico" `
   /win32manifest:"$root\config\app.manifest" `
   /out:"$dist\MehnexFPSBoostCenter.exe" `

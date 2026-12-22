@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -1524,7 +1524,8 @@ namespace SistemMonitoru
             LblQuickToast = new TextBlock
             {
                 Text = "", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = H("#10E88A"),
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), Visibility = Visibility.Collapsed
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
+                MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed
             };
             rightControls.Children.Add(LblQuickToast);
 
