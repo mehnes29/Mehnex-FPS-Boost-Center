@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
 AppName=Mehnex FPS Boost Center
-AppVersion=2.5.3
-AppVerName=Mehnex FPS Boost Center 2.5.3
+AppVersion=2.5.4
+AppVerName=Mehnex FPS Boost Center 2.5.4
 AppPublisher=mehnes_2917
 DefaultDirName={autopf}\Mehnex FPS Boost Center
 DefaultGroupName=Mehnex FPS Boost Center
@@ -15,7 +15,7 @@ OutputBaseFilename=Mehnex_FPS_Boost_Center_Setup
 SetupIconFile=..\config\app.ico
 UninstallDisplayIcon={app}\MehnexFPSBoostCenter.exe
 UninstallDisplayName=Mehnex FPS Boost Center
-VersionInfoVersion=2.5.3.0
+VersionInfoVersion=2.5.4.0
 VersionInfoCompany=mehnes_2917
 VersionInfoDescription=Mehnex FPS Boost Center Kurulum Sihirbazi
 VersionInfoProductName=Mehnex FPS Boost Center
