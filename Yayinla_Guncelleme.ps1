@@ -19,14 +19,14 @@ $asmFile = Join-Path $root 'src\AssemblyInfo.cs'
   Set-Content -LiteralPath $asmFile -Encoding UTF8
 
 $issFile = Join-Path $root 'installer\KontrolPanel.iss'
-(Get-Content -LiteralPath $issFile -Raw) `
+$issContent = (Get-Content -LiteralPath $issFile -Raw -Encoding UTF8) `
   -replace 'AppVersion=.*', "AppVersion=$cleanVer" `
   -replace 'AppVerName=.*', "AppVerName=Kontrol Panel $cleanVer" `
-  -replace 'VersionInfoVersion=.*', "VersionInfoVersion=$cleanVer.0" |
-  Set-Content -LiteralPath $issFile -Encoding UTF8
+  -replace 'VersionInfoVersion=.*', "VersionInfoVersion=$cleanVer.0"
+[System.IO.File]::WriteAllText($issFile, $issContent, (New-Object System.Text.UTF8Encoding($true)))
 
 $updFile = Join-Path $root 'src\AutoUpdater.cs'
-(Get-Content -LiteralPath $updFile -Raw) `
+(Get-Content -LiteralPath $updFile -Raw -Encoding UTF8) `
   -replace 'public const string CurrentVersion = "[^"]+";', "public const string CurrentVersion = `"$cleanVer`";" |
   Set-Content -LiteralPath $updFile -Encoding UTF8
 
@@ -37,10 +37,11 @@ $setupPath = Join-Path $root 'dist\KontrolPanel_Setup.exe'
 if (-not (Test-Path -LiteralPath $setupPath)) { throw "Setup bulunamadi: $setupPath" }
 
 # 3) Publish to GitHub Releases (so ALL installed PCs immediately see 1-click update!)
-$gh = Get-Command gh -ErrorAction SilentlyContinue
+$gh = @('C:\Program Files\GitHub CLI\gh.exe', "$env:LOCALAPPDATA\Programs\GitHub CLI\gh.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $gh) { $cmd = Get-Command gh -ErrorAction SilentlyContinue; if ($cmd) { $gh = $cmd.Source } }
 if ($gh) {
     Write-Host "GitHub Release ($tag) olusturuluyor ve KontrolPanel_Setup.exe yukleniyor..." -ForegroundColor Green
-    & gh release create $tag $setupPath --title "Kontrol Panel $tag" --notes $Notes
+    & $gh release create $tag $setupPath --repo mehnes29/KontrolPanel --title "Kontrol Panel $tag" --notes $Notes
     Write-Host "TAMAMLANDI! Kurulu olan tum bilgisayarlar simdi $tag guncellemesini tek tikla alabilir." -ForegroundColor Green
 } else {
     Write-Host ""

@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
 AppName=Kontrol Panel
-AppVersion=2.1.1
-AppVerName=Kontrol Panel 2.1.1
+AppVersion=2.1.2
+AppVerName=Kontrol Panel 2.1.2
 AppPublisher=mehnes_ 2917
 DefaultDirName={autopf}\Kontrol Panel
 DefaultGroupName=Kontrol Panel
@@ -15,7 +15,7 @@ OutputBaseFilename=KontrolPanel_Setup
 SetupIconFile=..\config\app.ico
 UninstallDisplayIcon={app}\KontrolPanel.exe
 UninstallDisplayName=Kontrol Panel
-VersionInfoVersion=2.1.1.0
+VersionInfoVersion=2.1.2.0
 VersionInfoCompany=mehnes_ 2917
 VersionInfoDescription=Kontrol Panel Kurulum Sihirbazi
 VersionInfoProductName=Kontrol Panel

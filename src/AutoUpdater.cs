@@ -21,7 +21,7 @@ namespace SistemMonitoru
 
     internal static class AutoUpdater
     {
-        public const string CurrentVersion = "2.1.1";
+        public const string CurrentVersion = "2.1.2";
         // Default GitHub repository (can be overridden via update_repo.txt next to KontrolPanel.exe)
         public const string DefaultGitHubRepo = "mehnes29/KontrolPanel";
 
@@ -195,4 +195,5 @@ namespace SistemMonitoru
         }
     }
 }
+
 
