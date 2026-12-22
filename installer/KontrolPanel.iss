@@ -1,21 +1,21 @@
 ﻿[Setup]
 AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
 AppName=Mehnex FPS Boost Center
-AppVersion=2.4.0
-AppVerName=Mehnex FPS Boost Center 2.4.0
+AppVersion=2.4.1
+AppVerName=Mehnex FPS Boost Center 2.4.1
 AppPublisher=mehnes_2917
-DefaultDirName={autopf}\Kontrol Panel
+DefaultDirName={autopf}\Mehnex FPS Boost Center
 DefaultGroupName=Mehnex FPS Boost Center
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=KontrolPanel_Setup
+OutputBaseFilename=Mehnex_FPS_Boost_Center_Setup
 SetupIconFile=..\config\app.ico
 UninstallDisplayIcon={app}\KontrolPanel.exe
 UninstallDisplayName=Mehnex FPS Boost Center
-VersionInfoVersion=2.4.0.0
+VersionInfoVersion=2.4.1.0
 VersionInfoCompany=mehnes_2917
 VersionInfoDescription=Mehnex FPS Boost Center Kurulum Sihirbazi
 VersionInfoProductName=Mehnex FPS Boost Center

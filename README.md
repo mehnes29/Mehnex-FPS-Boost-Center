@@ -10,7 +10,7 @@
 [![Platform](https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-0078D6?style=for-the-badge&logo=windows)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest)
 [![License](https://img.shields.io/badge/Lisans-MIT%20A%C3%A7%C4%B1k%20Kaynak-A855F7?style=for-the-badge)](LICENSE)
 
-[**⬇ Tek Tıkla İndir (`KontrolPanel_Setup.exe`)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) &nbsp;•&nbsp; [**🐛 Hata Bildir / Özellik İste**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/issues) &nbsp;•&nbsp; [**🔒 Gizlilik Politikası**](PRIVACY_POLICY.md) &nbsp;•&nbsp; [**📜 İmzalama Politikası**](CODE_SIGNING_POLICY.md)
+[**⬇ Tek Tıkla İndir (`Mehnex_FPS_Boost_Center_Setup.exe`)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) &nbsp;•&nbsp; [**🐛 Hata Bildir / Özellik İste**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/issues) &nbsp;•&nbsp; [**🔒 Gizlilik Politikası**](PRIVACY_POLICY.md) &nbsp;•&nbsp; [**📜 İmzalama Politikası**](CODE_SIGNING_POLICY.md)
 
 </div>
 
@@ -62,7 +62,7 @@ Oyuncuların bilgisayarlarında genellikle **5–6 farklı ağır arka plan yaz�
 
 ## 📥 Kurulum (30 Saniye)
 
-1. [**Son Sürümü İndir (Releases)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) sayfasından **`KontrolPanel_Setup.exe`** dosyasını indirin.
+1. [**Son Sürümü İndir (Releases)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) sayfasından **`Mehnex_FPS_Boost_Center_Setup.exe`** dosyasını indirin.
 2. Kurulum sihirbazını çalıştırın *(Repair / Onar ve Uninstall / Kaldır desteği yerleşiktir)*.
 3. Kurulumdan sonra yeni güncellemeler uygulama içinden **tek tıkla otomatik** gelir.
 
@@ -83,7 +83,7 @@ cd Mehnex-FPS-Boost-Center
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Derleme çıktıları `dist\KontrolPanel.exe` ve `dist\KontrolPanel_Setup.exe` olarak oluşur.
+Derleme çıktıları `dist\KontrolPanel.exe` ve `dist\Mehnex_FPS_Boost_Center_Setup.exe` olarak oluşur.
 
 ---
 

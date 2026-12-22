@@ -36,10 +36,10 @@ Copy-Item -Force "$root\libs\*.dll" "$dist\"
 
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe', 'C:\Program Files\Inno Setup 6\ISCC.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iscc) {
-    Write-Host '[3/3] Inno Setup ile KontrolPanel_Setup.exe paketleniyor...' -ForegroundColor Cyan
+    Write-Host '[3/3] Inno Setup ile Mehnex_FPS_Boost_Center_Setup.exe paketleniyor...' -ForegroundColor Cyan
     & $iscc "$root\installer\KontrolPanel.iss"
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup basarisiz (EXIT=$LASTEXITCODE)" }
-    Write-Host "TAMAMLANDI! -> $dist\KontrolPanel_Setup.exe" -ForegroundColor Green
+    Write-Host "TAMAMLANDI! -> $dist\Mehnex_FPS_Boost_Center_Setup.exe" -ForegroundColor Green
 } else {
     Write-Host "TAMAMLANDI! -> $dist\KontrolPanel.exe (Kurulum paketi icin Inno Setup 6 kurabilirsin)" -ForegroundColor Green
 }

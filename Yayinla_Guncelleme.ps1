@@ -33,14 +33,14 @@ $updFile = Join-Path $root 'src\AutoUpdater.cs'
 # 2) Build EXE + Setup
 & (Join-Path $root 'build.ps1')
 
-$setupPath = Join-Path $root 'dist\KontrolPanel_Setup.exe'
+$setupPath = Join-Path $root 'dist\Mehnex_FPS_Boost_Center_Setup.exe'
 if (-not (Test-Path -LiteralPath $setupPath)) { throw "Setup bulunamadi: $setupPath" }
 
 # 3) Publish to GitHub Releases (so ALL installed PCs immediately see 1-click update!)
 $gh = @('C:\Program Files\GitHub CLI\gh.exe', "$env:LOCALAPPDATA\Programs\GitHub CLI\gh.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $gh) { $cmd = Get-Command gh -ErrorAction SilentlyContinue; if ($cmd) { $gh = $cmd.Source } }
 if ($gh) {
-    Write-Host "GitHub Release ($tag) olusturuluyor ve KontrolPanel_Setup.exe yukleniyor..." -ForegroundColor Green
+    Write-Host "GitHub Release ($tag) olusturuluyor ve Mehnex_FPS_Boost_Center_Setup.exe yukleniyor..." -ForegroundColor Green
     & $gh release create $tag $setupPath --repo mehnes29/Mehnex-FPS-Boost-Center --title "Mehnex FPS Boost Center $tag" --notes $Notes
     Write-Host "TAMAMLANDI! Kurulu olan tum bilgisayarlar simdi $tag guncellemesini tek tikla alabilir." -ForegroundColor Green
 } else {
