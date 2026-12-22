@@ -763,8 +763,8 @@ namespace SistemMonitoru
         private bool CustIsLight = false;
         private Border TopAccentStrip, ShellBorder, SidebarBorder, MiniTelemetryCard, ThemeFooterBox;
         private readonly List<Border> AllCardBorders = new List<Border>();
-        private ComboBox CmbThemeSelector;
-        private TextBlock LblBrandTitle, LblBrandSlogan, LblQuickToast;
+        private ComboBox CmbThemeSelector, CmbLangSelector;
+        private TextBlock LblBrandTitle, LblBrandSlogan, LblQuickToast, LblSearchHint, LblThemeHeader, LblLangHeader;
         private int SloganIdx = 0;
         private DispatcherTimer SloganTimer;
         private static readonly string[] EpicSlogans = {
@@ -984,11 +984,13 @@ namespace SistemMonitoru
             Topmost = false;
             FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
             CurrentThemeIdx = DailyTools.LoadSavedThemeIndex();
+            Localization.LoadSavedLanguage();
             LoadUiStudioPrefs();
             HudCfg.Load();
 
             BuildMinimalUi();
             ApplyTheme(CurrentThemeIdx, false);
+            ApplyLanguage(Localization.CurrentLang, false);
             ApplyUiCustomizations(false);
             SetupTray();
             StartPollLoop();
@@ -1278,16 +1280,63 @@ namespace SistemMonitoru
             }
         }
 
+        private void ApplyLanguage(string langCode, bool save)
+        {
+            if (save) Localization.SaveLanguage(langCode);
+            else Localization.CurrentLang = Localization.NormalizeCode(langCode);
+
+            try
+            {
+                if (CmbLangSelector != null)
+                {
+                    int idx = Localization.GetCurrentLangIndex();
+                    if (CmbLangSelector.SelectedIndex != idx) CmbLangSelector.SelectedIndex = idx;
+                }
+                for (int s = 0; s < SidebarSectionHeaders.Count; s++)
+                    SidebarSectionHeaders[s].Text = Localization.GetSectionTitle(s);
+                for (int i = 0; i < TotalPageCount; i++)
+                    if (TabBtns[i] != null && i < PageIcons.Length)
+                        TabBtns[i].Content = PageIcons[i] + "   " + Localization.GetShortPageName(i);
+
+                if (LblSearchHint != null) LblSearchHint.Text = Localization.T("search");
+                if (LblThemeHeader != null) LblThemeHeader.Text = Localization.T("theme_hdr");
+                if (LblLangHeader != null) LblLangHeader.Text = Localization.T("lang_hdr");
+                if (BtnQuickAwake != null) BtnQuickAwake.Content = Localization.T("awake");
+
+                string[] sl = Localization.GetSlogans();
+                if (LblBrandSlogan != null && sl.Length > 0)
+                {
+                    SloganIdx = 0;
+                    LblBrandSlogan.Text = sl[0];
+                }
+                if (LblPageTitle != null && ActiveTab >= 0 && ActiveTab < PageTitles.Length)
+                    LblPageTitle.Text = Localization.GetPageTitle(ActiveTab, PageTitles[ActiveTab]);
+                if (LblPageSub != null && ActiveTab >= 0 && ActiveTab < PageSubs.Length)
+                    LblPageSub.Text = Localization.GetPageSub(ActiveTab, PageSubs[ActiveTab]);
+
+                Localization.ApplyToVisualTree(this);
+
+                if (save)
+                {
+                    int li = Localization.GetCurrentLangIndex();
+                    ShowQuickToast(Localization.T("lang_changed") + Localization.SupportedLanguages[li].DisplayName);
+                }
+            }
+            catch { }
+        }
+
         private void RotateBrandSlogan()
         {
             if (LblBrandSlogan == null || !IsVisible || WindowState == WindowState.Minimized) return;
             try
             {
+                string[] slogans = Localization.GetSlogans();
+                if (slogans == null || slogans.Length == 0) slogans = EpicSlogans;
                 var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(280));
                 fadeOut.Completed += (s, e) =>
                 {
-                    SloganIdx = (SloganIdx + 1) % EpicSlogans.Length;
-                    LblBrandSlogan.Text = EpicSlogans[SloganIdx];
+                    SloganIdx = (SloganIdx + 1) % slogans.Length;
+                    LblBrandSlogan.Text = slogans[SloganIdx];
                     var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(380));
                     LblBrandSlogan.BeginAnimation(OpacityProperty, fadeIn);
                 };
@@ -1351,7 +1400,8 @@ namespace SistemMonitoru
             // Instant Sidebar Menu Search (never get lost!)
             Grid searchWrap = new Grid { Margin = new Thickness(0, 0, 0, 2) };
             TxtSidebarSearch = new TextBox { Height = 28, FontSize = 11.2, Padding = new Thickness(8, 4, 8, 4), ToolTip = "Menülerde hızlı ara (örn: fan, x3d, ram, ping, tema)" };
-            TextBlock searchHint = new TextBlock { Text = "🔍 Menüde ara...", FontSize = 11, Foreground = H("#64748B"), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+            TextBlock searchHint = new TextBlock { Text = Localization.T("search"), FontSize = 11, Foreground = H("#64748B"), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+            LblSearchHint = searchHint;
             TxtSidebarSearch.TextChanged += (s, e) =>
             {
                 searchHint.Visibility = string.IsNullOrEmpty(TxtSidebarSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
@@ -1364,11 +1414,27 @@ namespace SistemMonitoru
             DockPanel.SetDock(brandBox, Dock.Top);
             sideDock.Children.Add(brandBox);
 
-            // Theme Picker Footer at bottom of sidebar (10 Themes: 7 Dark + 3 Light!)
+            // Language + Theme Picker Footer at bottom of sidebar
             Border themeBar = new Border { Background = H("#0F1523"), BorderBrush = H("#1B2438"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(9, 7, 9, 7), Margin = new Thickness(2, 8, 2, 0) };
             ThemeFooterBox = themeBar;
             StackPanel themeSp = new StackPanel();
-            themeSp.Children.Add(new TextBlock { Text = "TEMA (KARANLIK / AYDINLIK)", FontSize = 8.8, FontWeight = FontWeights.Bold, Foreground = H("#64748B"), Margin = new Thickness(0, 0, 0, 5) });
+            LblLangHeader = new TextBlock { Text = Localization.T("lang_hdr"), FontSize = 8.6, FontWeight = FontWeights.Bold, Foreground = H("#64748B"), Margin = new Thickness(0, 0, 0, 4) };
+            themeSp.Children.Add(LblLangHeader);
+            CmbLangSelector = new ComboBox { Height = 25, FontSize = 10.8, Margin = new Thickness(0, 0, 0, 7) };
+            foreach (LangInfo li in Localization.SupportedLanguages) CmbLangSelector.Items.Add(li.DisplayName);
+            CmbLangSelector.SelectedIndex = Localization.GetCurrentLangIndex();
+            CmbLangSelector.SelectionChanged += (s, e) =>
+            {
+                if (CmbLangSelector.SelectedIndex >= 0 && CmbLangSelector.SelectedIndex < Localization.SupportedLanguages.Length)
+                {
+                    string picked = Localization.SupportedLanguages[CmbLangSelector.SelectedIndex].Code;
+                    if (picked != Localization.CurrentLang) ApplyLanguage(picked, true);
+                }
+            };
+            themeSp.Children.Add(CmbLangSelector);
+
+            LblThemeHeader = new TextBlock { Text = Localization.T("theme_hdr"), FontSize = 8.6, FontWeight = FontWeights.Bold, Foreground = H("#64748B"), Margin = new Thickness(0, 0, 0, 4) };
+            themeSp.Children.Add(LblThemeHeader);
             CmbThemeSelector = new ComboBox { Height = 26, FontSize = 11, Margin = new Thickness(0, 0, 0, 6) };
             foreach (string tn in ThemeNames) CmbThemeSelector.Items.Add(tn);
             CmbThemeSelector.SelectedIndex = CurrentThemeIdx;
@@ -1700,8 +1766,8 @@ namespace SistemMonitoru
             }
 
             if (LblPageIcon != null && idx < PageIcons.Length) LblPageIcon.Text = PageIcons[idx];
-            if (LblPageTitle != null && idx < PageTitles.Length) LblPageTitle.Text = PageTitles[idx];
-            if (LblPageSub != null && idx < PageSubs.Length) LblPageSub.Text = PageSubs[idx];
+            if (LblPageTitle != null && idx < PageTitles.Length) LblPageTitle.Text = Localization.GetPageTitle(idx, PageTitles[idx]);
+            if (LblPageSub != null && idx < PageSubs.Length) LblPageSub.Text = Localization.GetPageSub(idx, PageSubs[idx]);
             if (idx == 3 && !RgbDevicesScannedOnce) { RgbDevicesScannedOnce = true; ScanRgbDevicesUi(); }
             if (idx == 5) RefreshAudioEndpoints();
             if (idx == 6 && !DriverTabScannedOnce) { DriverTabScannedOnce = true; RunHardwareDriverScan(); }

@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
 AppName=Mehnex FPS Boost Center
-AppVersion=2.4.2
-AppVerName=Mehnex FPS Boost Center 2.4.2
+AppVersion=2.5.0
+AppVerName=Mehnex FPS Boost Center 2.5.0
 AppPublisher=mehnes_2917
 DefaultDirName={autopf}\Mehnex FPS Boost Center
 DefaultGroupName=Mehnex FPS Boost Center
@@ -15,7 +15,7 @@ OutputBaseFilename=Mehnex_FPS_Boost_Center_Setup
 SetupIconFile=..\config\app.ico
 UninstallDisplayIcon={app}\KontrolPanel.exe
 UninstallDisplayName=Mehnex FPS Boost Center
-VersionInfoVersion=2.4.2.0
+VersionInfoVersion=2.5.0.0
 VersionInfoCompany=mehnes_2917
 VersionInfoDescription=Mehnex FPS Boost Center Kurulum Sihirbazi
 VersionInfoProductName=Mehnex FPS Boost Center
@@ -26,9 +26,40 @@ WizardStyle=modern
 WizardImageFile=..\config\wizard_side.bmp
 WizardSmallImageFile=..\config\wizard_small.bmp
 CloseApplications=force
+ShowLanguageDialog=yes
+UsePreviousLanguage=no
 
 [Languages]
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
+Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
+Name: "ukrainian"; MessagesFile: "compiler:Languages\Ukrainian.isl"
+Name: "dutch"; MessagesFile: "compiler:Languages\Dutch.isl"
+Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
+Name: "czech"; MessagesFile: "compiler:Languages\Czech.isl"
+Name: "danish"; MessagesFile: "compiler:Languages\Danish.isl"
+Name: "finnish"; MessagesFile: "compiler:Languages\Finnish.isl"
+Name: "hebrew"; MessagesFile: "compiler:Languages\Hebrew.isl"
+Name: "hungarian"; MessagesFile: "compiler:Languages\Hungarian.isl"
+Name: "norwegian"; MessagesFile: "compiler:Languages\Norwegian.isl"
+Name: "slovak"; MessagesFile: "compiler:Languages\Slovak.isl"
+Name: "slovenian"; MessagesFile: "compiler:Languages\Slovenian.isl"
+Name: "swedish"; MessagesFile: "compiler:Languages\Swedish.isl"
+Name: "bulgarian"; MessagesFile: "compiler:Languages\Bulgarian.isl"
+Name: "catalan"; MessagesFile: "compiler:Languages\Catalan.isl"
+Name: "armenian"; MessagesFile: "compiler:Languages\Armenian.isl"
+Name: "corsican"; MessagesFile: "compiler:Languages\Corsican.isl"
+Name: "tamil"; MessagesFile: "compiler:Languages\Tamil.isl"
+Name: "thai"; MessagesFile: "compiler:Languages\Thai.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Masaüstüne Mehnex FPS Boost Center kısayolu oluştur"; GroupDescription: "Kısayollar:"; Flags: checkedonce
@@ -43,6 +74,10 @@ Source: "..\dist\KontrolPanel.exe.config"; DestDir: "{app}"; Flags: ignoreversio
 Source: "..\dist\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\update_repo.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+
+[Registry]
+Root: HKCU; Subkey: "Software\MehnexFPSBoostCenter"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 
 [Icons]
 Name: "{group}\Mehnex FPS Boost Center"; Filename: "{app}\KontrolPanel.exe"; IconFilename: "{app}\KontrolPanel.exe"
