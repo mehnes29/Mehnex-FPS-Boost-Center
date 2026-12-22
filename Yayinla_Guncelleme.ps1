@@ -41,7 +41,7 @@ $gh = @('C:\Program Files\GitHub CLI\gh.exe', "$env:LOCALAPPDATA\Programs\GitHub
 if (-not $gh) { $cmd = Get-Command gh -ErrorAction SilentlyContinue; if ($cmd) { $gh = $cmd.Source } }
 if ($gh) {
     Write-Host "GitHub Release ($tag) olusturuluyor ve KontrolPanel_Setup.exe yukleniyor..." -ForegroundColor Green
-    & $gh release create $tag $setupPath --repo mehnes29/KontrolPanel --title "Kontrol Panel $tag" --notes $Notes
+    & $gh release create $tag $setupPath --repo mehnes29/Mehnex-FPS-Boost-Center --title "Mehnex FPS Boost Center $tag" --notes $Notes
     Write-Host "TAMAMLANDI! Kurulu olan tum bilgisayarlar simdi $tag guncellemesini tek tikla alabilir." -ForegroundColor Green
 } else {
     Write-Host ""

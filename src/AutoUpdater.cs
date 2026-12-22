@@ -23,7 +23,7 @@ namespace SistemMonitoru
     {
         public const string CurrentVersion = "2.4.0";
         // Default GitHub repository (can be overridden via update_repo.txt next to KontrolPanel.exe)
-        public const string DefaultGitHubRepo = "mehnes29/KontrolPanel";
+        public const string DefaultGitHubRepo = "mehnes29/Mehnex-FPS-Boost-Center";
 
         public static string GetConfiguredRepo()
         {

@@ -1,6 +1,6 @@
 # Code Signing Policy — Mehnex FPS Boost Center
 
-This project is open source under the MIT License and hosted at https://github.com/mehnes29/KontrolPanel.
+This project is open source under the MIT License and hosted at https://github.com/mehnes29/Mehnex-FPS-Boost-Center.
 
 - **Signing Service:** Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 - **Team Roles:**

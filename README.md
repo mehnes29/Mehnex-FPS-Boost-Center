@@ -1,69 +1,98 @@
-# Mehnex FPS Boost Center — Açık Kaynak Sistem, Fan, Donanım & FPS Merkezi
+<div align="center">
 
-> *"Windows'un zincirlerini kır. Donanımının gerçek gücüne hükmet."*  
-> *"Break free from Windows bloat. Unleash your hardware's true power."*
+# ⚡ Mehnex FPS Boost Center
 
-![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-0078D6)
-![Framework](https://img.shields.io/badge/.NET%20Framework-4.7.2%20WPF-512BD4)
-![License](https://img.shields.io/badge/License-MIT-10E88A)
-![Version](https://img.shields.io/badge/Release-v2.2.0-38BDF8)
+### *"Windows'un zincirlerini kır. Donanımının gerçek gücüne hükmet."*
+### *"Break free from Windows bloat. Unleash your hardware's true power."*
 
-**Mehnex FPS Boost Center**, oyuncular ve ileri düzey Windows kullanıcıları için tamamen **açık kaynaklı**, hafif (~40 MB RAM), reklamsız ve her bilgisayar ile uyumlu hepsi-bir-arada sistem hızlandırma ve donanım kontrol merkezidir.
+[![Latest Release](https://img.shields.io/github/v/release/mehnes29/Mehnex-FPS-Boost-Center?style=for-the-badge&color=00E5FF&label=Son%20S%C3%BCr%C3%BCm)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/mehnes29/Mehnex-FPS-Boost-Center/total?style=for-the-badge&color=10E88A&label=%C4%B0ndirme)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases)
+[![Platform](https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-0078D6?style=for-the-badge&logo=windows)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest)
+[![License](https://img.shields.io/badge/Lisans-MIT%20A%C3%A7%C4%B1k%20Kaynak-A855F7?style=for-the-badge)](LICENSE)
 
-> **Yayıncı / Geliştirici:** `mehnes_2917`
+[**⬇ Tek Tıkla İndir (`KontrolPanel_Setup.exe`)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) &nbsp;•&nbsp; [**🐛 Hata Bildir / Özellik İste**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/issues) &nbsp;•&nbsp; [**🔒 Gizlilik Politikası**](PRIVACY_POLICY.md) &nbsp;•&nbsp; [**📜 İmzalama Politikası**](CODE_SIGNING_POLICY.md)
 
----
-
-## Öne Çıkan Özellikler (20 Ayrı Sade Menü)
-
-### Genel & Donanım
-- **⚡ Hızlandırma Merkezi (BOOST)**: Masaüstü/Laptop otomatik algılama, 0–100 Sistem Puanı analizi, CPU+RAM Benchmark, Ev Modemi vs. İSS Lag Teşhisi, Derin Windows & Ekstrem RAM Optimizasyonu.
-- **🌡 Isı & Sensörler**: CPU çekirdek sıcaklıkları, paket gücü (W), her çekirdeğin anlık MHz değeri, GPU HotSpot / VRAM ısısı / kullanılan VRAM (GB), RAM modül ısıları, anakart ve NVMe/SSD sensörleri (PawnIO / LibreHardwareMonitor / HWiNFO64).
-- **🌀 Fan Kontrolü**: CPU, Kasa, Egzoz ve GPU fanları için akıllı kilitleme, %30 güvenlik sınırı ve MSI Center fan çakışma önleyici.
-- **📊 Donanım Özeti (CPU-Z / GPU-Z + RAM SPD)**: Gerçek SMBus SPD EEPROM üzerinden RAM çip üreticisini (**SK Hynix / Samsung / Micron / Nanya / CXMT**) ve **Die tipini (A-Die, M-Die, B-Die, Rev.A/B/E)**, XMP/EXPO, BIOS sürümü, Secure Boot ve TPM 2.0 durumunu gösterir.
-
-### Oyun & Performans
-- **🎮 Gerçek Oyun İçi FPS Göstergesi (HUD)**: Enjeksiyonsuz, anti-cheat güvenli resmi Windows **DXGI ETW Present** FPS motoru; 21 ayrı sensör, frametime grafiği, boyut/renk/font/şeffaflık ayarı ve sürükle-sabitle modu.
-- **🚀 Oyun & Ping / Jitter / Sıfır PL Optimizasyonu**: 74+ oyunluk otomatik algılama + özel `.exe` ekleme, oyun açılınca otomatik yüksek öncelik + Standby RAM temizliği + özel ses EQ (oyun kapanınca geri alır); **Ethernet NIC donanım optimizasyonu** (Interrupt Moderation, EEE/Green Ethernet, Flow Control, 1024 RX/TX UDP arabelleği), Windows **UDP URO kapatma**, **TCP RSS / ECN**, **Nagle kapalı**, **QoS DSCP 46**, canlı DNS/Ping/Jitter testi ve Ev Modemi vs. İSS gecikme teşhisi.
-- **🔥 AMD Ryzen X3D Merkezi**: Tek-CCD (`5800X3D/7800X3D/9800X3D`) ve Çift-CCD (`7900X3D/7950X3D/9900X3D/9950X3D`) otomatik algılama, VBS/HVCI yönetimi ve oyunları CCD0 3D V-Cache çekirdeklerine sabitleme.
-- **🧠 RAM Temizleyici**: Kernel Standby List / WorkingSet / Modified List bellek temizliği, Akıllı Otomatik Temizleyici ve Windows RAM yönetimi düzeltici.
-- **🚦 Uygulama Sınırlayıcı**: Arka plan uygulamalarına (Chrome, Discord, Spotify vb.) gerçek Windows **RAM, CPU %, İnternet (QoS), Çekirdek ve GPU / EcoQoS** sınırı koyma.
-
-### Çevre Birimleri & Araçlar
-- **🖥 Tüm Cihazlar & Monitörler**: Gerçek monitör çözünürlük/Hz verileri ve kablosuz kulaklık/mouse pil yüzdesi.
-- **⌨ Klavye & 800 RGB**: 800 RGB efekti, OpenRGB SDK ile marka bağımsız cihaz kontrolü ve canlı tuş tepkime ölçer.
-- **🖱 Mouse & Tepki Ölçer**: Sıfır-tahsisli 8000 Hz destekli canlı Raw Input Polling Rate (Hz/ms) ölçümü ve evrensel Windows fare ayarları.
-- **🎧 Kulaklık, Mikrofon & 24+ Oyun EQ**: Tüm ses cihazları, 10-bant canlı EQ (Equalizer APO), oyunlara özel ve kullanıcı tanımlı EQ profilleri.
-- **🎬 Ekran Kaydı, SS & 20 dk Instant Replay**: Kayıpsız PNG ekran görüntüsü, 30/60 FPS MP4 kayıt ve son 1–30 dakika geçmişe dönük kayıt + özel kısayol atama.
-- **🌐 Canlı Ağ & Disk** • **🔧 Sürücü Merkezi** • **🧬 BIOS & Temizlik** • **🧰 Günlük Araçlar** • **📖 90+ Windows Kısayolu** • **🎨 16 Tema + Özel Tema Stüdyosu + İnce Animasyonlu RGB Pencere Çerçevesi**
-- **🔄 Tek Tıkla Otomatik Güncelleme**: Yeni sürüm yayınlandığında kurulu tüm bilgisayarlar tek tıkla güncellenir.
+</div>
 
 ---
 
-## Kurulum (Son Kullanıcı)
+## 🎯 Neden Mehnex FPS Boost Center?
 
-1. Sağ taraftaki **[Releases](../../releases/latest)** bölümünden **`KontrolPanel_Setup.exe`** dosyasını indirin.
-2. Kurulum sihirbazını çalıştırın (Repair / Onar ve Uninstall / Kaldır desteği yerleşiktir).
+Oyuncuların bilgisayarlarında genellikle **5–6 farklı ağır arka plan yazılımı** aynı anda çalışır (anakart kontrolü, fan programı, RGB uygulaması, FPS sayacı, RAM temizleyici, ping aracı) — ve bunların toplamı **1.5–2 GB RAM + %5–10 CPU** tüketerek oyunlarda anlık drop'lara yol açar.
 
-> **Windows SmartScreen / Akıllı Uygulama Denetimi (Kod 4551) Hakkında:**
-> - Bu yazılım **%100 açık kaynaklı ve ücretsizdir** (tüm C# kaynak kodlarını bu repoda tek tek inceleyebilir veya kendi bilgisayarınızda `build.ps1` ile derleyebilirsiniz).
-> - Henüz ücretli ticari Kod İmzalama Sertifikası (Code Signing) alınmadığı için Windows SmartScreen çıkabilir (**"Ek bilgi → Yine de çalıştır"** diyebilirsiniz).
-> - **Windows 11 "Akıllı Uygulama Denetimi (Smart App Control)" = Açık** olan sistemlerde Microsoft imzasız tüm `.exe` dosyalarını `kod 4551` ile engeller — bu bir virüs uyarısı değil, dijital imza kontrolüdür.
+**Mehnex FPS Boost Center**, tüm bu araçları **tek bir hafif (~40 MB RAM), reklamsız, %100 açık kaynak ve geri alınabilir** merkezde toplar:
+- ✅ **Sıfır Telemetri & Sıfır Reklam:** Hiçbir kişisel veri toplamaz, arka planda gizli servis çalıştırmaz.
+- ✅ **Anti-Cheat %100 Güvenli:** Oyunlara DLL enjekte etmez, çekirdek hook kullanmaz — resmi Windows **DXGI ETW Present** ve standart Windows API'lerini kullanır.
+- ✅ **Oyun Sırasında Sıfır Yük:** Oyun açıldığında pencere/HUD kapalıysa ağır sensör taramasını otomatik duraklatır (**~40 MB RAM, %0 DPC gecikmesi**).
+- ✅ **Her Değişiklik Tek Tıkla Geri Alınabilir:** Açılışta otomatik Windows Geri Yükleme Noktası oluşturur ve tüm optimizasyonlar tek tıkla varsayılana döner.
 
 ---
 
-## Kaynak Koddan Derleme (Geliştiriciler)
+## 🚀 21 Ayrı Sade Menü — Tüm Özellikler
 
-Gereksinimler: Windows 10/11 x64, .NET Framework 4.7.2 (Windows'ta yerleşik) ve opsiyonel olarak Inno Setup 6.
+### ⚡ 1. Performans, FPS & Ping Optimizasyonu
+| Modül | Ne Yapar? |
+|---|---|
+| **⚡ Hızlandırma Merkezi (BOOST)** | Masaüstü / Laptop otomatik algılama, **0–100 Sistem Puanı & FPS Kaybı Analizi**, Boost öncesi/sonrası CPU+RAM Benchmark, **Ev Modemi vs. İSS Lag Teşhisi** ve **Derin Windows & Ekstrem RAM Optimizasyonu** (MPO stutter kapatma, HAGS, Nihai Performans, Core Unpark %100, GameDVR/Telemetri kapatma). |
+| **🤖 74+ Oyun Otomatik Profil Motoru** | VALORANT, CS2, Fortnite, PUBG, Apex, Warzone, R6 Siege, Tarkov, LoL, GTA V / FiveM, Cyberpunk, Elden Ring vb. **74+ oyunu + istediğin özel `.exe`'yi** açıldığı saniye otomatik algılar; **Yüksek Öncelik + Standby RAM Temizliği + Arka Plan Kısma + X3D CCD0 + Özel Ses EQ** uygular ve oyun kapanınca hepsini geri alır. |
+| **🌐 Ping, Jitter & Sıfır Paket Kaybı (PL)** | Ethernet NIC donanım ayarları (`Interrupt Moderation=0`, `EEE/Green Ethernet=0`, `Flow Control=0`, `1024 RX/TX UDP arabelleği`), Windows `UDP URO` kapatma, `TCP RSS / ECN`, Nagle kapalı, oyun bazlı **QoS DSCP 46** ve canlı çoklu DNS/Ping/Jitter testi. |
+| **🔥 AMD Ryzen X3D Merkezi** | Tek-CCD (`5800X3D/7800X3D/9800X3D`) ve Çift-CCD (`7900X3D/7950X3D/9900X3D/9950X3D`) otomatik algılama, AMD 3D V-Cache servis durumu, VBS/HVCI yönetimi ve oyunları doğrudan **CCD0 (3D V-Cache)** çekirdeklerine sabitleme. |
+| **🎮 Gerçek Oyun İçi FPS HUD** | Enjeksiyonsuz resmi **DXGI ETW Present** FPS sayacı (CS2/Valorant'ta gerçek 200–600+ FPS), canlı frametime grafiği, **21 ayrı sensör**, %60–%200 boyut, renk/font/şeffaflık ve sürükle-sabitle modu. |
+| **🧠 RAM Temizleyici** | Oyun dokularına dokunmayan güvenli **Standby List** temizliği, Kernel WorkingSet/Modified temizliği, Akıllı Otomatik Temizleyici ve Windows RAM yönetimi düzeltici. |
+| **🚦 Uygulama Kaynak Sınırlayıcı** | Chrome, Discord, Spotify gibi arka plan uygulamalarına gerçek Windows **RAM, CPU % (Job Object), İnternet (QoS), Çekirdek ve GPU / EcoQoS** sınırı koyma. |
+
+### 🌡 2. Donanım İzleme, RAM SPD & Fan Kontrolü
+| Modül | Ne Yapar? |
+|---|---|
+| **🌡 Isı & Sensörler** | CPU sıcaklığı, paket gücü (W) ve **her çekirdeğin anlık MHz frekansı**, GPU çekirdek/HotSpot/VRAM ısısı & kullanılan VRAM (GB), RAM modül ısıları, anakart ve NVMe/SSD sıcaklıkları (PawnIO / LibreHardwareMonitor / HWiNFO64). |
+| **🌀 Fan Kontrolü** | CPU, Kasa, Egzoz ve GPU fanları için %30 güvenlik sınırlı akıllı kontrol, BIOS Oto'ya tek tık dönüş ve MSI Center fan çakışma önleyici. |
+| **📊 Donanım Özeti & RAM SPD Okuyucu** | CPU-Z / GPU-Z tarzı tam kimlik + **gerçek SMBus SPD EEPROM** üzerinden RAM çip üreticisini (**SK Hynix / Samsung / Micron / Nanya / CXMT**), **Die tipini (`A-Die`, `M-Die`, `B-Die`, `Rev.A/B/E`)**, XMP/EXPO profilini, BIOS sürümünü, **Secure Boot** ve **TPM 2.0** durumunu gösterir. |
+
+### ⌨ 3. Çevre Birimleri, 4 Ayrı RGB Merkezi & Araçlar
+| Modül | Ne Yapar? |
+|---|---|
+| **🌈 4 Ayrı Evrensel RGB Merkezi** | **Klavye için ayrı**, **Mouse için ayrı**, **Kulaklık için ayrı** ve tüm RGB cihazları (RAM, Anakart, Fanlar dahil) birlikte yöneten **Ortak Senkron RGB** paneli + 800 efekt + OpenRGB SDK + Windows 11 Dinamik Aydınlatma desteği. |
+| **🖱 Mouse & ⌨ Klavye Tepki Ölçer** | Sıfır-tahsisli **8000 Hz** destekli canlı Raw Input Polling Rate (Hz/ms) ölçümü, kablosuz pil yüzdesi, evrensel Windows fare ayarları. |
+| **🎧 Kulaklık, Mikrofon & 24+ Oyun EQ** | Tüm ses giriş/çıkış cihazları, 10-bant canlı EQ (Equalizer APO), oyunlara özel profiller ve kendi EQ profilini kaydetme. |
+| **🎬 Ekran Kaydı, SS & 20 dk Replay** | Kayıpsız PNG ekran görüntüsü, 30/60 FPS MP4 kayıt, son 1–30 dakika geçmişe dönük kayıt (Instant Replay) ve özel kısayol atama. |
+| **🎨 16 Tema + İnce Animasyonlu RGB Çerçeve** | 12 karanlık + 4 aydınlık tema, Özel Tema Stüdyosu ve 4 köşesi tam oval, kalınlığı/hızı/modu ayarlanabilir ince RGB pencere kenarlığı. |
+| **🔄 Otomatik Güncelleme & 🐛 Hata Bildir** | Yeni sürüm yayınlandığında tüm kurulu bilgisayarlara **"Yeni sürüm mevcut — şunlar düzeltildi!"** bildirimiyle tek tıkla güncelleme + yerleşik çökme/FPS drop izleyici ve tek tıkla GitHub hata bildirimi. |
+
+---
+
+## 📥 Kurulum (30 Saniye)
+
+1. [**Son Sürümü İndir (Releases)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) sayfasından **`KontrolPanel_Setup.exe`** dosyasını indirin.
+2. Kurulum sihirbazını çalıştırın *(Repair / Onar ve Uninstall / Kaldır desteği yerleşiktir)*.
+3. Kurulumdan sonra yeni güncellemeler uygulama içinden **tek tıkla otomatik** gelir.
+
+> **Windows SmartScreen / Akıllı Uygulama Denetimi Hakkında:**
+> - Proje **%100 açık kaynak ve ücretsizdir**; tüm C# kaynak kodlarını bu repoda inceleyebilir veya `build.ps1` ile kendiniz derleyebilirsiniz.
+> - Resmi açık kaynak Kod İmzalama Sertifikası (**SignPath Foundation**) süreci tamamlanana kadar Windows SmartScreen çıkabilir — **"Ek bilgi → Yine de çalıştır"** diyerek güvenle kurabilirsiniz.
+> - Windows Defender taraması her sürümde **`0 tehdit`** ile doğrulanmaktadır.
+
+---
+
+## 🛠 Kaynak Koddan Derleme (Geliştiriciler)
+
+Gereksinimler: Windows 10/11 x64, .NET Framework 4.7.2 (Windows'ta yerleşik) ve kurulum paketi için opsiyonel Inno Setup 6.
 
 ```powershell
+git clone https://github.com/mehnes29/Mehnex-FPS-Boost-Center.git
+cd Mehnex-FPS-Boost-Center
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Çıktılar otomatik olarak `dist\KontrolPanel.exe` ve `dist\KontrolPanel_Setup.exe` olarak oluşturulur.
+Derleme çıktıları `dist\KontrolPanel.exe` ve `dist\KontrolPanel_Setup.exe` olarak oluşur.
 
 ---
 
-## Lisans
+## 🌍 English Summary
 
-Bu proje **MIT Lisansı** ile açık kaynak olarak paylaşılmaktadır. İstediğiniz gibi inceleyebilir, geliştirebilir ve katkıda bulunabilirsiniz.
+**Mehnex FPS Boost Center** is a lightweight (~40 MB RAM), zero-telemetry, MIT-licensed open-source Windows 10/11 (x64) desktop utility built in C# (.NET Framework 4.7.2 WPF). It unifies real-time hardware monitoring, SMBus RAM SPD IC/die detection (SK Hynix / Samsung / Micron), safe fan control, zero-injection DXGI ETW in-game FPS HUD, AMD Ryzen X3D optimization, reversible ping/jitter/zero-PL network tuning, 74+ automatic game profiles, per-app resource limiting, universal per-device RGB (OpenRGB SDK + Win11 Dynamic Lighting), instant replay recording, and 1-click GitHub Releases auto-updates.
+
+---
+
+<div align="center">
+  <b>MIT Lisansı ile açık kaynak olarak geliştirilmektedir • Geliştirici: <a href="https://github.com/mehnes29">mehnes29 (mehnes_2917)</a></b>
+</div>
