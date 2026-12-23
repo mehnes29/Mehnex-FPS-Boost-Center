@@ -50,7 +50,7 @@ namespace SistemMonitoru
         public bool ShowDisk = false;
         public bool ShowFans = false;
         public bool ShowMouseHz = true;
-        public bool ShowKbHz = false;
+        public bool ShowKbHz = true;
         public bool ShowClockTime = false;
 
         public double SavedLeft = -1;
@@ -274,6 +274,7 @@ namespace SistemMonitoru
             BuildUi();
             EtwFps = new DxgiEtwFpsMonitor();
             EtwFps.Start();
+            GlobalRawInputMonitor.EnsureStarted();
             SourceInitialized += (s, e) => ApplyLockState();
             Loaded += (s, e) => { ApplyInitialPosition(); ApplyLockState(); OnTick(); };
             Closed += (s, e) => { try { if (FpsTimer != null) FpsTimer.Stop(); if (EtwFps != null) EtwFps.Stop(); } catch { } };
@@ -685,6 +686,19 @@ namespace SistemMonitoru
                 string gf = GpuFanRpm > 0 ? string.Format("  •  GPU {0:0} RPM", GpuFanRpm) : "";
                 ValFans.Text = cf + gf;
             }
+            // Pull live in-game Mouse & Keyboard Hz/ms directly from background GlobalRawInputMonitor (works in ALL fullscreen/borderless games, 0% UI freeze!)
+            double gMsHz, gMsMs, gMsPeak, gKbHz, gKbMs, gKbPeak;
+            bool gMsAct, gKbAct;
+            GlobalRawInputMonitor.GetLiveStats(out gMsHz, out gMsMs, out gMsPeak, out gMsAct, out gKbHz, out gKbMs, out gKbPeak, out gKbAct);
+            if (gMsHz > 0) { MouseHz = gMsHz; MouseMs = gMsMs; }
+            else if (!gMsAct) { MouseHz = 0; }
+            if (gMsPeak > PeakMouseHz) PeakMouseHz = gMsPeak;
+            MouseMovingBg = gMsAct;
+
+            if (gKbHz > 0) { KbHz = gKbHz; KbMs = gKbMs; }
+            else if (!gKbAct) { KbHz = 0; }
+            if (gKbPeak > PeakKbHz) PeakKbHz = gKbPeak;
+
             if (ValMouse != null)
             {
                 if (MouseHz > 0)
@@ -692,21 +706,25 @@ namespace SistemMonitoru
                 else if (MouseMovingBg && (HwMouseHz > 0 || PeakMouseHz > 0))
                 {
                     double refHz = HwMouseHz > 0 ? HwMouseHz : PeakMouseHz;
-                    ValMouse.Text = string.Format("Aktif • {0:0} Hz ({1:0.00} ms)", refHz, 1000.0 / refHz);
+                    ValMouse.Text = string.Format("{0:0} Hz ({1:0.00} ms) • Aktif", refHz, 1000.0 / refHz);
                 }
+                else if (PeakMouseHz > 0)
+                    ValMouse.Text = string.Format("Zirve: {0:0} Hz ({1:0.00} ms)", PeakMouseHz, 1000.0 / PeakMouseHz);
                 else if (HwMouseHz > 0)
-                    ValMouse.Text = string.Format("{0} Hz ({1:0.00} ms) • Beklemede", HwMouseHz, 1000.0 / HwMouseHz);
+                    ValMouse.Text = string.Format("{0} Hz ({1:0.00} ms)", HwMouseHz, 1000.0 / HwMouseHz);
                 else
-                    ValMouse.Text = PeakMouseHz > 0 ? string.Format("Zirve: {0:0} Hz", PeakMouseHz) : "Hazır";
+                    ValMouse.Text = "Hazır (Fareyi Oynat)";
             }
             if (ValKb != null)
             {
                 if (KbHz > 0)
                     ValKb.Text = string.Format("{0:0} Hz  ({1:0.0} ms)  [Zirve: {2:0}]", KbHz, KbMs, PeakKbHz);
+                else if (PeakKbHz > 0)
+                    ValKb.Text = string.Format("Zirve: {0:0} Hz ({1:0.0} ms)", PeakKbHz, 1000.0 / PeakKbHz);
                 else if (HwKbHz > 0)
                     ValKb.Text = string.Format("{0} Hz ({1:0.00} ms)", HwKbHz, 1000.0 / HwKbHz);
                 else
-                    ValKb.Text = PeakKbHz > 0 ? string.Format("Zirve: {0:0} Hz", PeakKbHz) : "Hazır";
+                    ValKb.Text = "Hazır (Tuşa Bas)";
             }
             if (ValTime != null)
                 ValTime.Text = DateTime.Now.ToString("HH:mm:ss");

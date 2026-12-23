@@ -1001,7 +1001,7 @@ namespace SistemMonitoru
             // Silent background update check (checks GitHub Releases for newer version)
             ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(3000); CheckAppUpdateAsync(true); });
 
-            SourceInitialized += (s, e) => { RegisterForegroundRawInput(); RegisterGlobalRecorderHotkeys(); };
+            SourceInitialized += (s, e) => { RegisterForegroundRawInput(); RegisterGlobalRecorderHotkeys(); GlobalRawInputMonitor.EnsureStarted(); };
             Activated += (s, e) => { if (!RawInputRegistered) RegisterForegroundRawInput(); };
 
             // Universal WPF fallback for Mouse & Keyboard Hz (guarantees live Hz on 100% of PCs/mice/keyboards even if a driver blocks WM_INPUT!)
