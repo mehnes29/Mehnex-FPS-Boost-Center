@@ -6,8 +6,8 @@
 [assembly: AssemblyCompany("mehnes_2917")]
 [assembly: AssemblyProduct("Mehnex FPS Boost Center")]
 [assembly: AssemblyCopyright("Copyright © 2026 mehnes_2917")]
-[assembly: AssemblyVersion("2.5.4.0")]
-[assembly: AssemblyFileVersion("2.5.4.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyFileVersion("2.6.0.0")]
 
 
 

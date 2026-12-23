@@ -2130,6 +2130,107 @@ namespace SistemMonitoru
                 }
             }
             catch { }
+
+            // Universal Laptop & Locked-EC Fan / Thermal Control Hub (ASUS, Lenovo, HP, MSI, Acer, Dell, Monster/Clevo, Gigabyte + ACPI Fallback)
+            try
+            {
+                StackPanel spLap;
+                Border lapCard = MinimalRow(out spLap);
+                TextBlock lblLapTitle = new TextBlock { Text = "💻 Evrensel Laptop & Anakart Fan / Termal Kontrol Merkezi", FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) };
+                spLap.Children.Add(lblLapTitle);
+
+                TextBlock lblLapMeta = new TextBlock { Text = "Platform taranıyor (ASUS / Lenovo / HP / MSI / Acer / Dell / Monster / ACPI)...", FontSize = 10.8, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+                spLap.Children.Add(lblLapMeta);
+
+                WrapPanel lapModes = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+                string[] modeLabels = { "❄️ Sessiz (Quiet)", "⚖️ Dengeli (Oto)", "🚀 Performans", "🌪️ Turbo / Maks Fan" };
+                string[] modeBgs = { "#162A3A", "#1E293B", "#2D1F3D", "#4A1828" };
+                string[] modeFgs = { "#38BDF8", "#E2E8F0", "#C084FC", "#FF6B8B" };
+
+                TextBlock lblLapStatus = new TextBlock { Text = "Aktif Termal Mod: " + LaptopFanEngine.ActiveThermalMode, FontSize = 10.8, FontWeight = FontWeights.SemiBold, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+
+                for (int mi = 0; mi < 4; mi++)
+                {
+                    int capMode = mi;
+                    Button bm = new Button
+                    {
+                        Content = modeLabels[mi], Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 5),
+                        Background = H(modeBgs[mi]), Foreground = H(modeFgs[mi]), BorderThickness = new Thickness(0),
+                        FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
+                    };
+                    bm.Click += (snd, ev) =>
+                    {
+                        bm.IsEnabled = false;
+                        lblLapStatus.Text = "⏳ Termal ve fan profili uygulanıyor...";
+                        lblLapStatus.Foreground = H("#FFB800");
+                        ThreadPool.QueueUserWorkItem(_ =>
+                        {
+                            string res = LaptopFanEngine.ApplyThermalAndFanMode(capMode);
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                bm.IsEnabled = true;
+                                lblLapStatus.Text = res;
+                                lblLapStatus.Foreground = H("#10E88A");
+                                ShowQuickToast(modeLabels[capMode] + " ✓");
+                            }));
+                        });
+                    };
+                    lapModes.Children.Add(bm);
+                }
+                spLap.Children.Add(lapModes);
+                spLap.Children.Add(lblLapStatus);
+
+                TextBlock lblAcpiZones = new TextBlock { Text = "", FontSize = 10.5, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+                spLap.Children.Add(lblAcpiZones);
+
+                WrapPanel lapTools = new WrapPanel();
+                Button bBridge = new Button
+                {
+                    Content = "🔧 Marka Açık Kaynak Laptop Fan Köprüsü Kur (İzinli)", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4),
+                    Background = H("#132A24"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
+                };
+                bBridge.Click += (snd, ev) =>
+                {
+                    LaptopPlatformInfo pi = LaptopFanEngine.DetectPlatform();
+                    if (MessageBox.Show(pi.RecommendedBridgeName + "\n\nBu açık kaynaklı fan köprüsü resmi kaynağından kurulsun/açılsın mı?", "Laptop Fan Köprüsü İzni", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                    {
+                        string r = LaptopFanEngine.InstallRecommendedBridge();
+                        lblLapStatus.Text = r;
+                        ShowQuickToast("Fan Köprüsü Başlatıldı ✓");
+                    }
+                };
+                Button bNbfc = new Button
+                {
+                    Content = "🌀 NBFC-Revived (200+ Laptop EC Profili)", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4),
+                    Background = H("#1A2338"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand
+                };
+                bNbfc.Click += (snd, ev) =>
+                {
+                    if (MessageBox.Show("NBFC-Revived (200+ Laptop EC Fan Profili) resmi GitHub sayfası açılsın mı?", "NBFC İzni", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                    {
+                        try { Process.Start(new ProcessStartInfo("https://github.com/hirschmann/nbfc/releases") { UseShellExecute = true }); } catch { }
+                    }
+                };
+                lapTools.Children.Add(bBridge);
+                lapTools.Children.Add(bNbfc);
+                spLap.Children.Add(lapTools);
+                p.Children.Add(lapCard);
+
+                // Async detect platform & ACPI zones so UI opens in 0ms
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    LaptopPlatformInfo pi = LaptopFanEngine.DetectPlatform();
+                    List<string> zones = LaptopFanEngine.ReadAcpiThermalZones();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        string kind = pi.IsLaptop ? "Laptop" : "Masaüstü / Anakart";
+                        lblLapMeta.Text = string.Format("Algılanan Sistem: {0} {1} ({2})  •  Fan Motoru: {3}", pi.Manufacturer, pi.Model, kind, pi.DetectedWmiBackend);
+                        bBridge.Content = "🔧 " + pi.RecommendedBridgeName;
+                        if (zones.Count > 0) lblAcpiZones.Text = "🌡 Canlı ACPI Termal Bölgeler: " + string.Join("  •  ", zones.ToArray());
+                    }));
+                });
+            }
+            catch { }
         }
 
         private void BuildBattTab(StackPanel p)
@@ -2159,6 +2260,119 @@ namespace SistemMonitoru
 
             PanelBatts = new StackPanel();
             p.Children.Add(PanelBatts);
+
+            // 3) Universal Brand & Ecosystem Auto-Detector (45+ Hardware/Peripheral/GPU Brands + OCCT/Afterburner/OpenRGB/G-Helper)
+            try
+            {
+                StackPanel spEco;
+                Border ecoCard = MinimalRow(out spEco);
+                DockPanel ecoHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                Button btnRescanEco = new Button { Content = "🔄 Donanım & Marka Tara", Padding = new Thickness(10, 4, 10, 4), Background = H("#1A2338"), Foreground = H("#00E5FF"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                DockPanel.SetDock(btnRescanEco, Dock.Right);
+                ecoHdr.Children.Add(btnRescanEco);
+                ecoHdr.Children.Add(new TextBlock { Text = "🌐 Evrensel Marka, Çevre Birimi & GPU Ekosistem Köprüsü (45+ Marka)", FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), VerticalAlignment = VerticalAlignment.Center });
+                spEco.Children.Add(ecoHdr);
+
+                spEco.Children.Add(new TextBlock
+                {
+                    Text = "Takılı tüm klavye, mouse, kulaklık, ekran kartı ve laptop markalarını (Logitech G, Razer, SteelSeries, HyperX, Corsair, ASUS, MSI, Gigabyte, GALAX, ATK, GamePower, Havit, Rampage, Wooting, Keychron...) USB VID/PID ile otomatik algılar; gereksiz 3-4 ayrı sürücü yerine açık kaynak köprülerle tek yerden yönetmeni sağlar.",
+                    FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+                });
+
+                StackPanel ecoDetectedList = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+                spEco.Children.Add(ecoDetectedList);
+
+                spEco.Children.Add(new TextBlock { Text = "🧩 Resmi Ekosistem & Overclock / Test Araçları (Tek Tıkla İzinli Entegrasyon)", FontSize = 11.8, FontWeight = FontWeights.Bold, Foreground = H("#C084FC"), Margin = new Thickness(0, 2, 0, 6) });
+                StackPanel ecoToolsList = new StackPanel();
+                spEco.Children.Add(ecoToolsList);
+                p.Children.Add(ecoCard);
+
+                Action loadEco = () =>
+                {
+                    ecoDetectedList.Children.Clear();
+                    ecoDetectedList.Children.Add(new TextBlock { Text = "⏳ Takılı tüm USB / HID / PCI cihaz markaları taranıyor...", FontSize = 11, Foreground = H("#7A88A8") });
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        List<DetectedBrandDevice> devs = UniversalEcosystemHub.ScanAllConnectedBrandDevices();
+                        List<EcosystemToolEntry> tools = UniversalEcosystemHub.GetEcosystemIntegrations();
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            ecoDetectedList.Children.Clear();
+                            if (devs.Count == 0)
+                            {
+                                ecoDetectedList.Children.Add(new TextBlock { Text = "Özel marka USB cihazı algılanmadı — standart Windows HID sürücüleri aktif.", FontSize = 11, Foreground = H("#7A88A8") });
+                            }
+                            foreach (DetectedBrandDevice d in devs)
+                            {
+                                DetectedBrandDevice cap = d;
+                                Border rowB = new Border { Background = H("#0E1422"), BorderBrush = H("#1E293B"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 5) };
+                                DockPanel dp = new DockPanel();
+                                Button bAct = new Button
+                                {
+                                    Content = string.IsNullOrEmpty(cap.WingetId) ? "🌐 Resmi Sürücü" : "⬇ İzinli Kur",
+                                    Padding = new Thickness(9, 4, 9, 4), Background = H("#1A2338"), Foreground = H("#7DD3FC"),
+                                    BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center
+                                };
+                                bAct.Click += (s2, e2) =>
+                                {
+                                    if (MessageBox.Show(cap.Brand + " (" + cap.NativeSuiteName + ") resmi kaynağından kurulsun/açılsın mı?", "Sürücü İzni", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                                    {
+                                        UniversalEcosystemHub.InstallOrOpenTool(cap.NativeSuiteName, cap.WingetId, cap.OfficialUrl);
+                                        ShowQuickToast(cap.Brand + " açıldı ✓");
+                                    }
+                                };
+                                DockPanel.SetDock(bAct, Dock.Right);
+                                dp.Children.Add(bAct);
+
+                                StackPanel infoSp = new StackPanel();
+                                string st = cap.IsNativeRunning ? " • 🟢 Sürücü Aktif" : " • ⚡ Mehnex Köprü Hazır";
+                                infoSp.Children.Add(new TextBlock { Text = "[" + cap.Category + "] " + cap.Brand + " — " + cap.DeviceName, FontSize = 11.2, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF"), TextTrimming = TextTrimming.CharacterEllipsis });
+                                infoSp.Children.Add(new TextBlock { Text = cap.VidPid + "  •  Köprü: " + cap.OpenBridgeName + "  •  Marka Yazılımı: " + cap.NativeSuiteName + st, FontSize = 10, Foreground = H("#8F9DB8"), TextTrimming = TextTrimming.CharacterEllipsis });
+                                dp.Children.Add(infoSp);
+                                rowB.Child = dp;
+                                ecoDetectedList.Children.Add(rowB);
+                            }
+
+                            ecoToolsList.Children.Clear();
+                            foreach (EcosystemToolEntry t in tools)
+                            {
+                                EcosystemToolEntry capT = t;
+                                Border rowT = new Border { Background = H("#0E1422"), BorderBrush = H("#1E293B"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 4) };
+                                DockPanel dpT = new DockPanel();
+                                Button bInst = new Button
+                                {
+                                    Content = capT.IsInstalledOrRunning ? "🟢 Aktif / Aç" : (string.IsNullOrEmpty(capT.WingetId) ? "🌐 İndir" : "⬇ Tek Tık Kur"),
+                                    Padding = new Thickness(9, 4, 9, 4),
+                                    Background = capT.IsInstalledOrRunning ? H("#132A24") : H("#1F2937"),
+                                    Foreground = capT.IsInstalledOrRunning ? H("#10E88A") : H("#38BDF8"),
+                                    BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center
+                                };
+                                bInst.Click += (s2, e2) =>
+                                {
+                                    if (MessageBox.Show(capT.Name + "\n\n" + capT.Description + "\n\nResmi kaynağından kurulsun/açılsın mı?", "Ekosistem Kurulum İzni", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                                    {
+                                        string r = UniversalEcosystemHub.InstallOrOpenTool(capT.Name, capT.WingetId, capT.DownloadUrl);
+                                        ShowQuickToast(r);
+                                    }
+                                };
+                                DockPanel.SetDock(bInst, Dock.Right);
+                                dpT.Children.Add(bInst);
+
+                                StackPanel spT = new StackPanel();
+                                spT.Children.Add(new TextBlock { Text = "[" + capT.Category + "] " + capT.Name, FontSize = 11, FontWeight = FontWeights.Bold, Foreground = H("#E2E8F0") });
+                                spT.Children.Add(new TextBlock { Text = capT.Description, FontSize = 9.9, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap });
+                                dpT.Children.Add(spT);
+                                rowT.Child = dpT;
+                                ecoToolsList.Children.Add(rowT);
+                            }
+                        }));
+                    });
+                };
+
+                btnRescanEco.Click += (s2, e2) => loadEco();
+                loadEco();
+            }
+            catch { }
         }
 
         private void BuildDedicatedRgbCard(StackPanel p, string category, string title, string accentHex)
