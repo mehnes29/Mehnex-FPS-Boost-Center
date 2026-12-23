@@ -708,6 +708,8 @@ namespace SistemMonitoru
         private bool RawInputRegistered = false;
         private long LastRawMouseTick = 0, LastRawKbTick = 0;
         private long LastBgMouseMoveTick = 0;
+        private long LastDeviceChangeTick = 0;
+        private readonly List<Action> OnUsbHardwareChangedCallbacks = new List<Action>();
         private StackPanel PanelSpecsHost;
         private TextBlock LblSensorSrcBanner;
         private bool SpecsLoadedOnce = false;
@@ -2370,6 +2372,7 @@ namespace SistemMonitoru
                 };
 
                 btnRescanEco.Click += (s2, e2) => loadEco();
+                OnUsbHardwareChangedCallbacks.Add(loadEco);
                 loadEco();
             }
             catch { }
@@ -2455,8 +2458,82 @@ namespace SistemMonitoru
             sp.Children.Add(lblSt);
         }
 
+        private void BuildAutoAdaptiveBrandBar(StackPanel p, string targetCategory, string fallbackTitle)
+        {
+            try
+            {
+                StackPanel spBr;
+                Border brCard = MinimalRow(out spBr);
+                DockPanel dp = new DockPanel();
+                Button bSuite = new Button
+                {
+                    Content = "🔌 Marka Sürücüsü", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0),
+                    Background = H("#1A2338"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0),
+                    FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center
+                };
+                DockPanel.SetDock(bSuite, Dock.Right);
+                dp.Children.Add(bSuite);
+
+                StackPanel spTxt = new StackPanel();
+                TextBlock lblT = new TextBlock { Text = fallbackTitle, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), TextTrimming = TextTrimming.CharacterEllipsis };
+                TextBlock lblM = new TextBlock { Text = "Takılı USB donanım taranıyor (Plug & Play aktif)...", FontSize = 10.2, Foreground = H("#9AA8C4"), TextTrimming = TextTrimming.CharacterEllipsis };
+                spTxt.Children.Add(lblT);
+                spTxt.Children.Add(lblM);
+                dp.Children.Add(spTxt);
+                spBr.Children.Add(dp);
+                p.Children.Add(brCard);
+
+                DetectedBrandDevice currentDev = null;
+                bSuite.Click += (s, e) =>
+                {
+                    if (currentDev == null)
+                    {
+                        SelectTab(2);
+                        return;
+                    }
+                    if (MessageBox.Show(currentDev.Brand + " (" + currentDev.NativeSuiteName + ") resmi kaynağından açılsın / kurulsun mu?", "Marka Sürücü İzni", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                    {
+                        UniversalEcosystemHub.InstallOrOpenTool(currentDev.NativeSuiteName, currentDev.WingetId, currentDev.OfficialUrl);
+                        ShowQuickToast(currentDev.Brand + " açıldı ✓");
+                    }
+                };
+
+                Action refreshBar = () =>
+                {
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        List<DetectedBrandDevice> all = UniversalEcosystemHub.ScanAllConnectedBrandDevices();
+                        DetectedBrandDevice match = UniversalEcosystemHub.FindPrimaryByCategory(all, targetCategory);
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            currentDev = match;
+                            if (match != null)
+                            {
+                                lblT.Text = "⚡ Oto-Algılanan " + targetCategory + ": " + match.Brand + " — " + match.DeviceName;
+                                try { lblT.Foreground = H(match.AccentHex); } catch { }
+                                lblM.Text = match.VidPid + "  •  Köprü: " + match.OpenBridgeName + "  •  Yazılım: " + match.NativeSuiteName + (match.IsNativeRunning ? " (🟢 Aktif)" : " (⚡ Mehnex Hazır)");
+                                bSuite.Content = "🚀 " + match.NativeSuiteName;
+                            }
+                            else
+                            {
+                                lblT.Text = fallbackTitle + " (Evrensel HID Modu)";
+                                lblM.Text = "Yeni bir " + targetCategory.ToLowerInvariant() + " taktığında otomatik algılanıp bu sekme o markaya uyarlanır.";
+                                bSuite.Content = "🌐 Tüm Markalar";
+                            }
+                        }));
+                    });
+                };
+
+                OnUsbHardwareChangedCallbacks.Add(refreshBar);
+                refreshBar();
+            }
+            catch { }
+        }
+
         private void BuildRgbTab(StackPanel p)
         {
+            // -1) Plug & Play Auto-Adaptive Keyboard Brand Card
+            BuildAutoAdaptiveBrandBar(p, "Klavye", "⌨ Marka Klavye & Sürücü Köprüsü");
             // 0) Unified ALL-SYNC RGB Control (Keyboard + Mouse + Headset + RAM + Motherboard + Fans together!)
             BuildDedicatedRgbCard(p, "Tümü", "🌈 Ortak RGB Merkezi (Tüm Bağlı RGB Cihazlar Senkron)", "#10E88A");
             // 0B) Dedicated Keyboard-Only RGB Control
@@ -2738,6 +2815,8 @@ namespace SistemMonitoru
         {
             StackPanel spMsTop, spMsLive, spUni, sp1, sp2, sp3;
 
+            // 0) Plug & Play Auto-Adaptive Mouse Brand Card
+            BuildAutoAdaptiveBrandBar(p, "Mouse", "🖱 Marka Mouse & Sürücü Köprüsü");
             // 1) Mouse Summary & Battery Card
             p.Children.Add(MinimalRow(out spMsTop));
             DockPanel msTopHdr = new DockPanel();
@@ -4181,6 +4260,21 @@ namespace SistemMonitoru
                 else if (hkId == 9004) ToggleHudOverlay();
                 handled = true;
                 return IntPtr.Zero;
+            }
+
+            // Live USB Plug & Play hardware watcher (auto-adapts Keyboard/Mouse/Headset/Devices tabs!)
+            if (msg == 0x0219 /*WM_DEVICECHANGE*/ && ((int)wParam == 0x0007 || (int)wParam == 0x8000 || (int)wParam == 0x8004))
+            {
+                long now = Stopwatch.GetTimestamp();
+                if (LastDeviceChangeTick == 0 || (now - LastDeviceChangeTick) * TicksToMs > 1800.0)
+                {
+                    LastDeviceChangeTick = now;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        ShowQuickToast("🔌 USB Donanım Algılandı — Sekmeler Uyarlandı ✓");
+                        foreach (Action cb in OnUsbHardwareChangedCallbacks) { try { cb(); } catch { } }
+                    }));
+                }
             }
 
             if (msg == Native.WM_INPUT)
