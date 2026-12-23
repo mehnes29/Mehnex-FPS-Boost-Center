@@ -2942,6 +2942,98 @@ namespace SistemMonitoru
             BarHsBatt = new ProgressBar { Height = 5, Maximum = 100, Value = 100, Background = H("#232A3E"), Foreground = H("#00E68A"), BorderThickness = new Thickness(0), Visibility = Visibility.Collapsed };
             spHsTop.Children.Add(BarHsBatt);
 
+            // 0.5) Dedicated Brand Headset Driver & Spatial Audio Hub (HyperX NGENUITY / DTS HPX v2 / SteelSeries / Logitech / Razer / Corsair)
+            try
+            {
+                StackPanel spHsBrand;
+                Border hsBrandCard = MinimalRow(out spHsBrand);
+                TextBlock lblHsBrandTitle = new TextBlock { Text = "⚡ Marka Kulaklık & Sürücü Kontrol Merkezi (NGENUITY / DTS / Sonar / G HUB)", FontSize = 12.2, FontWeight = FontWeights.Bold, Foreground = H("#FF4D79"), Margin = new Thickness(0, 0, 0, 4) };
+                TextBlock lblHsBrandMeta = new TextBlock { Text = "Takılı kulaklık markası ve DTS/Uzamsal Ses sürücüsü taranıyor...", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+                spHsBrand.Children.Add(lblHsBrandTitle);
+                spHsBrand.Children.Add(lblHsBrandMeta);
+
+                WrapPanel hsBrandBtns = new WrapPanel();
+                Button bLaunchSuite = new Button { Content = "🚀 Marka Yazılımını Aç / Kur", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#4A1828"), Foreground = H("#FF6B8B"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                Button bSpatial = new Button { Content = "🔊 DTS Headphone:X / 7.1 Uzamsal Ses", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#162A3A"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                Button bSidetone = new Button { Content = "🎙️ Mikrofon İzleme (Sidetone / Özellikler)", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+
+                bSpatial.Click += (s, e) => { try { Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true }); } catch { } };
+                bSidetone.Click += (s, e) => { try { Process.Start(new ProcessStartInfo("control.exe", "mmsys.cpl,,1") { UseShellExecute = true }); } catch { } };
+
+                string detectedBrandSuite = "HyperX NGENUITY";
+                string detectedBrandWinget = "9P1TBXR6QDCX";
+                string detectedBrandUrl = "ms-windows-store://pdp/?ProductId=9P1TBXR6QDCX";
+                bool isHyperX = false;
+
+                bLaunchSuite.Click += (s, e) =>
+                {
+                    if (isHyperX)
+                    {
+                        // Try launching installed HyperX NGENUITY UWP app first; if not installed, open Microsoft Store page
+                        try
+                        {
+                            Process.Start(new ProcessStartInfo("explorer.exe", @"shell:AppsFolder\33C30B79.NGENUITY_9313250670428!App") { UseShellExecute = true });
+                            ShowQuickToast("HyperX NGENUITY başlatıldı ✓");
+                            return;
+                        }
+                        catch { }
+                    }
+                    if (MessageBox.Show(detectedBrandSuite + " resmi kaynağından açılsın / kurulsun mu?", "Kulaklık Sürücü İzni", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                    {
+                        UniversalEcosystemHub.InstallOrOpenTool(detectedBrandSuite, detectedBrandWinget, detectedBrandUrl);
+                        ShowQuickToast(detectedBrandSuite + " açıldı ✓");
+                    }
+                };
+
+                hsBrandBtns.Children.Add(bLaunchSuite);
+                hsBrandBtns.Children.Add(bSpatial);
+                hsBrandBtns.Children.Add(bSidetone);
+                spHsBrand.Children.Add(hsBrandBtns);
+                p.Children.Add(hsBrandCard);
+
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    List<DetectedBrandDevice> all = UniversalEcosystemHub.ScanAllConnectedBrandDevices();
+                    DetectedBrandDevice hs = null;
+                    foreach (DetectedBrandDevice d in all)
+                    {
+                        if (d.Category == "Kulaklık / Ses" || d.Brand.IndexOf("HyperX", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            hs = d;
+                            if (d.Brand.IndexOf("HyperX", StringComparison.OrdinalIgnoreCase) >= 0) break;
+                        }
+                    }
+                    bool hasDts = false;
+                    try
+                    {
+                        using (var srch = new System.Management.ManagementObjectSearcher("SELECT Name FROM Win32_PnPEntity WHERE Name LIKE '%DTS%'"))
+                        {
+                            foreach (var o in srch.Get()) { hasDts = true; break; }
+                        }
+                    }
+                    catch { }
+
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (hs != null)
+                        {
+                            detectedBrandSuite = hs.NativeSuiteName;
+                            detectedBrandWinget = hs.WingetId;
+                            detectedBrandUrl = hs.OfficialUrl;
+                            isHyperX = hs.Brand.IndexOf("HyperX", StringComparison.OrdinalIgnoreCase) >= 0;
+                            lblHsBrandTitle.Text = "⚡ " + hs.Brand + " — " + hs.DeviceName + " Kontrol Merkezi";
+                            lblHsBrandMeta.Text = hs.VidPid + "  •  Yazılım: " + hs.NativeSuiteName + (hasDts ? "  •  🟢 DTS Headphone:X v2 APO Algılandı" : "") + "  •  Mehnex 10-Bant EQ Aktif";
+                            bLaunchSuite.Content = "🚀 " + hs.NativeSuiteName + (hs.IsNativeRunning ? " (Aktif — Aç)" : " Aç / Kur");
+                        }
+                        else
+                        {
+                            lblHsBrandMeta.Text = "Standart USB / 3.5mm / Bluetooth kulaklık aktif" + (hasDts ? " • 🟢 DTS APO Algılandı" : "") + " — Aşağıdan 10-Bant canlı EQ ve ses kontrolünü doğrudan kullanabilirsin.";
+                        }
+                    }));
+                });
+            }
+            catch { }
+
             // 1) Universal Headset (Aula / HyperX / Bluetooth / USB) Volume + Mic + Equalizer APO
             p.Children.Add(MinimalRow(out spAud));
             DockPanel audHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
