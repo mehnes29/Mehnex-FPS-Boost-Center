@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Management;
+using HidSharp;
 
 namespace SistemMonitoru
 {
@@ -60,14 +61,15 @@ namespace SistemMonitoru
             { "1462", new BrandRule("MSI", "MSI Center / Afterburner", "MSI.CentralServer", "Mehnex Fan + OpenRGB", "Guru3D.Afterburner", "https://www.msi.com/Landing/afterburner", "#EF4444") },
             { "0414", new BrandRule("Gigabyte / AORUS", "Gigabyte Control Center", "GCC", "OpenRGB + Fan Kontrol", "", "https://www.gigabyte.com/Consumer/Software/GIGABYTE-Control-Center", "#F97316") },
             { "1044", new BrandRule("Gigabyte / AORUS", "Gigabyte Control Center", "GCC", "OpenRGB + Fan Kontrol", "", "https://www.gigabyte.com/Consumer/Software/GIGABYTE-Control-Center", "#F97316") },
-            { "3554", new BrandRule("ATK / VXE / VGN / Lamzu / GamePower", "ATK V-Hub / Compx 8K", "ATK", "Mehnex 8K HID + OpenRGB", "", "https://hub.atk.pro", "#38BDF8") },
-            { "373B", new BrandRule("ATK / VXE / Attack Shark / Compx", "ATK V-Hub / Compx 8K", "ATK", "Mehnex 8K HID + OpenRGB", "", "https://hub.atk.pro", "#38BDF8") },
+            { "3554", new BrandRule("ATK / VXE / VGN / GamePower (Compx 8K)", "ATK V-Hub / Compx 8K", "ATK", "Mehnex Native 8K HID + OpenRGB", "", "https://hub.atk.pro", "#38BDF8") },
+            { "373B", new BrandRule("ATK / VXE / Attack Shark (Compx 8K)", "ATK V-Hub / Compx 8K", "ATK", "Mehnex Native 8K HID + OpenRGB", "", "https://hub.atk.pro", "#38BDF8") },
             { "1EA7", new BrandRule("GamePower / Attack Shark / Sharkoon", "GamePower / Compx 8K", "", "Mehnex 8K HID + OpenRGB", "", "https://gamepowerpc.com/support", "#F59E0B") },
             { "25A7", new BrandRule("Ajazz / Attack Shark / Areson", "Ajazz / Compx Driver", "", "Mehnex HID + OpenRGB", "", "https://openrgb.org", "#A855F7") },
-            { "3151", new BrandRule("AULA / YUNZII / Royal Kludge", "AULA Driver / Rongyuan HID", "AULA", "Mehnex Native 83-Tuş RGB + OpenRGB", "", "https://www.aulastar.com/driver/", "#22D3EE") },
+            { "3151", new BrandRule("AULA / Rongyuan / YUNZII / RK", "AULA Driver / Rongyuan HID", "AULA", "Mehnex Native 83-Tuş RGB + OpenRGB", "", "https://www.aulastar.com/driver/", "#22D3EE") },
             { "258A", new BrandRule("AULA / Glorious / Redragon / Rampage", "AULA / Glorious Core", "GloriousCore", "OpenRGB + Mehnex HID", "", "https://www.aulastar.com/driver/", "#EC4899") },
             { "0C45", new BrandRule("Havit / Redragon / Rampage / Sonix", "Havit / Sonix RGB", "", "OpenRGB + Mehnex HID", "", "https://www.prohavit.com/downloads/", "#FB923C") },
             { "1A2C", new BrandRule("Havit / Rampage", "Havit Control", "", "OpenRGB + Mehnex HID", "", "https://www.prohavit.com/downloads/", "#FB923C") },
+            { "1C4F", new BrandRule("SiGma / Evrensel Klavye", "Evrensel USB Klavye", "", "Mehnex HID + OpenRGB", "", "https://openrgb.org", "#94A3B8") },
             { "31E3", new BrandRule("Wooting", "Wootility (Rapid Trigger)", "wootility", "Wootility Web + OpenRGB", "", "https://wootility.io", "#FACC15") },
             { "3434", new BrandRule("Keychron", "Keychron Launcher (QMK/VIA)", "", "VIA Web + OpenRGB", "", "https://launcher.keychron.com", "#60A5FA") },
             { "3710", new BrandRule("Pulsar Gaming", "Pulsar Fusion", "", "Mehnex HID + OpenRGB", "", "https://www.pulsar.gg/pages/download", "#38BDF8") },
@@ -93,7 +95,6 @@ namespace SistemMonitoru
             { "8086", new BrandRule("Intel Arc / Platform", "Intel Graphics Software", "ArcControl", "Mehnex GPU + Sensör", "", "https://www.intel.com", "#0071C5") }
         };
 
-        // Name-based brand matcher for devices using generic USB chips (e.g., AULA, Rampage, GamePower, Havit, HyperX, Razer, Logitech, SteelSeries, ATK)
         private static BrandRule MatchByDeviceName(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -102,8 +103,8 @@ namespace SistemMonitoru
             if (l.Contains("razer") || l.Contains("deathadder") || l.Contains("viper") || l.Contains("huntsman") || l.Contains("blackshark") || l.Contains("basilisk")) return VidTable["1532"];
             if (l.Contains("logitech") || l.Contains("g pro") || l.Contains("superlight") || l.Contains("g502") || l.Contains("g733")) return VidTable["046D"];
             if (l.Contains("steelseries") || l.Contains("arctis") || l.Contains("aerox") || l.Contains("apex pro") || l.Contains("rival")) return VidTable["1038"];
-            if (l.Contains("aula") || l.Contains("f75") || l.Contains("f99") || l.Contains("win60") || l.Contains("hero 68")) return VidTable["3151"];
-            if (l.Contains("atk") || l.Contains("vxe") || l.Contains("vgn") || l.Contains("lamzu") || l.Contains("flow pro")) return VidTable["3554"];
+            if (l.Contains("aula") || l.Contains("f75") || l.Contains("f99") || l.Contains("win60") || l.Contains("hero 68") || l.Contains("tirus") || l.Contains("m87") || l.Contains("m75")) return VidTable["3151"];
+            if (l.Contains("atk") || l.Contains("vxe") || l.Contains("vgn") || l.Contains("lamzu") || l.Contains("flow pro") || l.Contains("8k")) return VidTable["3554"];
             if (l.Contains("gamepower") || l.Contains("attack shark")) return VidTable["1EA7"];
             if (l.Contains("havit") || l.Contains("fuxi")) return VidTable["0C45"];
             if (l.Contains("rampage") || l.Contains("redragon") || l.Contains("glorious")) return VidTable["258A"];
@@ -124,15 +125,24 @@ namespace SistemMonitoru
             return null;
         }
 
+        private static bool IsGenericJunkName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return true;
+            string l = name.Trim().ToLowerInvariant();
+            return l.StartsWith("hid uyumlu") || l.StartsWith("hid klavye") || l.StartsWith("hid-compliant") ||
+                   l.StartsWith("usb bileşik") || l.StartsWith("usb giriş") || l.StartsWith("usb input") ||
+                   l.StartsWith("usb composite") || l.StartsWith("generic ") || l.StartsWith("standart ");
+        }
+
         public static List<DetectedBrandDevice> ScanAllConnectedBrandDevices()
         {
             List<DetectedBrandDevice> result = new List<DetectedBrandDevice>();
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> seenVidPid = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             HashSet<string> runningProcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             try { foreach (Process p in Process.GetProcesses()) try { runningProcs.Add(p.ProcessName); } catch { } } catch { }
 
-            // 1. Scan GPUs
+            // 1. Scan GPUs (NVIDIA / AMD / Intel)
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPDeviceID FROM Win32_VideoController"))
@@ -152,8 +162,7 @@ namespace SistemMonitoru
                             else if (name.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0) rule = VidTable["8086"];
                             else continue;
                         }
-                        string key = "GPU|" + name;
-                        if (seen.Add(key))
+                        if (seenVidPid.Add("GPU|" + name))
                         {
                             result.Add(new DetectedBrandDevice
                             {
@@ -175,46 +184,99 @@ namespace SistemMonitoru
             }
             catch { }
 
-            // 2. Scan ALL USB/HID/Audio/Bluetooth peripherals (both VID match AND Name match!)
+            // 2. PRIMARY USB HID FIRMWARE SCANNER via HidSharp (reads REAL hardware ProductName & Manufacturer from USB chip — ZERO "USB Bileşik Aygıt" junk!)
             try
             {
-                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPClass, DeviceID FROM Win32_PnPEntity WHERE Status='OK'"))
+                foreach (HidDevice hd in DeviceList.Local.GetHidDevices())
+                {
+                    try
+                    {
+                        string vid = hd.VendorID.ToString("X4");
+                        string pid = hd.ProductID.ToString("X4");
+                        string vpKey = vid + ":" + pid;
+                        if (seenVidPid.Contains(vpKey)) continue;
+
+                        string prod = "";
+                        string mfg = "";
+                        try { prod = (hd.GetProductName() ?? "").Trim(); } catch { }
+                        try { mfg = (hd.GetManufacturer() ?? "").Trim(); } catch { }
+                        if (string.IsNullOrEmpty(prod) && string.IsNullOrEmpty(mfg)) continue;
+
+                        string fullName = !string.IsNullOrEmpty(prod) ? prod : mfg;
+                        if (!string.IsNullOrEmpty(mfg) && fullName.IndexOf(mfg, StringComparison.OrdinalIgnoreCase) < 0 && mfg.Length <= 20)
+                        {
+                            // Keep clean name if prod already has brand or is crisp
+                            if (fullName.Length < 10) fullName = mfg + " " + fullName;
+                        }
+
+                        BrandRule rule = MatchByDeviceName(fullName + " " + mfg);
+                        if (rule == null) VidTable.TryGetValue(vid, out rule);
+                        if (rule == null) continue;
+
+                        string cat = ClassifyHidDevice(fullName, hd.DevicePath, vid);
+                        seenVidPid.Add(vpKey);
+                        result.Add(new DetectedBrandDevice
+                        {
+                            Brand = rule.Brand,
+                            Category = cat,
+                            DeviceName = fullName,
+                            VidPid = "VID_" + vid + " / PID_" + pid,
+                            NativeSuiteName = rule.Suite,
+                            NativeProcessName = rule.Proc,
+                            OpenBridgeName = rule.Bridge,
+                            WingetId = rule.Winget,
+                            OfficialUrl = rule.Url,
+                            AccentHex = rule.Accent,
+                            IsNativeRunning = !string.IsNullOrEmpty(rule.Proc) && IsProcRunning(runningProcs, rule.Proc)
+                        });
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+
+            // 3. Secondary Audio/Bluetooth PnP scan (ONLY for clean real product names like "HyperX Cloud II Core Wireless", skipping all generic junk!)
+            try
+            {
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPClass, DeviceID FROM Win32_PnPEntity WHERE Status='OK' AND (PNPClass='MEDIA' OR PNPClass='AudioEndpoint' OR PNPClass='Bluetooth')"))
                 {
                     foreach (ManagementObject o in s.Get())
                     {
                         string name = o["Name"] != null ? o["Name"].ToString().Trim() : "";
+                        if (IsGenericJunkName(name)) continue;
                         string devId = o["DeviceID"] != null ? o["DeviceID"].ToString().ToUpperInvariant() : "";
                         string pnpClass = o["PNPClass"] != null ? o["PNPClass"].ToString() : "";
 
                         string vid = devId.Contains("VID_") ? ExtractHexTag(devId, "VID_") : "";
                         string pid = devId.Contains("PID_") ? ExtractHexTag(devId, "PID_") : "";
+                        string vpKey = (!string.IsNullOrEmpty(vid) && !string.IsNullOrEmpty(pid)) ? (vid + ":" + pid) : ("AUDIO|" + name);
+                        if (seenVidPid.Contains(vpKey)) continue;
 
-                        // Prefer exact name match first (distinguishes AULA vs Rampage vs Glorious on shared VID!), then VID lookup
                         BrandRule rule = MatchByDeviceName(name);
-                        if (rule == null && !string.IsNullOrEmpty(vid))
-                            VidTable.TryGetValue(vid, out rule);
+                        if (rule == null && !string.IsNullOrEmpty(vid)) VidTable.TryGetValue(vid, out rule);
                         if (rule == null) continue;
 
-                        if (string.IsNullOrEmpty(name)) name = rule.Brand + " USB Cihazı";
-                        string cat = ClassifyDevice(name, pnpClass);
-                        string key = rule.Brand + "|" + cat + "|" + (!string.IsNullOrEmpty(pid) ? pid : name);
-                        if (seen.Add(key))
+                        // Skip generic GPU HDMI audio endpoints
+                        if (name.IndexOf("High Definition Audio", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            name.IndexOf("Streaming Audio", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            name.IndexOf("Virtual Audio", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                        string cat = ClassifyHidDevice(name, pnpClass, vid);
+                        seenVidPid.Add(vpKey);
+                        result.Add(new DetectedBrandDevice
                         {
-                            result.Add(new DetectedBrandDevice
-                            {
-                                Brand = rule.Brand,
-                                Category = cat,
-                                DeviceName = name,
-                                VidPid = !string.IsNullOrEmpty(vid) ? ("VID_" + vid + (string.IsNullOrEmpty(pid) ? "" : " / PID_" + pid)) : pnpClass,
-                                NativeSuiteName = rule.Suite,
-                                NativeProcessName = rule.Proc,
-                                OpenBridgeName = rule.Bridge,
-                                WingetId = rule.Winget,
-                                OfficialUrl = rule.Url,
-                                AccentHex = rule.Accent,
-                                IsNativeRunning = !string.IsNullOrEmpty(rule.Proc) && IsProcRunning(runningProcs, rule.Proc)
-                            });
-                        }
+                            Brand = rule.Brand,
+                            Category = cat,
+                            DeviceName = name,
+                            VidPid = !string.IsNullOrEmpty(vid) ? ("VID_" + vid + (string.IsNullOrEmpty(pid) ? "" : " / PID_" + pid)) : pnpClass,
+                            NativeSuiteName = rule.Suite,
+                            NativeProcessName = rule.Proc,
+                            OpenBridgeName = rule.Bridge,
+                            WingetId = rule.Winget,
+                            OfficialUrl = rule.Url,
+                            AccentHex = rule.Accent,
+                            IsNativeRunning = !string.IsNullOrEmpty(rule.Proc) && IsProcRunning(runningProcs, rule.Proc)
+                        });
                     }
                 }
             }
@@ -287,12 +349,12 @@ namespace SistemMonitoru
             return "Kurulum bağlantısı bulunamadı.";
         }
 
-        private static string ClassifyDevice(string name, string pnpClass)
+        private static string ClassifyHidDevice(string name, string hint, string vid)
         {
-            string l = (name + " " + pnpClass).ToLowerInvariant();
-            if (l.Contains("mouse") || l.Contains("fare") || l.Contains("pointer") || l.Contains("superlight") || l.Contains("viper") || l.Contains("deathadder") || l.Contains("aerox") || l.Contains("pulsefire") || l.Contains("flow pro")) return "Mouse";
-            if (l.Contains("keyboard") || l.Contains("klavye") || l.Contains("huntsman") || l.Contains("apex") || l.Contains("alloy") || l.Contains("wooting") || l.Contains("keychron") || l.Contains("f75") || l.Contains("f99")) return "Klavye";
-            if (l.Contains("audio") || l.Contains("headset") || l.Contains("headphone") || l.Contains("mic") || l.Contains("speaker") || l.Contains("media") || l.Contains("cloud") || l.Contains("arctis") || l.Contains("blackshark") || l.Contains("hoparlör") || l.Contains("mikrofon")) return "Kulaklık / Ses";
+            string l = (name + " " + hint).ToLowerInvariant();
+            if (l.Contains("cloud") || l.Contains("headset") || l.Contains("headphone") || l.Contains("audio") || l.Contains("arctis") || l.Contains("blackshark") || l.Contains("virtuoso") || l.Contains("mic") || l.Contains("hoparlör") || l.Contains("mikrofon") || vid == "03F0" || vid == "0951" || vid == "1395" || vid == "0ECB" || vid == "3142") return "Kulaklık / Ses";
+            if (l.Contains("mouse") || l.Contains("fare") || l.Contains("flow pro") || l.Contains("superlight") || l.Contains("viper") || l.Contains("deathadder") || l.Contains("aerox") || l.Contains("pulsar") || l.Contains("lamzu") || l.Contains("zowie") || vid == "3554" || vid == "373B" || vid == "1EA7" || vid == "3710") return "Mouse";
+            if (l.Contains("keyboard") || l.Contains("klavye") || l.Contains("key") || l.Contains("aula") || l.Contains("f75") || l.Contains("f99") || l.Contains("he") || l.Contains("wooting") || l.Contains("keychron") || l.Contains("huntsman") || l.Contains("apex") || l.Contains("alloy") || vid == "3151" || vid == "31E3" || vid == "3434" || vid == "1C4F") return "Klavye";
             return "USB / RGB Çevre Birimi";
         }
 

@@ -24,6 +24,7 @@ $sources = Get-ChildItem (Join-Path $root 'src\*.cs') | Select-Object -ExpandPro
   /r:Microsoft.CSharp.dll `
   /r:"$root\libs\LibreHardwareMonitorLib.dll" `
   /r:"$root\libs\RAMSPDToolkit-NDD.dll" `
+  /r:"$root\libs\HidSharp.dll" `
   $sources
 
 if ($LASTEXITCODE -ne 0) { throw "Derleme basarisiz (EXIT=$LASTEXITCODE)" }
