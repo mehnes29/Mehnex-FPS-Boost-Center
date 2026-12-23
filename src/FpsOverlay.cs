@@ -277,6 +277,16 @@ namespace SistemMonitoru
             GlobalRawInputMonitor.EnsureStarted();
             SourceInitialized += (s, e) => ApplyLockState();
             Loaded += (s, e) => { ApplyInitialPosition(); ApplyLockState(); OnTick(); };
+            SizeChanged += (s, e) =>
+            {
+                try
+                {
+                    Rect wa = SystemParameters.WorkArea;
+                    if (ActualHeight > 20 && Top + ActualHeight > wa.Bottom - 4) Top = Math.Max(wa.Top + 4, wa.Bottom - ActualHeight - 8);
+                    if (ActualWidth > 20 && Left + ActualWidth > wa.Right - 4) Left = Math.Max(wa.Left + 4, wa.Right - ActualWidth - 8);
+                }
+                catch { }
+            };
             Closed += (s, e) => { try { if (FpsTimer != null) FpsTimer.Stop(); if (EtwFps != null) EtwFps.Stop(); } catch { } };
 
             FpsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };

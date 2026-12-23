@@ -996,12 +996,25 @@ namespace SistemMonitoru
             ApplyUiCustomizations(false);
             SetupTray();
             StartPollLoop();
-            // Automatically create a Windows System Restore Point in background on launch (safety net!)
-            ThreadPool.QueueUserWorkItem(_ => SystemOptimizer.CreateSystemRestorePoint("Mehnex FPS Boost Center Otomatik Güvenlik Yedeği"));
+            // Automatically create a Windows System Restore Point at most once every 24h (prevents 0x80042319 EventLog spam!)
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    string rpFlag = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KontrolPanel", "last_restore_point.txt");
+                    if (File.Exists(rpFlag) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(rpFlag)).TotalHours < 24.0) return;
+                    string rpDir = Path.GetDirectoryName(rpFlag);
+                    if (!Directory.Exists(rpDir)) Directory.CreateDirectory(rpDir);
+                    File.WriteAllText(rpFlag, DateTime.UtcNow.ToString("o"));
+                    SystemOptimizer.CreateSystemRestorePoint("Mehnex FPS Boost Center Otomatik Güvenlik Yedeği");
+                }
+                catch { }
+            });
             // Silent background update check (checks GitHub Releases for newer version)
             ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(3000); CheckAppUpdateAsync(true); });
 
             SourceInitialized += (s, e) => { RegisterForegroundRawInput(); RegisterGlobalRecorderHotkeys(); GlobalRawInputMonitor.EnsureStarted(); };
+            Closed += (s, e) => { try { GlobalRawInputMonitor.Stop(); } catch { } };
             Activated += (s, e) => { if (!RawInputRegistered) RegisterForegroundRawInput(); };
 
             // Universal WPF fallback for Mouse & Keyboard Hz (guarantees live Hz on 100% of PCs/mice/keyboards even if a driver blocks WM_INPUT!)
@@ -4672,7 +4685,10 @@ namespace SistemMonitoru
             if (LblSideMiniStats != null)
             {
                 double rPct = (s.RamUsed / Math.Max(1, s.RamTotal)) * 100.0;
-                double dispMsHz = CurMouseHz > 0 ? CurMouseHz : (HwMsHz > 0 ? HwMsHz : PeakMouseHz);
+                double gMsHz, gMsMs, gMsPeak, gKbHz, gKbMs, gKbPeak;
+                bool gMsAct, gKbAct;
+                GlobalRawInputMonitor.GetLiveStats(out gMsHz, out gMsMs, out gMsPeak, out gMsAct, out gKbHz, out gKbMs, out gKbPeak, out gKbAct);
+                double dispMsHz = gMsHz > 0 ? gMsHz : (CurMouseHz > 0 ? CurMouseHz : (gMsPeak > 0 ? gMsPeak : (HwMsHz > 0 ? HwMsHz : PeakMouseHz)));
                 LblSideMiniStats.Text = string.Format("CPU: {0}°  •  GPU: {1}°\nRAM: %{2:0}  •  M: {3}",
                     s.CpuTemp > 0 ? Math.Round(s.CpuTemp).ToString() : "--",
                     Math.Round(s.GpuTemp), rPct, dispMsHz > 0 ? (Math.Round(dispMsHz) + "Hz") : "--");

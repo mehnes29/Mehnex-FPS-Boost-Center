@@ -235,10 +235,10 @@ namespace SistemMonitoru
             }
             catch { }
 
-            // 3. Secondary Audio/Bluetooth PnP scan (ONLY for clean real product names like "HyperX Cloud II Core Wireless", skipping all generic junk!)
+            // 3. Secondary Audio/Bluetooth PnP scan (ONLY MEDIA & Bluetooth, skipping AudioEndpoint duplicates & generic junk!)
             try
             {
-                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPClass, DeviceID FROM Win32_PnPEntity WHERE Status='OK' AND (PNPClass='MEDIA' OR PNPClass='AudioEndpoint' OR PNPClass='Bluetooth')"))
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, PNPClass, DeviceID FROM Win32_PnPEntity WHERE Status='OK' AND (PNPClass='MEDIA' OR PNPClass='Bluetooth')"))
                 {
                     foreach (ManagementObject o in s.Get())
                     {
