@@ -58,7 +58,8 @@ namespace SistemMonitoru
             { "1462", new BrandRule("MSI", "MSI Center / Afterburner", "MSI.CentralServer", "Mehnex Fan + OpenRGB", "Guru3D.Afterburner", "https://www.msi.com/Landing/afterburner") },
             { "0414", new BrandRule("Gigabyte / AORUS", "Gigabyte Control Center", "GCC", "OpenRGB + Fan Kontrol", "", "https://www.gigabyte.com/Consumer/Software/GIGABYTE-Control-Center") },
             { "1044", new BrandRule("Gigabyte / AORUS", "Gigabyte Control Center", "GCC", "OpenRGB + Fan Kontrol", "", "https://www.gigabyte.com/Consumer/Software/GIGABYTE-Control-Center") },
-            { "258A", new BrandRule("Glorious / Redragon / Rampage", "Glorious Core / Evrensel HID", "GloriousCore", "OpenRGB + Mehnex HID", "", "https://www.gloriousgaming.com/pages/glorious-core") },
+            { "3151", new BrandRule("Aula / YUNZII / Royal Kludge / Rongyuan", "Aula Driver / Rongyuan HID", "AULA", "Mehnex Native 83-Tuş RGB + OpenRGB", "", "https://www.aulastar.com/driver/") },
+            { "258A", new BrandRule("Aula / Glorious / Redragon / Rampage", "Aula / Glorious Core / Evrensel HID", "GloriousCore", "OpenRGB + Mehnex HID", "", "https://www.aulastar.com/driver/") },
             { "31E3", new BrandRule("Wooting", "Wootility (Rapid Trigger)", "wootility", "Wootility Web + OpenRGB", "", "https://wootility.io") },
             { "3434", new BrandRule("Keychron", "Keychron Launcher (QMK/VIA)", "", "VIA Web + OpenRGB", "", "https://launcher.keychron.com") },
             { "3554", new BrandRule("ATK / VXE / VGN / Lamzu / GamePower", "ATK V-Hub / Compx 8K", "ATK", "Mehnex 8K HID + OpenRGB", "", "https://hub.atk.pro") },
@@ -74,7 +75,6 @@ namespace SistemMonitoru
             { "3710", new BrandRule("Pulsar Gaming", "Pulsar Fusion", "", "Mehnex HID + OpenRGB", "", "https://www.pulsar.gg/pages/download") },
             { "04D9", new BrandRule("Ducky / Akko / Epomaker / Holtek", "Akko Cloud / OpenRGB", "", "OpenRGB + Mehnex HID", "", "https://openrgb.org") },
             { "320F", new BrandRule("Akko / MonsGeek / Keydous", "MonsGeek Driver", "", "OpenRGB + Mehnex HID", "", "https://openrgb.org") },
-            { "3151", new BrandRule("YUNZII / Royal Kludge / Rongyuan", "Rongyuan / Tirus HID", "", "Mehnex Native 83-Tuş RGB", "", "https://openrgb.org") },
             { "1395", new BrandRule("Sennheiser / EPOS", "EPOS Gaming Suite", "EPOS", "Mehnex 10-Bant EQ", "", "https://www.eposaudio.com") },
             { "054C", new BrandRule("Sony / PlayStation", "INZONE Hub", "INZONEHub", "Mehnex 10-Bant EQ", "", "https://www.sony.com") },
             { "0ECB", new BrandRule("JBL Quantum", "JBL QuantumENGINE", "QuantumEngine", "Mehnex 10-Bant EQ", "", "https://www.jbl.com") },
@@ -200,7 +200,14 @@ namespace SistemMonitoru
                 new EcosystemToolEntry { Name = "NBFC-Revived (200+ Laptop Fan Profili)", Category = "Laptop Fan", Description = "HP, Acer, MSI, Monster, Casper, Gigabyte, Dell laptoplar için doğrudan EC fan kontrol köprüsü", ProcessHint = "NbfcService", WingetId = "", DownloadUrl = "https://github.com/hirschmann/nbfc/releases" },
                 new EcosystemToolEntry { Name = "G-Helper (ASUS ROG/TUF Laptop)", Category = "Laptop Fan & RGB", Description = "Armoury Crate yerine %95 daha hafif açık kaynaklı ASUS laptop fan, güç ve RGB kontrolü", ProcessHint = "GHelper", WingetId = "seerge.g-helper", DownloadUrl = "https://github.com/seerge/g-helper/releases/latest" },
                 new EcosystemToolEntry { Name = "Lenovo Legion Toolkit", Category = "Laptop Fan & RGB", Description = "Lenovo Vantage yerine hafif açık kaynaklı Legion/LOQ/IdeaPad fan ve performans aracı", ProcessHint = "Lenovo Legion Toolkit", WingetId = "BartoszCichecki.LenovoLegionToolkit", DownloadUrl = "https://github.com/BartoszCichecki/LenovoLegionToolkit/releases/latest" },
-                new EcosystemToolEntry { Name = "GALAX Xtreme Tuner / GPU Tweak III", Category = "GPU Marka", Description = "GALAX / ASUS ekran kartlarına özel RGB & 1-Click OC desteği", ProcessHint = "XtremeTuner", WingetId = "", DownloadUrl = "https://www.galax.com/en/xtreme-tuner-plus" }
+                new EcosystemToolEntry { Name = "GALAX Xtreme Tuner / GPU Tweak III", Category = "GPU Marka", Description = "GALAX / ASUS ekran kartlarına özel RGB & 1-Click OC desteği", ProcessHint = "XtremeTuner", WingetId = "", DownloadUrl = "https://www.galax.com/en/xtreme-tuner-plus" },
+                new EcosystemToolEntry { Name = "HyperX NGENUITY (Cloud II/III Wireless & Klavye/Mouse)", Category = "HyperX", Description = "HyperX kulaklık, DTS Headphone:X, pil ve klavye/mouse resmi yazılımı", ProcessHint = "NGenuity2Helper", WingetId = "9P1TBXR6QDCX", DownloadUrl = "ms-windows-store://pdp/?ProductId=9P1TBXR6QDCX" },
+                new EcosystemToolEntry { Name = "Logitech G HUB (G Pro / Superlight / Klavye / Kulaklık)", Category = "Logitech G", Description = "Logitech G fare, klavye ve kulaklık DPI/LIGHTSYNC/Blue VO!CE sürücüsü", ProcessHint = "lghub", WingetId = "Logitech.GHUB", DownloadUrl = "https://www.logitechg.com/en-us/innovation/g-hub.html" },
+                new EcosystemToolEntry { Name = "Razer Synapse (DeathAdder / Viper / Huntsman / BlackShark)", Category = "Razer", Description = "Razer Chroma RGB, Hypershift, Rapid Trigger ve THX Spatial sürücüsü", ProcessHint = "Razer Synapse", WingetId = "", DownloadUrl = "https://www.razer.com/synapse-3" },
+                new EcosystemToolEntry { Name = "SteelSeries GG & Sonar (Apex / Aerox / Arctis)", Category = "SteelSeries", Description = "SteelSeries Sonar EQ, Rapid Trigger, Prism RGB ve Moments sürücüsü", ProcessHint = "SteelSeriesGG", WingetId = "SteelSeries.GG", DownloadUrl = "https://steelseries.com/gg" },
+                new EcosystemToolEntry { Name = "ATK V-Hub / VXE / GamePower (8K Web & Masaüstü)", Category = "ATK / GamePower", Description = "ATK, VXE, VGN, GamePower 8K mouse & HE klavye resmi kontrol merkezi", ProcessHint = "ATK", WingetId = "", DownloadUrl = "https://hub.atk.pro" },
+                new EcosystemToolEntry { Name = "AULA Resmi Sürücü Merkezi (F75 / F99 / Hero 68 / Win60)", Category = "AULA", Description = "AULA mekanik & manyetik (HE) klavye ve mouse resmi sürücü sayfası", ProcessHint = "AULA", WingetId = "", DownloadUrl = "https://www.aulastar.com/driver/" },
+                new EcosystemToolEntry { Name = "Havit / Rampage / Corsair iCUE Sürücü Merkezi", Category = "Havit / Corsair", Description = "Corsair iCUE ve Havit/Rampage çevre birimleri resmi sürücü bağlantıları", ProcessHint = "iCUE", WingetId = "Corsair.iCUE.5", DownloadUrl = "https://www.prohavit.com/downloads/" }
             };
 
             foreach (EcosystemToolEntry t in tools)
