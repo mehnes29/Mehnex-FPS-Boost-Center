@@ -242,6 +242,7 @@ namespace SistemMonitoru
         private readonly Queue<double> FpsSamples = new Queue<double>();
         private readonly Queue<double> FrameMsGraph = new Queue<double>();
         private double CurFps = 0, CurFrameMs = 0, AvgFps = 0, Low1Fps = 0;
+        private string CurGameProc = "";
         private double FpsSum = 0;
         private int FpsCount = 0;
         private long LastDropLogTick = 0;
@@ -509,15 +510,18 @@ namespace SistemMonitoru
 
         private void SampleDwmFps()
         {
-            // 1) Primary: Real in-game DXGI ETW Present counter (official PresentMon/GameBar API — measures TRUE 200-600+ game FPS in CS2/Valorant/Fortnite!)
-            double etwFps;
-            if (EtwFps != null && EtwFps.TryGetLiveFps(out etwFps) && etwFps >= 5 && etwFps < 2000)
+            // 1) Primary: Multi-Provider Kernel ETW Present Counter (DXGI + D3D9 + DxgKrnl — measures TRUE game FPS & real frametime ms in CS2/Valorant/Fortnite/LoL/Vulkan/OpenGL!)
+            double etwFps, etwMs;
+            string etwProc;
+            if (EtwFps != null && EtwFps.TryGetLiveFps(out etwFps, out etwMs, out etwProc) && etwFps >= 1 && etwFps < 3000)
             {
-                RecordFpsSample(etwFps);
+                CurGameProc = etwProc;
+                RecordFpsSample(etwFps, etwMs);
                 return;
             }
+            CurGameProc = "";
 
-            // 2) Fallback (Desktop / non-DXGI apps): DWM Composition Timing
+            // 2) Fallback (Desktop / static window): DWM Composition Timing
             try
             {
                 DWM_TIMING_INFO info = new DWM_TIMING_INFO();
@@ -535,7 +539,7 @@ namespace SistemMonitoru
                         {
                             ulong df = curFrame - LastDwmFrame;
                             double fps = df / dt;
-                            if (fps >= 5 && fps < 1000) RecordFpsSample(fps);
+                            if (fps >= 5 && fps < 1000) RecordFpsSample(fps, 1000.0 / fps);
                             LastDwmFrame = curFrame;
                             LastSampleTicks = now;
                         }
@@ -546,7 +550,7 @@ namespace SistemMonitoru
                         if (CurFps <= 0 && info.rateRefresh.uiDenominator > 0)
                         {
                             double refHz = (double)info.rateRefresh.uiNumerator / info.rateRefresh.uiDenominator;
-                            if (refHz > 20) { CurFps = refHz; CurFrameMs = 1000.0 / refHz; AvgFps = refHz; Low1Fps = refHz; }
+                            if (refHz > 20) RecordFpsSample(refHz, 1000.0 / refHz);
                         }
                     }
                 }
@@ -554,10 +558,10 @@ namespace SistemMonitoru
             catch { }
         }
 
-        private void RecordFpsSample(double fps)
+        private void RecordFpsSample(double fps, double frameMs)
         {
             CurFps = fps;
-            CurFrameMs = 1000.0 / fps;
+            CurFrameMs = (frameMs > 0.1 && frameMs < 500.0) ? frameMs : (1000.0 / fps);
             FpsSum += fps; FpsCount++;
             AvgFps = FpsSum / FpsCount;
             FpsSamples.Enqueue(fps);
@@ -626,6 +630,7 @@ namespace SistemMonitoru
                 List<string> fp = new List<string>();
                 if (Cfg.ShowFps) fp.Add(CurFps > 0 ? string.Format("{0:0} FPS", CurFps) : "-- FPS");
                 if (Cfg.ShowFrametime) fp.Add(CurFrameMs > 0 ? string.Format("{0:0.0} ms", CurFrameMs) : "-- ms");
+                if (!string.IsNullOrEmpty(CurGameProc)) fp.Add("🎮 " + CurGameProc);
                 ValFps.Text = string.Join("  •  ", fp.ToArray());
                 ValFps.Foreground = CurFps >= 100 ? H(Cfg.AccentHex) : (CurFps >= 55 ? H("#FFB800") : H("#FF3B5C"));
             }
