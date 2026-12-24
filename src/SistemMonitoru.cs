@@ -1017,6 +1017,34 @@ namespace SistemMonitoru
             // Silent background update check (checks GitHub Releases for newer version)
             ThreadPool.QueueUserWorkItem(_ => { if (!AppSettings.AutoCheckUpdates) return; Thread.Sleep(3000); CheckAppUpdateAsync(true); });
 
+            // Single-instance wake-up listener: double-clicking desktop shortcut ALWAYS brings hidden/tray window to front!
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    using (EventWaitHandle showEvt = new EventWaitHandle(false, EventResetMode.AutoReset, "MehnexFPSBoostCenter_ShowWindowEvent"))
+                    {
+                        while (true)
+                        {
+                            showEvt.WaitOne();
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                try
+                                {
+                                    Show();
+                                    if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+                                    Activate();
+                                    Topmost = true;
+                                    Topmost = AppSettings.AlwaysOnTop;
+                                }
+                                catch { }
+                            }));
+                        }
+                    }
+                }
+                catch { }
+            });
+
             SourceInitialized += (s, e) => { RegisterForegroundRawInput(); RegisterGlobalRecorderHotkeys(); GlobalRawInputMonitor.EnsureStarted(); };
             Closed += (s, e) => { try { GlobalRawInputMonitor.Stop(); } catch { } };
             Activated += (s, e) => { if (!RawInputRegistered) RegisterForegroundRawInput(); };
@@ -7918,7 +7946,16 @@ namespace SistemMonitoru
             }
             bool created;
             M = new Mutex(true, "Sistem_Monitoru_Minimal_WPF_Mutex", out created);
-            if (!created) return;
+            if (!created)
+            {
+                try
+                {
+                    using (EventWaitHandle showEvt = EventWaitHandle.OpenExisting("MehnexFPSBoostCenter_ShowWindowEvent"))
+                        showEvt.Set();
+                }
+                catch { }
+                return;
+            }
             bool startMin = args.Length > 0 && args[0] == "--minimized";
             Application app = new Application();
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
