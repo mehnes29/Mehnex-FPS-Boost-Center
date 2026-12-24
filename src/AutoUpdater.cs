@@ -21,7 +21,7 @@ namespace SistemMonitoru
 
     internal static class AutoUpdater
     {
-        public const string CurrentVersion = "2.9.2";
+        public const string CurrentVersion = "2.9.3";
         // Default GitHub repository (can be overridden via update_repo.txt next to MehnexFPSBoostCenter.exe)
         public const string DefaultGitHubRepo = "mehnes29/Mehnex-FPS-Boost-Center";
 

@@ -4454,6 +4454,7 @@ namespace SistemMonitoru
                 if (SystemOptimizer.LowLatencyActive) SystemOptimizer.RestoreDefaultLatency();
                 if (FpsBooster.IsBoostActive) FpsBooster.RestoreNormal();
                 Engine.Close();
+                try { GlobalRawInputMonitor.Stop(); } catch { }
                 Tray.Visible = false;
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
@@ -4470,8 +4471,19 @@ namespace SistemMonitoru
                 }));
             }));
 
-            Tray = new WinForms.NotifyIcon { Visible = true, ContextMenuStrip = m, Text = "Mehnex FPS Boost Center" };
+            System.Drawing.Icon initIcon = null;
+            try
+            {
+                string icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "app.ico");
+                if (File.Exists(icoPath)) initIcon = new System.Drawing.Icon(icoPath, 32, 32);
+                else initIcon = System.Drawing.Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName);
+            }
+            catch { }
+            if (initIcon == null) initIcon = System.Drawing.SystemIcons.Application;
+
+            Tray = new WinForms.NotifyIcon { Icon = initIcon, ContextMenuStrip = m, Text = "Mehnex FPS Boost Center", Visible = true };
             Tray.MouseClick += (s, e) => { if (e.Button == WinForms.MouseButtons.Left) ToggleWindow(); };
+            Tray.DoubleClick += (s, e) => ToggleWindow();
         }
 
         private void ToggleWindow()
