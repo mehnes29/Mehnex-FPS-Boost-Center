@@ -4,20 +4,20 @@
 
 <!-- VT_START -->
 <p align="center">
-  <a href="https://www.virustotal.com/gui/file/b46d06fd9f3d235b47a0e9dd2bf8a3277c9fa1426e4b744810ae2cd2ef214131">
-    <img src="https://img.shields.io/badge/VirusTotal-Setup%20Tarama%20(v2.8.1)-394eff?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal Setup" />
+  <a href="https://www.virustotal.com/gui/file/6ef5e062d2ec4206def05a2ea927be8ed66d7adfcd39f5a3515d4d536d2fb0b3">
+    <img src="https://img.shields.io/badge/VirusTotal-Setup%20Tarama%20(v2.9.0)-394eff?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal Setup" />
   </a>
-  <a href="https://www.virustotal.com/gui/file/4bed1727a68b1a64995a77078946e5a6b9925c46d2b223e4baf3e85508d37bee">
-    <img src="https://img.shields.io/badge/VirusTotal-EXE%20Tarama%20(v2.8.1)-10b981?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal EXE" />
+  <a href="https://www.virustotal.com/gui/file/05fbe090b824d2d8790b80c20a1263ad9f1d0feb0ce08960b378ac8d13c149f3">
+    <img src="https://img.shields.io/badge/VirusTotal-EXE%20Tarama%20(v2.9.0)-10b981?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal EXE" />
   </a>
   <a href="https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest">
     <img src="https://img.shields.io/github/v/release/mehnes29/Mehnex-FPS-Boost-Center?label=Son%20S%C3%BCr%C3%BCm%C3%BC%20%C4%B0ndir&style=for-the-badge&color=00d2ff" alt="Latest Release" />
   </a>
 </p>
 
-> **Son Surum (v2.8.1) SHA-256 & VirusTotal Dogrulamasi:**
-> - **Mehnex_FPS_Boost_Center_Setup.exe:** `b46d06fd9f3d235b47a0e9dd2bf8a3277c9fa1426e4b744810ae2cd2ef214131` - [VirusTotal'da Gor](https://www.virustotal.com/gui/file/b46d06fd9f3d235b47a0e9dd2bf8a3277c9fa1426e4b744810ae2cd2ef214131)
-> - **MehnexFPSBoostCenter.exe:** `4bed1727a68b1a64995a77078946e5a6b9925c46d2b223e4baf3e85508d37bee` - [VirusTotal'da Gor](https://www.virustotal.com/gui/file/4bed1727a68b1a64995a77078946e5a6b9925c46d2b223e4baf3e85508d37bee)
+> **Son Surum (v2.9.0) SHA-256 & VirusTotal Dogrulamasi:**
+> - **Mehnex_FPS_Boost_Center_Setup.exe:** `6ef5e062d2ec4206def05a2ea927be8ed66d7adfcd39f5a3515d4d536d2fb0b3` - [VirusTotal'da Gor](https://www.virustotal.com/gui/file/6ef5e062d2ec4206def05a2ea927be8ed66d7adfcd39f5a3515d4d536d2fb0b3)
+> - **MehnexFPSBoostCenter.exe:** `05fbe090b824d2d8790b80c20a1263ad9f1d0feb0ce08960b378ac8d13c149f3` - [VirusTotal'da Gor](https://www.virustotal.com/gui/file/05fbe090b824d2d8790b80c20a1263ad9f1d0feb0ce08960b378ac8d13c149f3)
 <!-- VT_END -->
 
 

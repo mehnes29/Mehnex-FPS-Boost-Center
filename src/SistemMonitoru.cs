@@ -658,10 +658,10 @@ namespace SistemMonitoru
         private bool UserDraggingSlider = false;
         private bool UpdatingFanSliders = false;
 
-        private const int TotalPageCount = 21;
-        private Button[] TabBtns = new Button[21];
-        private StackPanel[] TabPages = new StackPanel[21];
-        private Border[] TabIndicators = new Border[21];
+        private const int TotalPageCount = 22;
+        private Button[] TabBtns = new Button[22];
+        private StackPanel[] TabPages = new StackPanel[22];
+        private Border[] TabIndicators = new Border[22];
         private readonly Dictionary<int, FrameworkElement> SidebarRowMap = new Dictionary<int, FrameworkElement>();
         private readonly List<TextBlock> SidebarSectionHeaders = new List<TextBlock>();
         private TextBox TxtSidebarSearch;
@@ -670,7 +670,7 @@ namespace SistemMonitoru
         private TextBlock LblPageIcon;
         private static readonly string[] PageIcons = {
             "🌡", "🌀", "🖥", "⌨", "🖱", "🎧", "🔧", "🚀", "📊", "🧰",
-            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖", "🐛"
+            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖", "🐛", "⚙"
         };
         private static readonly string[] ShortPageNames = {
             "Isı & Sensörler", "Fan Kontrolü", "Tüm Cihazlar",
@@ -679,7 +679,7 @@ namespace SistemMonitoru
             "Günlük Araçlar", "Ağ & Disk", "RAM Temizleyici",
             "Ekran Kaydı & SS", "FPS Göstergesi",
             "Hızlandırma", "BIOS & Temizlik", "Tema & Görünüm",
-            "AMD X3D", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir"
+            "AMD X3D", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar"
         };
         private static readonly string[] SidebarSectionTitles = {
             "GENEL", "OYUN & PERFORMANS", "ÇEVRE BİRİMLERİ", "ARAÇLAR & SİSTEM"
@@ -688,7 +688,7 @@ namespace SistemMonitoru
             new[] { 14, 0, 1, 8 },
             new[] { 13, 7, 17, 11, 18 },
             new[] { 2, 3, 4, 5 },
-            new[] { 12, 10, 6, 15, 9, 19, 16, 20 }
+            new[] { 12, 10, 6, 15, 9, 19, 16, 20, 21 }
         };
 
         // UI Studio Customization State
@@ -944,7 +944,7 @@ namespace SistemMonitoru
             "Hızlandırma Merkezi", "BIOS, Güvenlik & Temizlik",
             "Tema & Görünüm Stüdyosu", "AMD X3D Performans Merkezi",
             "Uygulama Kaynak Sınırlayıcı", "Windows Kısayolları Rehberi",
-            "Hata Bildir, Çökme & FPS Drop Takibi"
+            "Hata Bildir, Çökme & FPS Drop Takibi", "Uygulama Ayarları & Tercihler"
         };
         private static readonly string[] PageSubs = {
             "İşlemci çekirdekleri, ekran kartı VRAM/HotSpot, RAM, anakart ve disk ısıları",
@@ -967,7 +967,8 @@ namespace SistemMonitoru
             "AMD Ryzen X3D (Tek/Çift CCD) otomatik algılama, VBS kapatma ve CCD0 oyun sabitleme",
             "Chrome, Discord gibi arka plan uygulamalarına gerçek RAM, CPU, İnternet ve GPU sınırı koy",
             "90+ Windows 10/11 ve tarayıcı kısayolunu kategorilere göre hızlıca ara ve öğren",
-            "Çökme ve FPS drop kayıtlarını incele, tek tıkla geliştiriciye hata veya özellik bildirimi gönder"
+            "Çökme ve FPS drop kayıtlarını incele, tek tıkla geliştiriciye hata veya özellik bildirimi gönder",
+            "Açılışta otomatik başlatma, sistem tepsisi, sensör yenileme hızı, otomatik güncelleme, yedekleme ve sıfırlama"
         };
 
         private static MediaBrush H(string hex) { return new MediaBrush((MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(hex)); }
@@ -986,6 +987,8 @@ namespace SistemMonitoru
             Topmost = false;
             FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
             CurrentThemeIdx = DailyTools.LoadSavedThemeIndex();
+            AppSettings.Load();
+            Topmost = AppSettings.AlwaysOnTop;
             Localization.LoadSavedLanguage();
             LoadUiStudioPrefs();
             HudCfg.Load();
@@ -1001,6 +1004,7 @@ namespace SistemMonitoru
             {
                 try
                 {
+                    if (!AppSettings.AutoRestorePoint24h) return;
                     string rpFlag = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KontrolPanel", "last_restore_point.txt");
                     if (File.Exists(rpFlag) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(rpFlag)).TotalHours < 24.0) return;
                     string rpDir = Path.GetDirectoryName(rpFlag);
@@ -1011,7 +1015,7 @@ namespace SistemMonitoru
                 catch { }
             });
             // Silent background update check (checks GitHub Releases for newer version)
-            ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(3000); CheckAppUpdateAsync(true); });
+            ThreadPool.QueueUserWorkItem(_ => { if (!AppSettings.AutoCheckUpdates) return; Thread.Sleep(3000); CheckAppUpdateAsync(true); });
 
             SourceInitialized += (s, e) => { RegisterForegroundRawInput(); RegisterGlobalRecorderHotkeys(); GlobalRawInputMonitor.EnsureStarted(); };
             Closed += (s, e) => { try { GlobalRawInputMonitor.Stop(); } catch { } };
@@ -1616,7 +1620,11 @@ namespace SistemMonitoru
                 Content = "—", Width = 30, Height = 28, Background = H("#151C2E"),
                 Foreground = H("#9AA8C4"), BorderThickness = new Thickness(0), FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, ToolTip = "Sistem Tepsisine Küçült"
             };
-            btnClose.Click += (s, e) => Hide();
+            btnClose.Click += (s, e) =>
+            {
+                if (AppSettings.MinimizeToTray) Hide();
+                else { try { GlobalRawInputMonitor.Stop(); } catch { } Application.Current.Shutdown(); }
+            };
             rightControls.Children.Add(btnClose);
 
             DockPanel.SetDock(rightControls, Dock.Right);
@@ -1677,6 +1685,7 @@ namespace SistemMonitoru
             BuildAppLimiterTab(TabPages[18]);
             BuildShortcutsTab(TabPages[19]);
             BuildBugReportTab(TabPages[20]);
+            BuildSettingsTab(TabPages[21]);
 
             sv.Content = contentGrid;
             mainArea.Children.Add(sv);
@@ -7578,6 +7587,137 @@ namespace SistemMonitoru
             };
             foreach (string t in tips)
                 spGuide.Children.Add(new TextBlock { Text = t, FontSize = 11.2, Foreground = H("#CBD5E1"), Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
+        }
+
+        private void BuildSettingsTab(StackPanel p)
+        {
+            // 1) Startup, Windows Integration & System Tray
+            StackPanel spStart;
+            p.Children.Add(MinimalRow(out spStart));
+            spStart.Children.Add(new TextBlock { Text = "🚀 Başlangıç, Windows Entegrasyonu & Sistem Tepsisi", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 8) });
+
+            TextBlock lblSetStatus = new TextBlock { Text = "Tüm ayarlar anında kaydedilir.", FontSize = 10.6, Foreground = H("#10E88A"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+
+            CheckBox chkAutoStart = new CheckBox { Content = "Windows açılışında otomatik başlat (Yönetici Yetkili — Görev Zamanlayıcı)", Foreground = H("#EEF4FF"), FontSize = 11.4, Margin = new Thickness(0, 0, 0, 6) };
+            CheckBox chkStartMin = new CheckBox { Content = "Açılışta sistem tepsisinde gizli başlat (--minimized)", IsChecked = AppSettings.StartMinimized, Foreground = H("#CBD5E1"), FontSize = 11.2, Margin = new Thickness(18, 0, 0, 8) };
+            CheckBox chkMinTray = new CheckBox { Content = "Kapat (—) tuşuna basınca sistem tepsisine küçült (FPS HUD & oyun profili çalışmaya devam etsin)", IsChecked = AppSettings.MinimizeToTray, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 6) };
+            CheckBox chkTopmost = new CheckBox { Content = "Pencereyi her zaman üstte tut (Always on Top)", IsChecked = AppSettings.AlwaysOnTop, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 2) };
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                bool on = AppSettings.IsAutoStartEnabled();
+                Dispatcher.BeginInvoke(new Action(() => chkAutoStart.IsChecked = on));
+            });
+
+            chkAutoStart.Click += (s, e) =>
+            {
+                bool en = chkAutoStart.IsChecked == true;
+                bool min = chkStartMin.IsChecked == true;
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string r = AppSettings.SetAutoStart(en, min);
+                    Dispatcher.BeginInvoke(new Action(() => { lblSetStatus.Text = r; ShowQuickToast(en ? "Otomatik Başlatma AÇIK ✓" : "Otomatik Başlatma KAPALI"); }));
+                });
+            };
+            chkStartMin.Click += (s, e) =>
+            {
+                AppSettings.StartMinimized = chkStartMin.IsChecked == true;
+                AppSettings.Save();
+                if (chkAutoStart.IsChecked == true)
+                    ThreadPool.QueueUserWorkItem(_ => { string r = AppSettings.SetAutoStart(true, AppSettings.StartMinimized); Dispatcher.BeginInvoke(new Action(() => lblSetStatus.Text = r)); });
+            };
+            chkMinTray.Click += (s, e) => { AppSettings.MinimizeToTray = chkMinTray.IsChecked == true; AppSettings.Save(); lblSetStatus.Text = "✓ Kapatma davranışı kaydedildi."; };
+            chkTopmost.Click += (s, e) => { AppSettings.AlwaysOnTop = chkTopmost.IsChecked == true; Topmost = AppSettings.AlwaysOnTop; AppSettings.Save(); lblSetStatus.Text = "✓ Her zaman üstte ayarı kaydedildi."; };
+
+            spStart.Children.Add(chkAutoStart);
+            spStart.Children.Add(chkStartMin);
+            spStart.Children.Add(chkMinTray);
+            spStart.Children.Add(chkTopmost);
+            spStart.Children.Add(lblSetStatus);
+
+            // 2) Automation, Updates & Sensor Polling Speed
+            StackPanel spAuto;
+            p.Children.Add(MinimalRow(out spAuto));
+            spAuto.Children.Add(new TextBlock { Text = "⚡ Otomasyon, Güncelleme & Sensör Yenileme Hızı", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#C084FC"), Margin = new Thickness(0, 0, 0, 8) });
+
+            CheckBox chkAutoUpd = new CheckBox { Content = "Açılışta yeni sürüm otomatik kontrol et (GitHub Releases)", IsChecked = AppSettings.AutoCheckUpdates, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 6) };
+            chkAutoUpd.Click += (s, e) => { AppSettings.AutoCheckUpdates = chkAutoUpd.IsChecked == true; AppSettings.Save(); ShowQuickToast("Güncelleme tercihi kaydedildi ✓"); };
+
+            CheckBox chkAutoRp = new CheckBox { Content = "24 saatte bir otomatik Windows Sistem Geri Yükleme Noktası oluştur (Güvenlik Yedeği)", IsChecked = AppSettings.AutoRestorePoint24h, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 10) };
+            chkAutoRp.Click += (s, e) => { AppSettings.AutoRestorePoint24h = chkAutoRp.IsChecked == true; AppSettings.Save(); ShowQuickToast("Geri yükleme tercihi kaydedildi ✓"); };
+
+            spAuto.Children.Add(chkAutoUpd);
+            spAuto.Children.Add(chkAutoRp);
+
+            spAuto.Children.Add(new TextBlock { Text = "Sensör & Telemetri Tarama Hızı:", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 0, 0, 5) });
+            WrapPanel wpPoll = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            int[] pollVals = { 500, 1000, 2000 };
+            string[] pollNames = { "⚡ Hızlı (500 ms)", "⚖️ Dengeli (1000 ms — Önerilen)", "🔋 Tasarruf (2000 ms)" };
+            for (int pi = 0; pi < 3; pi++)
+            {
+                int capMs = pollVals[pi];
+                Button bp = new Button
+                {
+                    Content = pollNames[pi], Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4),
+                    Background = (AppSettings.PollIntervalMs == capMs) ? H("#132A24") : H("#1A2338"),
+                    Foreground = (AppSettings.PollIntervalMs == capMs) ? H("#10E88A") : H("#CBD5E1"),
+                    BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
+                };
+                bp.Click += (s, e) =>
+                {
+                    AppSettings.PollIntervalMs = capMs;
+                    AppSettings.Save();
+                    ShowQuickToast("Sensör hızı: " + capMs + " ms ✓");
+                };
+                wpPoll.Children.Add(bp);
+            }
+            spAuto.Children.Add(wpPoll);
+
+            // 3) Quick Language & Appearance Shortcuts
+            StackPanel spUiQ;
+            p.Children.Add(MinimalRow(out spUiQ));
+            spUiQ.Children.Add(new TextBlock { Text = "🌐 Dil, Görünüm & Hızlı Bakım", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 8) });
+            WrapPanel wpMaint = new WrapPanel();
+
+            Button bThemeGo = new Button { Content = "🎨 Tema & RGB Çerçeve Stüdyosunu Aç", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#1E293B"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bThemeGo.Click += (s, e) => SelectTab(16);
+
+            Button bOpenDir = new Button { Content = "📂 Ayarlar Klasörünü Aç", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            bOpenDir.Click += (s, e) => { try { Process.Start("explorer.exe", AppSettings.SettingsDir); } catch { } };
+
+            Button bExport = new Button { Content = "💾 Ayarları Masaüstüne Yedekle", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#132A24"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bExport.Click += (s, e) => { string r = AppSettings.ExportSettingsToDesktop(); lblSetStatus.Text = r; ShowQuickToast("Ayarlar Masaüstüne Yedeklendi 💾"); };
+
+            Button bClrLog = new Button { Content = "🧹 Hata Günlüklerini Temizle", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#2B2314"), Foreground = H("#FFB800"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            bClrLog.Click += (s, e) => { string r = AppSettings.ClearLogs(); lblSetStatus.Text = r; ShowQuickToast("Günlükler temizlendi ✓"); };
+
+            Button bReset = new Button { Content = "🔄 Tüm Ayarları Varsayılana Sıfırla", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#4A1828"), Foreground = H("#FF6B8B"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bReset.Click += (s, e) =>
+            {
+                if (MessageBox.Show("Tema, HUD ve tüm uygulama ayarları varsayılana sıfırlansın mı?", "Ayarları Sıfırla", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                {
+                    string r = AppSettings.ResetAllSettings();
+                    lblSetStatus.Text = r;
+                    ApplyTheme(0, false);
+                    ShowQuickToast("Ayarlar sıfırlandı ✓");
+                }
+            };
+
+            wpMaint.Children.Add(bThemeGo); wpMaint.Children.Add(bOpenDir); wpMaint.Children.Add(bExport); wpMaint.Children.Add(bClrLog); wpMaint.Children.Add(bReset);
+            spUiQ.Children.Add(wpMaint);
+
+            // 4) About & Official Links
+            StackPanel spAbout;
+            p.Children.Add(MinimalRow(out spAbout));
+            spAbout.Children.Add(new TextBlock { Text = "ℹ️ Hakkında — Mehnex FPS Boost Center v" + AutoUpdater.CurrentVersion, FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF"), Margin = new Thickness(0, 0, 0, 4) });
+            spAbout.Children.Add(new TextBlock { Text = "Geliştirici: mehnes_2917  •  Lisans: %100 Açık Kaynak (MIT)  •  Sıfır Telemetri  •  Sıfır API Key", FontSize = 10.6, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 0, 0, 8) });
+            WrapPanel wpLinks = new WrapPanel();
+            Button bGh = new Button { Content = "🌐 GitHub Sayfası", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1A2338"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bGh.Click += (s, e) => { try { Process.Start(new ProcessStartInfo("https://github.com/mehnes29/Mehnex-FPS-Boost-Center") { UseShellExecute = true }); } catch { } };
+            Button bCheckUpd = new Button { Content = "🔄 Güncellemeleri Şimdi Kontrol Et", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#132A24"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bCheckUpd.Click += (s, e) => OnUpdateButtonClicked();
+            wpLinks.Children.Add(bGh); wpLinks.Children.Add(bCheckUpd);
+            spAbout.Children.Add(wpLinks);
         }
 
         private void BuildBugReportTab(StackPanel p)
