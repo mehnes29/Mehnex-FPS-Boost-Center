@@ -36,7 +36,7 @@ namespace SistemMonitoru
         public bool ShowCpuTemp = true;
         public bool ShowCpuLoad = true;
         public bool ShowCpuClock = true;
-        public bool ShowCpuPower = false;
+        public bool ShowCpuPower = true;
 
         public bool ShowGpuTemp = true;
         public bool ShowGpuHotSpot = true;

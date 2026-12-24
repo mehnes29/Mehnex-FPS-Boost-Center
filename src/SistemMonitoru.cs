@@ -374,6 +374,7 @@ namespace SistemMonitoru
                             else if (rl.Contains("gpu hot spot")) s.GpuHotSpot = Math.Round(r.Value, 1);
                             else if (rl.Contains("gpu memory junction")) s.GpuMemTemp = Math.Round(r.Value, 1);
                         }
+                        else if (r.Type == 5 && r.Value > 0 && (rl == "cpu package power" || rl == "cpu package" || rl.Contains("cpu package power"))) s.CpuPower = Math.Round(r.Value, 1);
                         else if (r.Type == 5 && r.Value > 0 && (rl == "gpu power" || rl == "gpu package power" || rl.Contains("gpu total power") || (rl.Contains("gpu power") && !rl.Contains("rail") && !rl.Contains("limit") && s.GpuPower <= 0))) s.GpuPower = Math.Round(r.Value, 1);
                     }
                 }
@@ -4794,7 +4795,9 @@ namespace SistemMonitoru
                 if (LblGaugeCpuPct != null)
                 {
                     LblGaugeCpuPct.Text = string.Format("%{0:0}", s.CpuLoad);
-                    LblGaugeCpuMeta.Text = string.Format("{0}°C  •  {1}", s.CpuTemp > 0 ? Math.Round(s.CpuTemp).ToString() : "--", s.CpuName);
+                    LblGaugeCpuMeta.Text = s.CpuPower > 0
+                        ? string.Format("{0}°C  •  {1:0}W  •  {2}", s.CpuTemp > 0 ? Math.Round(s.CpuTemp).ToString() : "--", s.CpuPower, s.CpuName)
+                        : string.Format("{0}°C  •  {1}", s.CpuTemp > 0 ? Math.Round(s.CpuTemp).ToString() : "--", s.CpuName);
                     UpdateGaugeArc(ArcCpu, s.CpuLoad, s.CpuLoad >= 85 ? "#FF3B5C" : "#00E5FF");
 
                     LblGaugeRamPct.Text = string.Format("%{0:0}", rPct);
@@ -6328,7 +6331,7 @@ namespace SistemMonitoru
             {
                 HudCfg.Horizontal = true; HudCfg.BgOpacityPct = 78; HudCfg.ShowBorder = true;
                 HudCfg.ShowFps = true; HudCfg.ShowFrametime = true; HudCfg.ShowAvgFps = false; HudCfg.ShowLow1Fps = true; HudCfg.ShowFpsGraph = false;
-                HudCfg.ShowCpuTemp = true; HudCfg.ShowCpuLoad = true; HudCfg.ShowCpuClock = false; HudCfg.ShowCpuPower = false;
+                HudCfg.ShowCpuTemp = true; HudCfg.ShowCpuLoad = true; HudCfg.ShowCpuClock = false; HudCfg.ShowCpuPower = true;
                 HudCfg.ShowGpuTemp = true; HudCfg.ShowGpuHotSpot = false; HudCfg.ShowGpuVramTemp = false; HudCfg.ShowGpuLoad = true; HudCfg.ShowGpuClock = false; HudCfg.ShowGpuPower = true;
                 HudCfg.ShowRam = true; HudCfg.ShowRamTemp = false; HudCfg.ShowDisk = false; HudCfg.ShowFans = false; HudCfg.ShowMouseHz = true; HudCfg.ShowKbHz = false; HudCfg.ShowClockTime = false;
                 if (HudWin != null) HudWin.MoveToPreset(1);
@@ -6337,8 +6340,8 @@ namespace SistemMonitoru
             {
                 HudCfg.Horizontal = false; HudCfg.BgOpacityPct = 72; HudCfg.ShowBorder = true;
                 HudCfg.ShowFps = true; HudCfg.ShowFrametime = true; HudCfg.ShowAvgFps = true; HudCfg.ShowLow1Fps = true; HudCfg.ShowFpsGraph = true;
-                HudCfg.ShowCpuTemp = true; HudCfg.ShowCpuLoad = true; HudCfg.ShowCpuClock = false; HudCfg.ShowCpuPower = false;
-                HudCfg.ShowGpuTemp = true; HudCfg.ShowGpuHotSpot = true; HudCfg.ShowGpuVramTemp = false; HudCfg.ShowGpuLoad = true; HudCfg.ShowGpuClock = false; HudCfg.ShowGpuPower = false;
+                HudCfg.ShowCpuTemp = true; HudCfg.ShowCpuLoad = true; HudCfg.ShowCpuClock = false; HudCfg.ShowCpuPower = true;
+                HudCfg.ShowGpuTemp = true; HudCfg.ShowGpuHotSpot = true; HudCfg.ShowGpuVramTemp = false; HudCfg.ShowGpuLoad = true; HudCfg.ShowGpuClock = false; HudCfg.ShowGpuPower = true;
                 HudCfg.ShowRam = true; HudCfg.ShowRamTemp = false; HudCfg.ShowDisk = false; HudCfg.ShowFans = false; HudCfg.ShowMouseHz = true; HudCfg.ShowKbHz = true; HudCfg.ShowClockTime = false;
             });
             addPresetBtn("📊 Çok Detay (Tüm 21 Veri: Isı, HotSpot, MHz, Watt, Fan)", () =>
