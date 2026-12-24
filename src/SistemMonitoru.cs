@@ -322,6 +322,16 @@ namespace SistemMonitoru
                 Dictionary<string, string> rpmNameMap = new Dictionary<string, string>();
                 Dictionary<string, ISensor> ctrlSensors = new Dictionary<string, ISensor>();
 
+                // Pre-detect discrete GPU BEFORE processing sensors so iGPU (e.g. AMD Radeon(TM) Graphics on Ryzen) NEVER pollutes dGPU values!
+                foreach (IHardware hwCheck in Comp.Hardware)
+                {
+                    if (IsGpuHardware(hwCheck) && !IsIntegratedGpu(hwCheck))
+                    {
+                        s.HasDiscreteGpu = true;
+                        break;
+                    }
+                }
+
                 bool refreshSlowStorage = forceBatts || CachedDiskTemps.Count == 0 || (TickCount % 6 == 0);
                 foreach (IHardware hw in Comp.Hardware)
                 {
@@ -364,7 +374,7 @@ namespace SistemMonitoru
                             else if (rl.Contains("gpu hot spot")) s.GpuHotSpot = Math.Round(r.Value, 1);
                             else if (rl.Contains("gpu memory junction")) s.GpuMemTemp = Math.Round(r.Value, 1);
                         }
-                        else if (r.Type == 5 && rl.Contains("gpu power") && r.Value > 0) s.GpuPower = Math.Round(r.Value, 1);
+                        else if (r.Type == 5 && r.Value > 0 && (rl == "gpu power" || rl == "gpu package power" || rl.Contains("gpu total power") || (rl.Contains("gpu power") && !rl.Contains("rail") && !rl.Contains("limit") && s.GpuPower <= 0))) s.GpuPower = Math.Round(r.Value, 1);
                     }
                 }
                 else
@@ -493,16 +503,36 @@ namespace SistemMonitoru
             catch { }
         }
 
+        private static bool IsGpuHardware(IHardware hw)
+        {
+            return hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel;
+        }
+
+        private static bool IsIntegratedGpu(IHardware hw)
+        {
+            if (!IsGpuHardware(hw)) return false;
+            string n = (hw.Name ?? "").ToLowerInvariant();
+            if (n.Contains("radeon(tm) graphics") || n == "amd radeon graphics") return true;
+            if (n.Contains("uhd graphics") || n.Contains("hd graphics") || n.Contains("iris") || n.Contains("intel(r) graphics")) return true;
+            if (hw.HardwareType == HardwareType.GpuAmd && n.Contains("radeon") && !n.Contains("rx ") && !n.Contains("pro ") && !n.Contains("xt") && !n.Contains("r9") && !n.Contains("r7") && !n.Contains("vega 56") && !n.Contains("vega 64") && !n.Contains("vii") && !n.Contains("w6") && !n.Contains("w7"))
+                return true;
+            return false;
+        }
+
         private void ProcessHardware(IHardware hw, Snapshot s, Dictionary<string, double> rpmMap, Dictionary<string, string> rpmNameMap, Dictionary<string, ISensor> ctrlSensors)
         {
             if (hw.HardwareType == HardwareType.Cpu && !string.IsNullOrEmpty(hw.Name)) s.CpuName = hw.Name;
             if (hw.HardwareType == HardwareType.Motherboard && !string.IsNullOrEmpty(hw.Name)) s.MoboName = hw.Name;
 
-            bool isGpu = (hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel);
-            bool isIntegrated = isGpu && (hw.Name.ToLowerInvariant().Contains("radeon(tm) graphics") || hw.Name.ToLowerInvariant().Contains("uhd graphics") || hw.Name.ToLowerInvariant().Contains("iris"));
+            bool isGpu = IsGpuHardware(hw);
+            bool isIntegrated = IsIntegratedGpu(hw);
             bool useThisGpu = isGpu && (!isIntegrated || !s.HasDiscreteGpu);
             if (isGpu && !isIntegrated) { s.HasDiscreteGpu = true; s.GpuName = hw.Name; }
             else if (useThisGpu && s.GpuName == "Ekran Kartı") s.GpuName = hw.Name;
+
+            int gpuPowerPriority = -1;
+            int gpuVramUsedPriority = -1;
+            int gpuVramTotalPriority = -1;
 
             double bestDiskTemp = -1;
             bool bestDiskPreferred = false;
@@ -548,9 +578,28 @@ namespace SistemMonitoru
                     else if (sen.SensorType == SensorType.Load && nLow.Contains("core")) s.GpuLoad = Math.Round(v, 0);
                     else if (sen.SensorType == SensorType.Clock && nLow.Contains("core") && v > 100) s.GpuClockMhz = Math.Round(v, 0);
                     else if (sen.SensorType == SensorType.Clock && nLow.Contains("memory") && v > 100) s.GpuMemClockMhz = Math.Round(v, 0);
-                    else if (sen.SensorType == SensorType.SmallData && nLow.Contains("memory used") && v > 0) s.GpuVramUsedMb = Math.Round(v, 0);
-                    else if (sen.SensorType == SensorType.SmallData && nLow.Contains("memory total") && v > 0) s.GpuVramTotalMb = Math.Round(v, 0);
-                    else if (sen.SensorType == SensorType.Power && s.GpuPower <= 0) s.GpuPower = Math.Round(v, 1);
+                    else if (sen.SensorType == SensorType.SmallData && nLow.Contains("memory used") && !nLow.Contains("shared") && v > 0)
+                    {
+                        int prio = (nLow == "gpu memory used") ? 2 : 1;
+                        if (prio > gpuVramUsedPriority) { gpuVramUsedPriority = prio; s.GpuVramUsedMb = Math.Round(v, 0); }
+                    }
+                    else if (sen.SensorType == SensorType.SmallData && nLow.Contains("memory total") && !nLow.Contains("shared") && v > 0)
+                    {
+                        int prio = (nLow == "gpu memory total") ? 2 : 1;
+                        if (prio > gpuVramTotalPriority) { gpuVramTotalPriority = prio; s.GpuVramTotalMb = Math.Round(v, 0); }
+                    }
+                    else if (sen.SensorType == SensorType.Power && v > 0)
+                    {
+                        int prio = 0;
+                        if (nLow.Contains("package") || nLow.Contains("total") || nLow == "gpu ppt" || nLow == "gpu tdp") prio = 3;
+                        else if (nLow.Contains("board")) prio = 2;
+                        else if (nLow == "gpu power" || nLow.Contains("core")) prio = 1;
+                        if (prio > gpuPowerPriority || (prio == gpuPowerPriority && v > s.GpuPower))
+                        {
+                            gpuPowerPriority = prio;
+                            s.GpuPower = Math.Round(v, 1);
+                        }
+                    }
                     else if (sen.SensorType == SensorType.Fan) { rpmMap[fKey] = v; rpmNameMap[fKey] = sen.Name; }
                     else if (sen.SensorType == SensorType.Control) ctrlSensors[fKey] = sen;
                 }
