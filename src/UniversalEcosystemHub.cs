@@ -63,7 +63,7 @@ namespace SistemMonitoru
             { "1044", new BrandRule("Gigabyte / AORUS", "Gigabyte Control Center", "GCC", "OpenRGB + Fan Kontrol", "", "https://www.gigabyte.com/Consumer/Software/GIGABYTE-Control-Center", "#F97316") },
             { "3554", new BrandRule("ATK / VXE / VGN / GamePower (Compx 8K)", "ATK V-Hub / Compx 8K", "ATK", "Mehnex Native 8K HID + OpenRGB", "", "https://hub.atk.pro", "#38BDF8") },
             { "373B", new BrandRule("ATK / VXE / Attack Shark (Compx 8K)", "ATK V-Hub / Compx 8K", "ATK", "Mehnex Native 8K HID + OpenRGB", "", "https://hub.atk.pro", "#38BDF8") },
-            { "1EA7", new BrandRule("GamePower / Attack Shark / Sharkoon", "GamePower / Compx 8K", "", "Mehnex 8K HID + OpenRGB", "", "https://gamepowerpc.com/support", "#F59E0B") },
+            { "1EA7", new BrandRule("GamePower / Attack Shark / Sharkoon", "GamePower Control HUB", "", "Mehnex 8K HID + OpenRGB", "", "https://controlhub.top/gamepower/", "#F59E0B") },
             { "25A7", new BrandRule("Ajazz / Attack Shark / Areson", "Ajazz / Compx Driver", "", "Mehnex HID + OpenRGB", "", "https://openrgb.org", "#A855F7") },
             { "3151", new BrandRule("AULA / Rongyuan / YUNZII / RK", "AULA Driver / Rongyuan HID", "AULA", "Mehnex Native 83-Tuş RGB + OpenRGB", "", "https://www.aulastar.com/driver/", "#22D3EE") },
             { "258A", new BrandRule("AULA / Glorious / Redragon / Rampage", "AULA / Glorious Core", "GloriousCore", "OpenRGB + Mehnex HID", "", "https://www.aulastar.com/driver/", "#EC4899") },

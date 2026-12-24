@@ -422,8 +422,21 @@ namespace SistemMonitoru
             return d;
         }
 
+        private static DateTime _lastCompxPollUtc = DateTime.MinValue;
+        private static BatteryEntry _cachedCompxEntry = null;
+        private static int _cachedCompxHz = 0;
+        private static string _cachedCompxName = "";
+
         private static BatteryEntry ReadCompxMouse(out int hzOut, out string detectedName)
         {
+            // Throttle Compx 8K dongle HID queries to at most once every 60s (prevents RF polling interference on 8000 Hz wireless dongles!)
+            if (_cachedCompxEntry != null && (DateTime.UtcNow - _lastCompxPollUtc).TotalSeconds < 60.0)
+            {
+                hzOut = _cachedCompxHz;
+                detectedName = _cachedCompxName;
+                return _cachedCompxEntry;
+            }
+            _lastCompxPollUtc = DateTime.UtcNow;
             hzOut = 0;
             detectedName = "";
             // Support ALL Compx / ATK / VXE / VGN / NK / Attack Shark / Darmoshark / GamePower 2.4GHz VIDs
@@ -496,6 +509,9 @@ namespace SistemMonitoru
                 catch { }
                 if (best.Online) return best;
             }
+            _cachedCompxEntry = best;
+            _cachedCompxHz = hzOut;
+            _cachedCompxName = detectedName;
             return best;
         }
     }
