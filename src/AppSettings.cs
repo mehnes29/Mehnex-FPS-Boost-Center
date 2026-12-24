@@ -9,7 +9,7 @@ namespace SistemMonitoru
     {
         public const string AutoStartTaskName = "MehnexFPSBoostCenter_AutoStart";
 
-        public static bool StartMinimized = true;
+        public static bool StartMinimized = false;
         public static bool MinimizeToTray = true;
         public static bool AutoCheckUpdates = true;
         public static bool AutoRestorePoint24h = true;
@@ -93,25 +93,66 @@ namespace SistemMonitoru
         {
             try
             {
-                string exePath = Process.GetCurrentProcess().MainModule.FileName;
-                string args = enable
-                    ? ("/Create /TN \"" + AutoStartTaskName + "\" /TR \"\\\"" + exePath + "\\\"" + (minimized ? " --minimized" : "") + "\" /SC ONLOGON /RL HIGHEST /F")
-                    : ("/Delete /TN \"" + AutoStartTaskName + "\" /F");
+                if (!enable)
+                {
+                    using (Process pd = new Process())
+                    {
+                        pd.StartInfo.FileName = "schtasks.exe";
+                        pd.StartInfo.Arguments = "/Delete /TN \"" + AutoStartTaskName + "\" /F";
+                        pd.StartInfo.CreateNoWindow = true;
+                        pd.StartInfo.UseShellExecute = false;
+                        pd.Start();
+                        pd.WaitForExit(4000);
+                    }
+                    return "✓ Windows açılışında otomatik başlatma KAPATILDI.";
+                }
 
+                string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                string workDir = Path.GetDirectoryName(exePath) ?? "";
+                string userId = Environment.UserDomainName + "\\" + Environment.UserName;
+                string argXml = minimized ? "<Arguments>--minimized</Arguments>" : "";
+
+                // Official Task Scheduler XML: works on Laptop Battery, never stops on battery, 4s logon delay for Explorer Tray, Admin HighestAvailable, WorkingDirectory set!
+                string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
+                    "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
+                    "  <RegistrationInfo><Description>Mehnex FPS Boost Center Otomatik Baslatma</Description></RegistrationInfo>\r\n" +
+                    "  <Triggers><LogonTrigger><Enabled>true</Enabled><Delay>PT4S</Delay></LogonTrigger></Triggers>\r\n" +
+                    "  <Principals><Principal id=\"Author\"><UserId>" + System.Security.SecurityElement.Escape(userId) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\r\n" +
+                    "  <Settings>\r\n" +
+                    "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n" +
+                    "    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\r\n" +
+                    "    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\r\n" +
+                    "    <AllowHardTerminate>false</AllowHardTerminate>\r\n" +
+                    "    <StartWhenAvailable>true</StartWhenAvailable>\r\n" +
+                    "    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\r\n" +
+                    "    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>\r\n" +
+                    "    <Enabled>true</Enabled>\r\n" +
+                    "  </Settings>\r\n" +
+                    "  <Actions Context=\"Author\"><Exec>\r\n" +
+                    "    <Command>\"" + System.Security.SecurityElement.Escape(exePath) + "\"</Command>\r\n" +
+                    "    " + argXml + "\r\n" +
+                    "    <WorkingDirectory>" + System.Security.SecurityElement.Escape(workDir) + "</WorkingDirectory>\r\n" +
+                    "  </Exec></Actions>\r\n" +
+                    "</Task>";
+
+                string tmpXml = Path.Combine(Path.GetTempPath(), "mehnex_autostart_task.xml");
+                File.WriteAllText(tmpXml, xml, Encoding.Unicode);
+                int exitCode;
                 using (Process p = new Process())
                 {
                     p.StartInfo.FileName = "schtasks.exe";
-                    p.StartInfo.Arguments = args;
+                    p.StartInfo.Arguments = "/Create /TN \"" + AutoStartTaskName + "\" /XML \"" + tmpXml + "\" /F";
                     p.StartInfo.CreateNoWindow = true;
                     p.StartInfo.UseShellExecute = false;
                     p.Start();
-                    p.WaitForExit(4000);
-                    if (enable && p.ExitCode == 0)
-                        return "✓ Windows açılışında otomatik başlatma AÇILDI (" + (minimized ? "Sistem Tepsisi" : "Normal Pencere") + ").";
-                    if (!enable)
-                        return "✓ Windows açılışında otomatik başlatma KAPATILDI.";
-                    return "Görev Zamanlayıcı hatası (Kod " + p.ExitCode + ") — Yönetici yetkisi gerekir.";
+                    p.WaitForExit(5000);
+                    exitCode = p.ExitCode;
                 }
+                try { File.Delete(tmpXml); } catch { }
+
+                if (exitCode == 0)
+                    return "✓ Windows açılışında otomatik başlatma AÇILDI (Pil uyumlu + 4sn gecikmeli • " + (minimized ? "Sistem Tepsisi" : "Normal Pencere") + ").";
+                return "Görev Zamanlayıcı hatası (Kod " + exitCode + ") — Yönetici yetkisi gerekir.";
             }
             catch (Exception ex) { return "Hata: " + ex.Message; }
         }
