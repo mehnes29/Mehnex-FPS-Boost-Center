@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId={{8F6A2D1E-4C3B-4E91-9A2D-7B5F3E10A9C4}
 AppName=Mehnex FPS Boost Center
-AppVersion=2.9.3
-AppVerName=Mehnex FPS Boost Center 2.9.3
+AppVersion=2.9.4
+AppVerName=Mehnex FPS Boost Center 2.9.4
 AppPublisher=mehnes_2917
 DefaultDirName={autopf}\Mehnex FPS Boost Center
 DefaultGroupName=Mehnex FPS Boost Center
@@ -15,7 +15,7 @@ OutputBaseFilename=Mehnex_FPS_Boost_Center_Setup
 SetupIconFile=..\config\app.ico
 UninstallDisplayIcon={app}\MehnexFPSBoostCenter.exe
 UninstallDisplayName=Mehnex FPS Boost Center
-VersionInfoVersion=2.9.3.0
+VersionInfoVersion=2.9.4.0
 VersionInfoCompany=mehnes_2917
 VersionInfoDescription=Mehnex FPS Boost Center Kurulum Sihirbazi
 VersionInfoProductName=Mehnex FPS Boost Center
@@ -92,6 +92,7 @@ Name: "{autodesktop}\Mehnex FPS Boost Center"; Filename: "{app}\MehnexFPSBoostCe
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\MehnexFPSBoostCenter.exe' -WorkingDirectory '{app}'; $t = New-ScheduledTaskTrigger -AtLogOn; $t.Delay = 'PT4S'; $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -StartWhenAvailable; Register-ScheduledTask -TaskName 'MehnexFPSBoostCenter_AutoStart' -Action $a -Trigger $t -Settings $s -RunLevel Highest -Force"""; Flags: runhidden waituntilterminated; Tasks: autostart
 Filename: "winget.exe"; Parameters: "install -e --id jthedering.EqualizerAPO --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "Equalizer APO kuruluyor..."; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: eqapo
 Filename: "{app}\MehnexFPSBoostCenter.exe"; Description: "Mehnex FPS Boost Center'ı şimdi başlat"; Flags: nowait postinstall skipifsilent shellexec
+Filename: "{app}\MehnexFPSBoostCenter.exe"; Flags: nowait skipifnotsilent shellexec
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM MehnexFPSBoostCenter.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAppBeforeUninstall"

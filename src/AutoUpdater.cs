@@ -21,7 +21,7 @@ namespace SistemMonitoru
 
     internal static class AutoUpdater
     {
-        public const string CurrentVersion = "2.9.3";
+        public const string CurrentVersion = "2.9.4";
         // Default GitHub repository (can be overridden via update_repo.txt next to MehnexFPSBoostCenter.exe)
         public const string DefaultGitHubRepo = "mehnes29/Mehnex-FPS-Boost-Center";
 
@@ -142,13 +142,13 @@ namespace SistemMonitoru
                 if (!File.Exists(tmpSetup) || new FileInfo(tmpSetup).Length < 500000)
                     return "İndirilen kurulum dosyası eksik görünüyor.";
 
-                // Launch silent updater (PrepareToInstall automatically closes current KontrolPanel.exe and relaunches updated version!)
-                Process.Start(new ProcessStartInfo(tmpSetup, "/SILENT /NORESTART")
+                // Launch silent updater (closes old instance cleanly, installs latest version, and auto-relaunches!)
+                Process.Start(new ProcessStartInfo(tmpSetup, "/SILENT /NORESTART /CLOSEAPPLICATIONS /SUPPRESSMSGBOXES")
                 {
                     UseShellExecute = true,
                     Verb = "runas"
                 });
-                return "✓ Güncelleme indirildi — kurulum otomatik başlatılıyor...";
+                return "✓ Güncelleme indirildi — kurulum başlatıldı, yeni sürüm otomatik açılacak...";
             }
             catch (Exception ex)
             {
