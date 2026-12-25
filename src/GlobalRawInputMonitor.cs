@@ -45,11 +45,10 @@ namespace SistemMonitoru
         private static double _peakMouseHz = 0;
         private static double _smoothMouseHz = 0;
 
-        // Keyboard: tracks fastest hardware USB polling quantization + live keypress response ms
+        // Keyboard: live instant Hz from key-to-key interval (up to 8000 Hz)
         private static long LastKbTick = 0;
-        private static double _lastKbPressGapMs = 0;
-        private static double _minKbDtMs = 999.0;
-        private static double _estKbPollingHz = 0;
+        private static double LastKbIntervalMs = 0;
+        private static double _peakKbHz = 0;
 
         private static readonly object _lock = new object();
         private static Thread _thread;
@@ -78,9 +77,8 @@ namespace SistemMonitoru
                 _peakMouseHz = 0;
                 _smoothMouseHz = 0;
                 MouseDtCount = 0;
-                _minKbDtMs = 999.0;
-                _estKbPollingHz = 0;
-                _lastKbPressGapMs = 0;
+                _peakKbHz = 0;
+                LastKbIntervalMs = 0;
             }
         }
 
@@ -109,7 +107,7 @@ namespace SistemMonitoru
             lock (_lock)
             {
                 peakMouseHz = _peakMouseHz;
-                peakKbHz = _estKbPollingHz;
+                peakKbHz = _peakKbHz;
 
                 // Gather ONLY active-motion inter-packet intervals from the last 250ms (idle gaps > 12ms are already excluded!)
                 if (LastMouseTick > 0 && (now - LastMouseTick) < ActiveWindowTicks)
@@ -132,9 +130,19 @@ namespace SistemMonitoru
                 if (LastKbTick > 0 && (now - LastKbTick) < KbActiveTicks)
                 {
                     kbActive = true;
-                    // Report true hardware USB polling tier (NOT human typing speed like 5 Hz!)
-                    kbHz = _estKbPollingHz > 0 ? _estKbPollingHz : 1000.0;
-                    kbMs = 1000.0 / kbHz;
+                    if (LastKbIntervalMs > 0.1 && LastKbIntervalMs < 2000.0)
+                    {
+                        kbMs = LastKbIntervalMs;
+                        double hz = 1000.0 / LastKbIntervalMs;
+                        if (hz > 8000.0) hz = 8000.0;
+                        kbHz = hz;
+                        if (hz > _peakKbHz) { _peakKbHz = hz; peakKbHz = hz; }
+                    }
+                    else
+                    {
+                        kbMs = 1.0;
+                        kbHz = _peakKbHz > 0 ? _peakKbHz : 1000.0;
+                    }
                 }
             }
 
@@ -241,16 +249,8 @@ namespace SistemMonitoru
                                 if (LastKbTick > 0)
                                 {
                                     double dtMs = (now - LastKbTick) * TicksToMs;
-                                    if (dtMs >= 0.10 && dtMs <= 500.0)
-                                    {
-                                        _lastKbPressGapMs = dtMs;
-                                        // Only update hardware polling quantization when rapid multi-key/release packet arrives (<= 10ms)
-                                        if (dtMs <= 10.0 && dtMs < _minKbDtMs)
-                                        {
-                                            _minKbDtMs = dtMs;
-                                            _estKbPollingHz = SnapToStandardPollingRate(1000.0 / dtMs);
-                                        }
-                                    }
+                                    if (dtMs >= 0.12 && dtMs <= 1500.0)
+                                        LastKbIntervalMs = dtMs;
                                 }
                                 LastKbTick = now;
                             }

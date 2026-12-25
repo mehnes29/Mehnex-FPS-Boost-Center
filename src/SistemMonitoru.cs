@@ -4886,8 +4886,9 @@ namespace SistemMonitoru
             if (gMsPeak > PeakMouseHz) PeakMouseHz = gMsPeak;
             if (liveMsMs > 0 && liveMsMs < MinMouseMs) MinMouseMs = liveMsMs;
 
-            // Keyboard: use real hardware polling rate (HwKbHz) or hardware-quantized USB tier (NEVER human typing speed like 5 Hz!)
-            double liveKbHz = HwKbHz > 0 ? HwKbHz : (gKbHz > 0 ? gKbHz : gKbPeak);
+            // Keyboard: show LIVE instant Hz while typing (from GlobalRawInputMonitor or foreground CurKbHz)!
+            double liveKbHz = gKbAct && gKbHz > 0 ? gKbHz : CurKbHz;
+            if (gKbPeak > PeakKbHz) PeakKbHz = gKbPeak;
             if (liveKbHz > PeakKbHz) PeakKbHz = liveKbHz;
 
             if (HudWin != null && HudWin.IsVisible)
@@ -4921,19 +4922,21 @@ namespace SistemMonitoru
                 LastClickMs > 0 ? LastClickMs.ToString("0.0") : "--",
                 HwMsHz > 0 ? HwMsHz.ToString() : "-");
 
-            if (HwKbHz > 0)
-                LblKbHz.Text = string.Format("{0} Hz{1}", HwKbHz, gKbAct ? " (Aktif)" : " (Hazır)");
-            else if (liveKbHz > 0)
+            if (liveKbHz > 0)
                 LblKbHz.Text = string.Format("{0:0} Hz", liveKbHz);
+            else if (HwKbHz > 0)
+                LblKbHz.Text = string.Format("{0} Hz (Hazır)", HwKbHz);
+            else if (PeakKbHz > 0)
+                LblKbHz.Text = string.Format("{0:0} Hz (Son)", PeakKbHz);
             else
                 LblKbHz.Text = "Tuşa bas...";
 
-            LblKbMeta.Text = string.Format("Son Tuş: {0} ({1} ms)  •  Tepki: {2} ms\nGeçiş: {3}  (Çip: {4} Hz)",
+            LblKbMeta.Text = string.Format("Son Tuş: {0} ({1} ms)  •  Zirve: {2:0} Hz\nGeçiş: {3}  (Çip: {4} Hz)",
                 LastKeyName,
                 LastHoldMs > 0 ? LastHoldMs.ToString("0.0") : "--",
-                liveKbHz > 0 ? (1000.0 / liveKbHz).ToString("0.000") : "--",
+                PeakKbHz,
                 LastSwitchDesc,
-                HwKbHz > 0 ? HwKbHz.ToString() : (liveKbHz > 0 ? Math.Round(liveKbHz).ToString() : "-"));
+                HwKbHz > 0 ? HwKbHz.ToString() : "-");
 
             if (EventFeed.Count > 0) LblEventLog.Text = string.Join("\n", EventFeed.ToArray());
         }
