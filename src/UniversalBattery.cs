@@ -4,6 +4,7 @@ using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
+using HidSharp;
 using Microsoft.Win32.SafeHandles;
 
 namespace SistemMonitoru
@@ -43,6 +44,25 @@ namespace SistemMonitoru
         private static readonly DEVPROPKEY DEVPKEY_BATTERY = new DEVPROPKEY { fmtid = new Guid("104EA319-6EE2-4701-BD47-8DDBF425BBE5"), pid = 2 };
         private static readonly DEVPROPKEY DEVPKEY_CONNECTED = new DEVPROPKEY { fmtid = new Guid("83DA6326-97A6-4088-9453-A1923F573B29"), pid = 15 };
 
+        private static bool? _hasSystemBattery = null;
+
+        private static readonly Dictionary<int, string> VidBrandNames = new Dictionary<int, string>
+        {
+            { 0x046D, "Logitech" }, { 0x1532, "Razer" }, { 0x1038, "SteelSeries" },
+            { 0x03F0, "HyperX / HP" }, { 0x0951, "HyperX" }, { 0x1B1C, "Corsair" },
+            { 0x0B05, "ASUS ROG" }, { 0x1462, "MSI" }, { 0x0414, "Gigabyte" },
+            { 0x3554, "Compx / GamePower / ATK" }, { 0x373B, "ATK / VXE" }, { 0x1EA7, "GamePower / Attack Shark" },
+            { 0x25A7, "Ajazz / Attack Shark" }, { 0x3151, "AULA / Tirus" }, { 0x258A, "AULA / Glorious / Rampage" },
+            { 0x0C45, "Havit / Redragon / Rampage" }, { 0x1A2C, "Havit / Rampage" }, { 0x1C4F, "USB Klavye" },
+            { 0x31E3, "Wooting" }, { 0x3434, "Keychron" }, { 0x3710, "Pulsar" },
+            { 0x3367, "Endgame Gear" }, { 0x04A5, "ZOWIE / BenQ" }, { 0x09DA, "Bloody / A4Tech" },
+            { 0x1E7D, "ROCCAT / Turtle Beach" }, { 0x2516, "Cooler Master" }, { 0x04D9, "Akko / Ducky / Epomaker" },
+            { 0x320F, "Akko / MonsGeek" }, { 0x1395, "Sennheiser / EPOS" }, { 0x054C, "Sony" },
+            { 0x0ECB, "JBL" }, { 0x0FD9, "Elgato" }, { 0x3142, "Fifine" },
+            { 0x145F, "Trust" }, { 0x248A, "Maxxter / Compx" }, { 0x045E, "Microsoft" },
+            { 0x05AC, "Apple" }, { 0x12CF, "Monster Pusat" }, { 0x2F68, "Darmoshark" }
+        };
+
         public static List<BatteryEntry> ScanAll(out int compxHz, out string compxName)
         {
             compxHz = 0;
@@ -50,40 +70,49 @@ namespace SistemMonitoru
             List<BatteryEntry> results = new List<BatteryEntry>();
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // 1. Laptop / UPS Batteries (Win32_Battery)
-            try
+            // 1. Laptop / UPS Batteries (Win32_Battery — skip WMI query on desktop after 1st check!)
+            if (_hasSystemBattery != false)
             {
-                using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, EstimatedChargeRemaining, BatteryStatus FROM Win32_Battery"))
+                bool foundSysBat = false;
+                try
                 {
-                    foreach (ManagementObject b in s.Get())
+                    using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name, EstimatedChargeRemaining, BatteryStatus FROM Win32_Battery"))
                     {
-                        if (b["EstimatedChargeRemaining"] == null) continue;
-                        string nm = b["Name"] != null ? b["Name"].ToString().Trim() : "Laptop Pili";
-                        int pct = Math.Max(0, Math.Min(100, Convert.ToInt32(b["EstimatedChargeRemaining"])));
-                        bool chg = b["BatteryStatus"] != null && (Convert.ToInt32(b["BatteryStatus"]) == 2 || Convert.ToInt32(b["BatteryStatus"]) == 6);
-                        results.Add(new BatteryEntry { Name = nm, Type = "Laptop / Sistem", Online = true, Percent = pct, Charging = chg });
-                        seen.Add(nm);
+                        foreach (ManagementObject b in s.Get())
+                        {
+                            if (b["EstimatedChargeRemaining"] == null) continue;
+                            foundSysBat = true;
+                            string nm = b["Name"] != null ? b["Name"].ToString().Trim() : "Laptop Pili";
+                            int pct = Math.Max(0, Math.Min(100, Convert.ToInt32(b["EstimatedChargeRemaining"])));
+                            bool chg = b["BatteryStatus"] != null && (Convert.ToInt32(b["BatteryStatus"]) == 2 || Convert.ToInt32(b["BatteryStatus"]) == 6);
+                            results.Add(new BatteryEntry { Name = nm, Type = "Laptop / Sistem", Online = true, Percent = pct, Charging = chg });
+                            seen.Add(nm);
+                        }
                     }
                 }
+                catch { }
+                _hasSystemBattery = foundSysBat;
             }
-            catch { }
 
-            // 2. HyperX 2.4GHz Wireless Headsets (VID 03F0 / 0951)
+            // 2. HyperX 2.4GHz Wireless Headsets (VID 03F0 / 0951 — with 30s cache & sleep memory)
             BatteryEntry hx = ReadHyperX();
             if (hx != null) { results.Add(hx); seen.Add(hx.Name); }
 
-            // 3. Compx 2.4GHz Gaming Mice Family (VID 3554 — GamePower / ATK / VXE / Attack Shark / Darmoshark / Zaopin)
+            // 3. Compx 2.4GHz Gaming Mice Family (VID 3554/373B/25A7/248A — GamePower/ATK/VXE/Attack Shark — 60s RF-safe cache!)
             BatteryEntry cx = ReadCompxMouse(out compxHz, out compxName);
             if (cx != null) { results.Add(cx); seen.Add(cx.Name); }
 
-            // 4. Universal Windows Bluetooth (Classic + BLE) & PnP Battery Devices
+            // 4. Logitech Lightspeed / Bolt / Unifying Wireless Battery (HID++ 2.0, VID 046D)
+            try { ScanLogitechHidPlusPlusBatteries(results, seen); } catch { }
+
+            // 5. Standard USB HID Battery Usage Page (0x0084/0x0085) — Keychron, Aula, Akko, Epomaker, NuPhy, Gamepads
+            try { ScanStandardHidBatteryUsage(results, seen); } catch { }
+
+            // 6. Universal Windows Bluetooth (Classic + BLE) & PnP Battery Devices (DEVPKEY_Device_BatteryLevel)
             ScanBluetoothAndPnpBatteries(results, seen);
 
-            // 5. Universal 2.4GHz Wireless Dongles & USB Audio Headsets
-            ScanUniversalWirelessAndAudioDongles(results, seen);
-
-            // 6. ALL Connected USB/Wireless Mice, Keyboards & Headsets (so EVERY brand/model is recognized and shown!)
-            ScanAllConnectedPeripherals(results, seen);
+            // 7. Single-Pass HidSharp Scan for ALL Connected Keyboards, Mice & Wireless Dongles + Single Audio Endpoint Pass
+            ScanAllConnectedPeripheralsFast(results, seen);
 
             return results;
         }
@@ -114,7 +143,6 @@ namespace SistemMonitoru
             bool isGeneric = string.IsNullOrEmpty(name) || low.Contains("microsoft bluetooth") || low.Contains("hands-free") || low.Contains("generic") || low.Contains("battery service") || low.Contains("bluetooth le");
             if (isGeneric)
             {
-                // Walk up to parent Bluetooth device node to get real headset name (e.g. "Havit Fuxi-H3", "AirPods", "JBL")!
                 uint parent;
                 if (CM_Get_Parent(out parent, did.DevInst, 0) == 0 && parent != 0)
                 {
@@ -140,12 +168,169 @@ namespace SistemMonitoru
             return "";
         }
 
+        private static DateTime _lastLogiPollUtc = DateTime.MinValue;
+        private static readonly List<BatteryEntry> _cachedLogiBatts = new List<BatteryEntry>();
+
+        private static void ScanLogitechHidPlusPlusBatteries(List<BatteryEntry> results, HashSet<string> seen)
+        {
+            if (_cachedLogiBatts.Count > 0 && (DateTime.UtcNow - _lastLogiPollUtc).TotalSeconds < 45.0)
+            {
+                foreach (var b in _cachedLogiBatts)
+                {
+                    if (!IsAlreadySeenFuzzy(seen, b.Name)) { results.Add(b); seen.Add(b.Name); }
+                }
+                return;
+            }
+            _lastLogiPollUtc = DateTime.UtcNow;
+            _cachedLogiBatts.Clear();
+
+            var devices = DeviceList.Local.GetHidDevices(0x046D);
+            HashSet<int> checkedPids = new HashSet<int>();
+            foreach (HidDevice dev in devices)
+            {
+                try
+                {
+                    if (dev.GetMaxOutputReportLength() < 7 || dev.GetMaxInputReportLength() < 7) continue;
+                    string pathLow = (dev.DevicePath ?? "").ToLowerInvariant();
+                    if (!pathLow.Contains("col02") && !pathLow.Contains("col03") && !pathLow.Contains("mi_02")) continue;
+                    if (checkedPids.Contains(dev.ProductID)) continue;
+
+                    HidStream stream;
+                    if (!dev.TryOpen(out stream)) continue;
+                    using (stream)
+                    {
+                        stream.ReadTimeout = 180;
+                        stream.WriteTimeout = 180;
+                        int outLen = dev.GetMaxOutputReportLength();
+                        if (outLen != 7 && outLen != 20) continue;
+
+                        string prod = "";
+                        try { prod = dev.GetProductName(); } catch { }
+                        if (string.IsNullOrEmpty(prod)) prod = "Logitech Kablosuz Cihaz";
+
+                        // Try HID++ 2.0 Root (0x0000) -> GetFeatureIndex for Unified Battery (0x1004) or Battery Status (0x1000)
+                        byte[] featureIds = { 0x04, 0x00 }; // 0x1004, 0x1000
+                        byte[] devIndices = { 0xFF, 0x01 };
+                        bool foundForPid = false;
+                        foreach (byte dIdx in devIndices)
+                        {
+                            foreach (byte fLo in featureIds)
+                            {
+                                byte[] req = new byte[outLen];
+                                req[0] = (byte)(outLen == 20 ? 0x11 : 0x10);
+                                req[1] = dIdx;
+                                req[2] = 0x00; // IRoot
+                                req[3] = 0x0A; // GetFeature + swId=0xA
+                                req[4] = 0x10;
+                                req[5] = fLo;
+                                stream.Write(req);
+
+                                byte[] resp = new byte[dev.GetMaxInputReportLength()];
+                                int n = stream.Read(resp, 0, resp.Length);
+                                if (n >= 7 && resp[1] == dIdx && resp[4] > 0)
+                                {
+                                    byte featIdx = resp[4];
+                                    // Query GetStatus (func 0 for 0x1000, func 1 for 0x1004)
+                                    byte[] q = new byte[outLen];
+                                    q[0] = req[0];
+                                    q[1] = dIdx;
+                                    q[2] = featIdx;
+                                    q[3] = (byte)(fLo == 0x04 ? 0x1A : 0x0A);
+                                    stream.Write(q);
+
+                                    byte[] br = new byte[dev.GetMaxInputReportLength()];
+                                    int bn = stream.Read(br, 0, br.Length);
+                                    if (bn >= 7 && br[2] == featIdx)
+                                    {
+                                        int pct = br[4];
+                                        if (pct > 0 && pct <= 100)
+                                        {
+                                            bool chg = (fLo == 0x04) ? (br[6] == 1 || br[6] == 2) : (br[6] == 1 || br[6] == 2);
+                                            BatteryEntry entry = new BatteryEntry
+                                            {
+                                                Name = prod.Trim(),
+                                                Type = chg ? "Logitech Lightspeed (Şarjda)" : "Logitech Lightspeed / HID++",
+                                                Online = true,
+                                                Percent = pct,
+                                                Charging = chg
+                                            };
+                                            _cachedLogiBatts.Add(entry);
+                                            if (!IsAlreadySeenFuzzy(seen, entry.Name)) { results.Add(entry); seen.Add(entry.Name); }
+                                            checkedPids.Add(dev.ProductID);
+                                            foundForPid = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            if (foundForPid) break;
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private static void ScanStandardHidBatteryUsage(List<BatteryEntry> results, HashSet<string> seen)
+        {
+            foreach (HidDevice dev in DeviceList.Local.GetHidDevices())
+            {
+                try
+                {
+                    if (dev.VendorID == 0x03F0 || dev.VendorID == 0x3554 || dev.VendorID == 0x046D) continue;
+                    var desc = dev.GetReportDescriptor();
+                    bool hasBatteryUsage = false;
+                    foreach (var di in desc.DeviceItems)
+                    {
+                        foreach (uint u in di.Usages.GetAllValues())
+                        {
+                            uint page = (u >> 16) & 0xFFFF;
+                            if (page == 0x0084 || page == 0x0085) { hasBatteryUsage = true; break; }
+                        }
+                        if (hasBatteryUsage) break;
+                    }
+                    if (!hasBatteryUsage) continue;
+
+                    string prod = "";
+                    try { prod = dev.GetProductName(); } catch { }
+                    if (string.IsNullOrEmpty(prod)) continue;
+                    prod = prod.Trim().Replace("_", " ");
+                    if (IsAlreadySeenFuzzy(seen, prod)) continue;
+
+                    HidStream st;
+                    if (!dev.TryOpen(out st)) continue;
+                    using (st)
+                    {
+                        foreach (var rpt in desc.FeatureReports)
+                        {
+                            try
+                            {
+                                byte[] buf = new byte[rpt.Length + 1];
+                                buf[0] = rpt.ReportID;
+                                st.GetFeature(buf);
+                                for (int i = 1; i < buf.Length; i++)
+                                {
+                                    if (buf[i] >= 1 && buf[i] <= 100)
+                                    {
+                                        seen.Add(prod);
+                                        results.Add(new BatteryEntry { Name = prod, Type = "USB HID Pil Raporu", Online = true, Percent = buf[i] });
+                                        break;
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
         private static void ScanBluetoothAndPnpBatteries(List<BatteryEntry> results, HashSet<string> seen)
         {
             const uint DIGCF_PRESENT = 0x02;
             const uint DIGCF_ALLCLASSES = 0x04;
 
-            // Pass A: ANY PnP device exposing DEVPKEY_Device_BatteryLevel (Bluetooth HFP/BLE headsets like Havit Fuxi-H3, mice, keyboards, gamepads)
             IntPtr hSet = SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, DIGCF_PRESENT | DIGCF_ALLCLASSES);
             if (hSet != IntPtr.Zero && hSet != new IntPtr(-1))
             {
@@ -165,16 +350,15 @@ namespace SistemMonitoru
 
                         string name = ResolveRealBtName(hSet, ref did, nBuf);
                         if (string.IsNullOrEmpty(name)) name = "Bluetooth Cihaz";
-                        if (seen.Contains(name)) continue;
+                        if (IsAlreadySeenFuzzy(seen, name)) continue;
                         seen.Add(name);
-                        results.Add(new BatteryEntry { Name = name, Type = "Bluetooth (Pil Raporlu)", Online = true, Percent = pct });
+                        results.Add(new BatteryEntry { Name = name, Type = "Bluetooth (Canlı Pil %)", Online = true, Percent = pct });
                     }
                 }
                 catch { }
                 finally { SetupDiDestroyDeviceInfoList(hSet); }
             }
 
-            // Pass B: Connected Bluetooth devices that don't report battery %
             string[] btEnums = { "BTHENUM", "BTHLE" };
             foreach (string en in btEnums)
             {
@@ -199,7 +383,7 @@ namespace SistemMonitoru
                         string low = name.ToLowerInvariant();
                         if (low.Contains("bluetooth") || low.Contains("avrcp") || low.Contains("service") || low.Contains("gatt") || low.Contains("enumerator") || low.Contains("transport") || low.Contains("hid"))
                             continue;
-                        if (seen.Contains(name)) continue;
+                        if (IsAlreadySeenFuzzy(seen, name)) continue;
                         seen.Add(name);
                         results.Add(new BatteryEntry { Name = name, Type = "Bluetooth (Bağlı)", Online = true, Percent = -1 });
                     }
@@ -216,131 +400,97 @@ namespace SistemMonitoru
             foreach (string s in seen)
             {
                 string sl = s.ToLowerInvariant();
-                if (sl.Contains(low) || low.Contains(sl)) return true;
+                if (sl.Length >= 4 && low.Length >= 4 && (sl.Contains(low) || low.Contains(sl))) return true;
             }
             return false;
         }
 
-        private static void ScanUniversalWirelessAndAudioDongles(List<BatteryEntry> results, HashSet<string> seen)
+        // Single-Pass Fast HidSharp + Audio Endpoint Scanner (NO duplicate scans, NEVER drops generic USB keyboards/mice!)
+        private static void ScanAllConnectedPeripheralsFast(List<BatteryEntry> results, HashSet<string> seen)
         {
-            // 1) Scan ALL USB HID devices whose product name indicates a wireless dongle/headset/brand (Aula, Havit, Logitech, Razer, SteelSeries, Corsair, ASUS, etc.)
-            List<string> allHid = Native.FindAllHidPaths("", "");
             HashSet<string> checkedVidPid = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string path in allHid)
-            {
-                try
-                {
-                    string pl = path.ToLowerInvariant();
-                    if (!pl.Contains("vid_")) continue;
-                    // Skip already handled HyperX (03f0:0995) and Compx (3554)
-                    if (pl.Contains("vid_03f0&pid_0995") || pl.Contains("vid_3554")) continue;
-
-                    int vi = pl.IndexOf("vid_");
-                    string vp = (vi >= 0 && vi + 17 <= pl.Length) ? pl.Substring(vi, 17) : pl;
-                    if (checkedVidPid.Contains(vp)) continue;
-
-                    using (SafeFileHandle h = Native.CreateFile(path, 0, Native.FILE_SHARE_READ | Native.FILE_SHARE_WRITE, IntPtr.Zero, Native.OPEN_EXISTING, 0, IntPtr.Zero))
-                    {
-                        if (h.IsInvalid) continue;
-                        string prod = GetHidProductName(h.DangerousGetHandle(), "");
-                        if (string.IsNullOrEmpty(prod) || prod.Length < 3) continue;
-                        checkedVidPid.Add(vp);
-
-                        string low = prod.ToLowerInvariant();
-                        bool isWireless = low.Contains("wireless") || low.Contains("dongle") || low.Contains("receiver")
-                            || low.Contains("2.4g") || low.Contains("lightspeed") || low.Contains("slipstream")
-                            || low.Contains("hyperspeed") || low.Contains("aula") || low.Contains("headset")
-                            || low.Contains("gaming audio") || low.Contains("earphone") || low.Contains("kulaklık");
-                        if (isWireless && !IsAlreadySeenFuzzy(seen, prod))
-                        {
-                            seen.Add(prod);
-                            string devType = (low.Contains("headset") || low.Contains("audio") || low.Contains("aula"))
-                                ? "2.4GHz / USB Kulaklık (Ses sekmesinden ayarla)"
-                                : "2.4GHz Kablosuz Dongle";
-                            results.Add(new BatteryEntry { Name = prod, Type = devType, Online = true, Percent = -1 });
-                        }
-                    }
-                }
-                catch { }
-            }
-
-            // 2) Also check ALL active Audio Playback devices (USB/2.4GHz/3.5mm Headsets & Speakers — catches Razer BlackShark, Havit Fuxi H3, Aula, Realtek Headphones, etc.!)
             try
             {
-                List<AudioEndpointInfo> eps = AudioControl.GetEndpoints(false);
-                foreach (var ep in eps)
+                foreach (HidDevice dev in DeviceList.Local.GetHidDevices())
                 {
-                    string low = ep.Name.ToLowerInvariant();
-                    if (low.Contains("nvidia high definition") || low.Contains("amd high definition") || low.Contains("displayport") || low.Contains("hdmi") || low.Contains("dummy output") || low.Contains("voicemod") || low.Contains("vb-audio") || low.Contains("steam streaming"))
-                        continue;
-                    if (IsAlreadySeenFuzzy(seen, ep.Name)) continue;
-
-                    bool isHeadset = low.Contains("headset") || low.Contains("headphone") || low.Contains("kulaklık")
-                        || low.Contains("aula") || low.Contains("fuxi") || low.Contains("havit") || low.Contains("razer")
-                        || low.Contains("blackshark") || low.Contains("thx") || low.Contains("hyperx")
-                        || low.Contains("steelseries") || low.Contains("logitech") || low.Contains("corsair") || low.Contains("jbl");
-                    bool is24g = low.Contains("2.4g") || low.Contains("wireless") || low.Contains("dongle") || low.Contains("fuxi") || low.Contains("aula");
-
-                    seen.Add(ep.Name);
-                    string devType = is24g
-                        ? "2.4GHz Kulaklık (Pil % için BT modunu kullan • Ses/EQ hazır)"
-                        : (isHeadset ? "Kulaklık / Ses (Bağlı • Ses & EQ hazır)" : "Hoparlör / Ses Çıkışı (Bağlı)");
-                    results.Add(new BatteryEntry
+                    try
                     {
-                        Name = ep.Name,
-                        Type = devType,
-                        Online = true,
-                        Percent = -1
-                    });
+                        if (dev.VendorID == 0 || dev.ProductID == 0) continue;
+                        string vp = string.Format("{0:X4}:{1:X4}", dev.VendorID, dev.ProductID);
+                        if (checkedVidPid.Contains(vp)) continue;
+
+                        string prod = "";
+                        string mfg = "";
+                        try { prod = (dev.GetProductName() ?? "").Trim(); } catch { }
+                        try { mfg = (dev.GetManufacturer() ?? "").Trim(); } catch { }
+
+                        string low = (prod + " " + mfg).ToLowerInvariant();
+                        // Skip internal motherboard RGB/EC/hub controllers only — NEVER skip real keyboards or mice!
+                        if (low.Contains("mystic light") || low.Contains("aura led") || low.Contains("ite device") || low.Contains("usb hub") || low.Contains("system controller") || low.Contains("converted portable") || low.Contains("amd ") || low.Contains("intel "))
+                            continue;
+
+                        // Determine if it is a keyboard/mouse/headset via HID Usage or name
+                        bool isKb = low.Contains("keyboard") || low.Contains("klavye") || low.Contains("he80") || low.Contains("tirus") || low.Contains("wooting") || low.Contains("keychron") || low.Contains("akko") || low.Contains("apex") || low.Contains("huntsman") || low.Contains("blackwidow") || low.Contains("k70") || low.Contains("k100") || low.Contains("alloy") || low.Contains("f75") || low.Contains("f99") || low.Contains("aula");
+                        bool isMs = low.Contains("mouse") || low.Contains("fare") || low.Contains("superlight") || low.Contains("deathadder") || low.Contains("viper") || low.Contains("basilisk") || low.Contains("aerox") || low.Contains("rival") || low.Contains("flow pro") || low.Contains("model o") || low.Contains("pulsefire") || low.Contains("g502") || low.Contains("g305") || low.Contains("g pro");
+                        bool isHs = low.Contains("headset") || low.Contains("headphone") || low.Contains("audio") || low.Contains("kulaklık") || low.Contains("cloud") || low.Contains("arctis") || low.Contains("kraken") || low.Contains("blackshark") || low.Contains("barracuda") || low.Contains("virtuoso") || low.Contains("hs80") || low.Contains("quantum") || low.Contains("fuxi") || low.Contains("mic");
+                        bool isWireless = low.Contains("wireless") || low.Contains("dongle") || low.Contains("receiver") || low.Contains("2.4g") || low.Contains("lightspeed") || low.Contains("slipstream") || low.Contains("hyperspeed");
+
+                        if (!isKb && !isMs && !isHs && !isWireless)
+                        {
+                            // Check HID Usage (Mouse=0x00010002, Keyboard=0x00010006, Gamepad=0x00010005)
+                            try
+                            {
+                                var desc = dev.GetReportDescriptor();
+                                foreach (var di in desc.DeviceItems)
+                                {
+                                    foreach (uint u in di.Usages.GetAllValues())
+                                    {
+                                        if (u == 0x00010006) isKb = true;
+                                        else if (u == 0x00010002) isMs = true;
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+
+                        if (!isKb && !isMs && !isHs && !isWireless) continue;
+                        checkedVidPid.Add(vp);
+
+                        string cleanProd = prod.Replace("_2.4G", " (2.4GHz)").Replace("_", " ").Trim();
+                        string brandHint = "";
+                        VidBrandNames.TryGetValue(dev.VendorID, out brandHint);
+                        if (string.IsNullOrEmpty(brandHint) && !string.IsNullOrEmpty(mfg) && mfg.Length > 1 && !mfg.ToLowerInvariant().Contains("standard"))
+                            brandHint = mfg;
+
+                        string dispName = cleanProd;
+                        if (string.IsNullOrEmpty(dispName) || dispName.ToLowerInvariant() == "usb keyboard" || dispName.ToLowerInvariant() == "usb mouse" || dispName.ToLowerInvariant() == "usb gaming mouse" || dispName.ToLowerInvariant() == "usb optical mouse")
+                        {
+                            string baseLabel = isKb ? "Klavye" : (isMs ? "Mouse" : (isHs ? "Kulaklık" : "USB Aygıt"));
+                            dispName = !string.IsNullOrEmpty(brandHint)
+                                ? (brandHint + " " + (string.IsNullOrEmpty(cleanProd) ? baseLabel : cleanProd))
+                                : (string.IsNullOrEmpty(cleanProd) ? (baseLabel + " (" + vp + ")") : cleanProd);
+                        }
+                        else if (!string.IsNullOrEmpty(brandHint) && dispName.IndexOf(brandHint.Split(' ')[0], StringComparison.OrdinalIgnoreCase) < 0)
+                        {
+                            dispName = brandHint.Split('/')[0].Trim() + " " + dispName;
+                        }
+
+                        if (IsAlreadySeenFuzzy(seen, dispName)) continue;
+
+                        string cat = isHs ? (isWireless ? "2.4GHz Kulaklık (Bağlı • Ses/EQ hazır)" : "Kulaklık / Ses (Bağlı)")
+                            : (isKb ? (isWireless ? "Kablosuz Klavye (Bağlı)" : "Kablolu USB Klavye (Bağlı)")
+                            : (isMs ? (isWireless ? "Kablosuz Mouse (Bağlı)" : "Kablolu USB Mouse (Bağlı)")
+                            : "2.4GHz Kablosuz Dongle (Bağlı)"));
+
+                        seen.Add(dispName);
+                        results.Add(new BatteryEntry { Name = dispName, Type = cat, Online = true, Percent = -1 });
+                    }
+                    catch { }
                 }
             }
             catch { }
-        }
 
-        private static void ScanAllConnectedPeripherals(List<BatteryEntry> results, HashSet<string> seen)
-        {
-            // 1) Scan ALL USB HID devices that have a real manufacturer/product string (Keyboards, Mice, Headsets, Controllers)
-            List<string> allHid = Native.FindAllHidPaths("", "");
-            HashSet<string> checkedVidPid = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string path in allHid)
-            {
-                try
-                {
-                    string pl = path.ToLowerInvariant();
-                    if (!pl.Contains("vid_")) continue;
-                    int vi = pl.IndexOf("vid_");
-                    string vp = (vi >= 0 && vi + 17 <= pl.Length) ? pl.Substring(vi, 17) : pl;
-                    if (checkedVidPid.Contains(vp)) continue;
-
-                    using (SafeFileHandle h = Native.CreateFile(path, 0, Native.FILE_SHARE_READ | Native.FILE_SHARE_WRITE, IntPtr.Zero, Native.OPEN_EXISTING, 0, IntPtr.Zero))
-                    {
-                        if (h.IsInvalid) continue;
-                        string prod = GetHidProductName(h.DangerousGetHandle(), "");
-                        if (string.IsNullOrEmpty(prod) || prod.Length < 3) continue;
-                        checkedVidPid.Add(vp);
-
-                        string low = prod.ToLowerInvariant();
-                        // Skip internal motherboard/laptop RGB/EC controllers & generic unnamed HID placeholders
-                        if (low.Contains("mystic light") || low.Contains("aura led") || low.Contains("ite device") || low.Contains("usb hub") || low.Contains("hid-compliant") || low.Contains("system controller") || low.Contains("vendor-defined") || low == "usb keyboard" || low == "usb mouse" || low == "usb gaming mouse" || low == "gaming mouse" || low == "usb optical mouse")
-                            continue;
-                        if (IsAlreadySeenFuzzy(seen, prod)) continue;
-
-                        string cat = "Bağlı Aygıt (USB / HID)";
-                        if (low.Contains("keyboard") || low.Contains("klavye") || low.Contains("he80") || low.Contains("tirus") || low.Contains("wooting") || low.Contains("keychron") || low.Contains("akko") || low.Contains("apex") || low.Contains("huntsman") || low.Contains("blackwidow") || low.Contains("k70") || low.Contains("k100") || low.Contains("alloy") || low.Contains("f75") || low.Contains("f99"))
-                            cat = "Klavye (Bağlı)";
-                        else if (low.Contains("mouse") || low.Contains("fare") || low.Contains("superlight") || low.Contains("deathadder") || low.Contains("viper") || low.Contains("basilisk") || low.Contains("aerox") || low.Contains("rival") || low.Contains("flow pro") || low.Contains("model o") || low.Contains("pulsefire") || low.Contains("g502") || low.Contains("g305") || low.Contains("g pro"))
-                            cat = "Mouse (Bağlı)";
-                        else if (low.Contains("headset") || low.Contains("headphone") || low.Contains("audio") || low.Contains("kulaklık") || low.Contains("cloud") || low.Contains("arctis") || low.Contains("kraken") || low.Contains("blackshark") || low.Contains("barracuda") || low.Contains("virtuoso") || low.Contains("hs80") || low.Contains("quantum") || low.Contains("mic"))
-                            cat = "Kulaklık / Ses (Bağlı)";
-
-                        seen.Add(prod);
-                        results.Add(new BatteryEntry { Name = prod, Type = cat, Online = true, Percent = -1 });
-                    }
-                }
-                catch { }
-            }
-
-            // 2) Also include ALL active Audio Playback headsets/speakers (except raw HDMI/DP monitors)
+            // Single Audio Endpoint pass for active headsets/speakers
             try
             {
                 List<AudioEndpointInfo> eps = AudioControl.GetEndpoints(false);
@@ -351,9 +501,11 @@ namespace SistemMonitoru
                         continue;
                     if (IsAlreadySeenFuzzy(seen, ep.Name)) continue;
                     seen.Add(ep.Name);
-                    string audioCat = (low.Contains("headset") || low.Contains("headphone") || low.Contains("kulaklık") || low.Contains("cloud") || low.Contains("aula"))
-                        ? "Kulaklık (Bağlı)"
-                        : "Hoparlör / Ses Çıkışı (Bağlı)";
+                    bool isHeadset = low.Contains("headset") || low.Contains("headphone") || low.Contains("kulaklık") || low.Contains("cloud") || low.Contains("aula") || low.Contains("fuxi") || low.Contains("havit") || low.Contains("razer") || low.Contains("blackshark") || low.Contains("hyperx") || low.Contains("steelseries") || low.Contains("logitech") || low.Contains("corsair");
+                    bool is24g = low.Contains("2.4g") || low.Contains("wireless") || low.Contains("dongle") || low.Contains("fuxi") || low.Contains("aula");
+                    string audioCat = is24g
+                        ? "2.4GHz Kulaklık (Bağlı • Ses/EQ hazır)"
+                        : (isHeadset ? "Kulaklık (Bağlı • Ses/EQ hazır)" : "Hoparlör / Ses Çıkışı (Bağlı)");
                     results.Add(new BatteryEntry { Name = ep.Name, Type = audioCat, Online = true, Percent = -1 });
                 }
             }
@@ -381,12 +533,19 @@ namespace SistemMonitoru
             return fallback;
         }
 
+        private static DateTime _lastHyperXPollUtc = DateTime.MinValue;
+        private static BatteryEntry _lastGoodHyperX = null;
+
         private static BatteryEntry ReadHyperX()
         {
             string path = Native.FindHidPath("vid_03f0", "pid_0995", "col02");
             if (string.IsNullOrEmpty(path)) path = Native.FindHidPath("vid_03f0", "pid_0795", "col02");
             if (string.IsNullOrEmpty(path)) path = Native.FindHidPath("vid_03f0", "mi_03", "col02");
-            if (string.IsNullOrEmpty(path)) return null;
+            if (string.IsNullOrEmpty(path)) { _lastGoodHyperX = null; return null; }
+
+            if (_lastGoodHyperX != null && (DateTime.UtcNow - _lastHyperXPollUtc).TotalSeconds < 30.0)
+                return _lastGoodHyperX;
+            _lastHyperXPollUtc = DateTime.UtcNow;
 
             bool wiredUsbCharging = !string.IsNullOrEmpty(Native.FindHidPath("vid_03f0", "pid_0795", ""));
             BatteryEntry d = new BatteryEntry { Name = "HyperX Wireless", Type = wiredUsbCharging ? "USB Şarjda (Kulaklık)" : "2.4GHz Dongle (Kulaklık)" };
@@ -394,24 +553,28 @@ namespace SistemMonitoru
             {
                 using (SafeFileHandle h = Native.CreateFile(path, Native.GENERIC_READ | Native.GENERIC_WRITE, Native.FILE_SHARE_READ | Native.FILE_SHARE_WRITE, IntPtr.Zero, Native.OPEN_EXISTING, Native.FILE_FLAG_OVERLAPPED, IntPtr.Zero))
                 {
-                    if (h.IsInvalid) return d;
-                    d.Name = GetHidProductName(h.DangerousGetHandle(), "HyperX Wireless");
-                    using (FileStream fs = new FileStream(h, FileAccess.ReadWrite, 62, true))
+                    if (!h.IsInvalid)
                     {
-                        byte[] pkt = new byte[62]; pkt[0] = 0x66; pkt[1] = 0x89;
-                        fs.Write(pkt, 0, 62);
-                        byte[] resp = new byte[62];
-                        IAsyncResult ar = fs.BeginRead(resp, 0, 62, null, null);
-                        if (ar.AsyncWaitHandle.WaitOne(400))
+                        d.Name = GetHidProductName(h.DangerousGetHandle(), "HyperX Wireless");
+                        using (FileStream fs = new FileStream(h, FileAccess.ReadWrite, 62, true))
                         {
-                            fs.EndRead(ar);
-                            if (resp[0] == 0x66 && resp[1] == 0x89 && resp[4] > 0 && resp[4] <= 100)
+                            byte[] pkt = new byte[62]; pkt[0] = 0x66; pkt[1] = 0x89;
+                            fs.Write(pkt, 0, 62);
+                            byte[] resp = new byte[62];
+                            IAsyncResult ar = fs.BeginRead(resp, 0, 62, null, null);
+                            if (ar.AsyncWaitHandle.WaitOne(400))
                             {
-                                d.Online = true; d.Percent = resp[4]; d.Mv = (resp[2] << 8) | resp[3];
-                                if (wiredUsbCharging || (d.Mv >= 4120 && d.Percent < 99) || d.Mv >= 4190)
+                                fs.EndRead(ar);
+                                if (resp[0] == 0x66 && resp[1] == 0x89 && resp[4] > 0 && resp[4] <= 100)
                                 {
-                                    d.Charging = true;
-                                    d.Type = "USB Şarjda (Kulaklık)";
+                                    d.Online = true; d.Percent = resp[4]; d.Mv = (resp[2] << 8) | resp[3];
+                                    if (wiredUsbCharging || (d.Mv >= 4120 && d.Percent < 99) || d.Mv >= 4190)
+                                    {
+                                        d.Charging = true;
+                                        d.Type = "USB Şarjda (Kulaklık)";
+                                    }
+                                    _lastGoodHyperX = d;
+                                    return d;
                                 }
                             }
                         }
@@ -419,26 +582,29 @@ namespace SistemMonitoru
                 }
             }
             catch { }
+
+            // If headset is sleeping/off but USB dongle is plugged in, show last known battery or "Dongle Takılı (Uyku)"
+            if (_lastGoodHyperX != null) return _lastGoodHyperX;
+            d.Online = true;
+            d.Percent = -1;
+            d.Type = "2.4GHz Dongle Takılı (Kulaklık Uyku/Kapalı)";
             return d;
         }
 
         private static DateTime _lastCompxPollUtc = DateTime.MinValue;
-        private static BatteryEntry _cachedCompxEntry = null;
+        private static BatteryEntry _lastGoodCompx = null;
         private static int _cachedCompxHz = 0;
         private static string _cachedCompxName = "";
 
         private static BatteryEntry ReadCompxMouse(out int hzOut, out string detectedName)
         {
-            // Throttle Compx 8K dongle HID queries to at most once every 60s (prevents RF polling interference on 8000 Hz wireless dongles!)
-            if (_cachedCompxEntry != null && (DateTime.UtcNow - _lastCompxPollUtc).TotalSeconds < 60.0)
-            {
-                hzOut = _cachedCompxHz;
-                detectedName = _cachedCompxName;
-                return _cachedCompxEntry;
-            }
-            _lastCompxPollUtc = DateTime.UtcNow;
-            hzOut = 0;
-            detectedName = "";
+            hzOut = _cachedCompxHz;
+            detectedName = _cachedCompxName;
+
+            // Only throttle when we ALREADY have a good reading (60s RF-safe cache for 8000 Hz dongles!)
+            if (_lastGoodCompx != null && _lastGoodCompx.Online && _lastGoodCompx.Percent > 0 && (DateTime.UtcNow - _lastCompxPollUtc).TotalSeconds < 60.0)
+                return _lastGoodCompx;
+
             // Support ALL Compx / ATK / VXE / VGN / NK / Attack Shark / Darmoshark / GamePower 2.4GHz VIDs
             string[] compxVids = { "vid_3554", "vid_373b", "vid_25a7", "vid_248a" };
             List<string> paths = new List<string>();
@@ -448,8 +614,9 @@ namespace SistemMonitoru
                 if (found.Count == 0) found = Native.FindAllHidPaths(vid, "col04");
                 paths.AddRange(found);
             }
-            if (paths.Count == 0) return null;
+            if (paths.Count == 0) { _lastGoodCompx = null; return null; }
 
+            _lastCompxPollUtc = DateTime.UtcNow;
             paths.Sort((a, b) => string.CompareOrdinal(b, a));
             BatteryEntry best = new BatteryEntry { Name = "2.4GHz Gaming Mouse", Type = "2.4GHz Dongle" };
 
@@ -507,11 +674,20 @@ namespace SistemMonitoru
                     }
                 }
                 catch { }
-                if (best.Online) return best;
+                if (best.Online)
+                {
+                    _lastGoodCompx = best;
+                    _cachedCompxHz = hzOut;
+                    _cachedCompxName = detectedName;
+                    return best;
+                }
             }
-            _cachedCompxEntry = best;
-            _cachedCompxHz = hzOut;
-            _cachedCompxName = detectedName;
+
+            // Mouse is sleeping or busy — retain last known good battery % instead of flashing "Kapalı / Bağlı değil"!
+            if (_lastGoodCompx != null) return _lastGoodCompx;
+            best.Online = true;
+            best.Percent = -1;
+            best.Type = "2.4GHz Dongle Takılı (Fare Uyku Modunda — hareket ettir)";
             return best;
         }
     }

@@ -436,14 +436,18 @@ namespace SistemMonitoru
                 }
             }
 
-            if (forceBatts || CachedBatts.Count == 0 || (++TickCount % 5 == 0))
+            if (forceBatts || CachedBatts.Count == 0 || (++TickCount % 30 == 0))
             {
                 int msHz; string msName;
                 CachedBatts = UniversalBatteryScanner.ScanAll(out msHz, out msName);
-                CachedMonitors = MonitorScanner.ScanMonitors();
+                if (forceBatts || CachedMonitors.Count == 0 || (TickCount % 60 == 0))
+                    CachedMonitors = MonitorScanner.ScanMonitors();
                 if (msHz > 0) CachedMsHz = msHz;
-                int kbHz = ReadTirusHz();
-                if (kbHz > 0) CachedKbHz = kbHz;
+                if (forceBatts || CachedKbHz == 0)
+                {
+                    int kbHz = ReadTirusHz();
+                    if (kbHz > 0) CachedKbHz = kbHz;
+                }
             }
             s.Batteries = CachedBatts;
             s.Monitors = CachedMonitors;
@@ -1119,16 +1123,16 @@ namespace SistemMonitoru
                 RecordKeyEvent(now, (ushort)KeyInterop.VirtualKeyFromKey(e.Key == Key.System ? e.SystemKey : e.Key), true);
             };
 
-            LiveInputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-            LiveInputTimer.Tick += (s, e) => RefreshReactionTab();
+            LiveInputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(125) };
+            LiveInputTimer.Tick += (s, e) => { if (Visibility == Visibility.Visible && WindowState != WindowState.Minimized) RefreshReactionTab(); };
             LiveInputTimer.Start();
 
             RgbEdgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-            RgbEdgeTimer.Tick += (s, e) => UpdateRgbEdgeFrame();
+            RgbEdgeTimer.Tick += (s, e) => { if (Visibility == Visibility.Visible && WindowState != WindowState.Minimized) UpdateRgbEdgeFrame(); };
             RgbEdgeTimer.Start();
 
             SloganTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
-            SloganTimer.Tick += (s, e) => RotateBrandSlogan();
+            SloganTimer.Tick += (s, e) => { if (Visibility == Visibility.Visible && WindowState != WindowState.Minimized) RotateBrandSlogan(); };
             SloganTimer.Start();
 
             UtilityTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -2280,6 +2284,52 @@ namespace SistemMonitoru
                     lapModes.Children.Add(bm);
                 }
                 spLap.Children.Add(lapModes);
+
+                // Direct Manual Laptop Fan Speed Slider (0-100% + Oto — drives NBFC / Acer / Monster / Clevo / HP / ASUS / Lenovo WMI!)
+                DockPanel lapSlRow = new DockPanel { Margin = new Thickness(0, 2, 0, 8) };
+                TextBlock lblLapSlVal = new TextBlock { Text = "Oto", FontSize = 11.2, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Width = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+                Button bLapAuto = new Button { Content = "Oto", Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(6, 0, 0, 0), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                Slider slLapFan = new Slider { Minimum = 25, Maximum = 100, Value = 60, TickFrequency = 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+                DockPanel.SetDock(bLapAuto, Dock.Right);
+                DockPanel.SetDock(lblLapSlVal, Dock.Right);
+                lapSlRow.Children.Add(bLapAuto);
+                lapSlRow.Children.Add(lblLapSlVal);
+                lapSlRow.Children.Add(new TextBlock { Text = "Manuel Fan Hızı:", FontSize = 10.8, Foreground = H("#CBD5E1"), VerticalAlignment = VerticalAlignment.Center });
+                lapSlRow.Children.Add(slLapFan);
+                spLap.Children.Add(lapSlRow);
+
+                slLapFan.PreviewMouseLeftButtonUp += (snd, ev) =>
+                {
+                    int pct = (int)Math.Round(slLapFan.Value);
+                    lblLapSlVal.Text = "%" + pct;
+                    lblLapStatus.Text = "⏳ Laptop fan hızı %" + pct + " yapılıyor...";
+                    lblLapStatus.Foreground = H("#FFB800");
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        string res = LaptopFanEngine.SetManualFanPercent(pct);
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            lblLapStatus.Text = res;
+                            lblLapStatus.Foreground = H("#10E88A");
+                            ShowQuickToast("Laptop Fan %" + pct + " ✓");
+                        }));
+                    });
+                };
+                bLapAuto.Click += (snd, ev) =>
+                {
+                    lblLapSlVal.Text = "Oto";
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        string res = LaptopFanEngine.SetManualFanPercent(-1);
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            lblLapStatus.Text = res;
+                            lblLapStatus.Foreground = H("#10E88A");
+                            ShowQuickToast("Laptop Fan Oto ✓");
+                        }));
+                    });
+                };
+
                 spLap.Children.Add(lblLapStatus);
 
                 TextBlock lblAcpiZones = new TextBlock { Text = "", FontSize = 10.5, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
@@ -2318,17 +2368,21 @@ namespace SistemMonitoru
                 spLap.Children.Add(lapTools);
                 p.Children.Add(lapCard);
 
-                // Async detect platform & ACPI zones so UI opens in 0ms
+                // Async detect platform, WMI fan RPMs & ACPI zones so UI opens in 0ms
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     LaptopPlatformInfo pi = LaptopFanEngine.DetectPlatform();
                     List<string> zones = LaptopFanEngine.ReadAcpiThermalZones();
+                    List<string> wmiRpms = LaptopFanEngine.ReadLaptopFanTelemetry();
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
                         string kind = pi.IsLaptop ? "Laptop" : "Masaüstü / Anakart";
                         lblLapMeta.Text = string.Format("Algılanan Sistem: {0} {1} ({2})  •  Fan Motoru: {3}", pi.Manufacturer, pi.Model, kind, pi.DetectedWmiBackend);
                         bBridge.Content = "🔧 " + pi.RecommendedBridgeName;
-                        if (zones.Count > 0) lblAcpiZones.Text = "🌡 Canlı ACPI Termal Bölgeler: " + string.Join("  •  ", zones.ToArray());
+                        List<string> infoParts = new List<string>();
+                        if (wmiRpms.Count > 0) infoParts.Add("🌀 " + string.Join("  •  ", wmiRpms.ToArray()));
+                        if (zones.Count > 0) infoParts.Add("🌡 " + string.Join("  •  ", zones.ToArray()));
+                        if (infoParts.Count > 0) lblAcpiZones.Text = string.Join("\n", infoParts.ToArray());
                     }));
                 });
             }
@@ -5038,55 +5092,67 @@ namespace SistemMonitoru
             }
             finally { UpdatingFanSliders = false; }
 
-            // Batteries (Universal: Bluetooth, Laptop, 2.4GHz Dongles — with Charge & Runtime ETA!)
-            PanelBatts.Children.Clear();
-            if (s.Batteries.Count == 0)
-            {
-                PanelBatts.Children.Add(new TextBlock { Text = "Bağlı kablosuz / pilli cihaz bulunamadı.", FontSize = 12, Foreground = H("#7A88A8"), Margin = new Thickness(4) });
-            }
+            // Batteries (Universal: Bluetooth, Laptop, 2.4GHz Dongles — dirty-checked for ZERO WPF allocation churn!)
+            StringBuilder bSig = new StringBuilder();
             foreach (var b in s.Batteries)
+                bSig.Append(b.Name).Append('|').Append(b.Online).Append('|').Append(b.Percent).Append('|').Append(b.Charging).Append('|').Append(b.Mv).Append('|').Append(b.Type).Append(';');
+            string newBattSig = bSig.ToString();
+            if (newBattSig != LastBattSignature)
             {
-                StackPanel sp;
-                PanelBatts.Children.Add(MinimalRow(out sp));
-                DockPanel dp = new DockPanel();
-                bool hasPct = b.Online && b.Percent >= 0;
-                MediaBrush col = !b.Online ? H("#7A88A8")
-                    : (!hasPct ? H("#00D8FF")
-                    : (b.Charging ? H("#00D8FF")
-                    : (b.Percent <= 20 ? H("#FF335C") : (b.Percent < 50 ? H("#FFB800") : H("#00E68A")))));
-                string rightTxt = !b.Online ? "Kapalı" : (hasPct ? ("%" + b.Percent + (b.Charging ? " ⚡" : "")) : "Bağlı");
-                TextBlock tv = new TextBlock { Text = rightTxt, FontSize = hasPct ? 17 : 13, FontWeight = FontWeights.Bold, Foreground = col };
-                DockPanel.SetDock(tv, Dock.Right);
-                dp.Children.Add(tv);
-                dp.Children.Add(new TextBlock { Text = b.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) });
-                sp.Children.Add(dp);
-
-                string etaLine = b.Type;
-                if (hasPct)
+                LastBattSignature = newBattSig;
+                PanelBatts.Children.Clear();
+                if (s.Batteries.Count == 0)
                 {
-                    bool isHeadset = b.Name.IndexOf("HyperX", StringComparison.OrdinalIgnoreCase) >= 0 || b.Type.IndexOf("Kulaklık", StringComparison.OrdinalIgnoreCase) >= 0;
-                    bool isBt = b.Type.IndexOf("Bluetooth", StringComparison.OrdinalIgnoreCase) >= 0;
-                    double fullRunHours = isHeadset ? 80.0 : (isBt ? 30.0 : (HwMsHz >= 8000 ? 20.0 : (HwMsHz >= 4000 ? 32.0 : (HwMsHz >= 2000 ? 50.0 : 80.0))));
-                    double fullChargeMins = isHeadset ? 270.0 : 120.0;
-                    string voltStr = b.Mv > 0 ? string.Format(" • {0:0.00}V", b.Mv / 1000.0) : "";
-
-                    if (b.Charging)
-                    {
-                        int remMins = (int)Math.Round(((100 - b.Percent) / 100.0) * fullChargeMins);
-                        string chgEta = remMins <= 2 ? "Tam Doldu!" : FormatDuration(remMins);
-                        etaLine = string.Format("{0}{1}\n⚡ Şarj Oluyor  •  Tam şarja: ~{2}", b.Type, voltStr, chgEta);
-                    }
-                    else
-                    {
-                        int runMins = (int)Math.Round((b.Percent / 100.0) * fullRunHours * 60.0);
-                        etaLine = string.Format("{0}{1}\nTahmini Kalan Kullanım: ~{2}", b.Type, voltStr, FormatDuration(runMins));
-                    }
+                    PanelBatts.Children.Add(new TextBlock { Text = "Bağlı kablosuz / pilli cihaz bulunamadı.", FontSize = 12, Foreground = H("#7A88A8"), Margin = new Thickness(4) });
                 }
-                sp.Children.Add(new TextBlock { Text = etaLine, FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, hasPct ? 7 : 0) });
-                if (hasPct)
-                    sp.Children.Add(new ProgressBar { Height = 5, Maximum = 100, Value = b.Percent, Background = H("#232A3E"), Foreground = col, BorderThickness = new Thickness(0) });
+                foreach (var b in s.Batteries)
+                {
+                    StackPanel sp;
+                    PanelBatts.Children.Add(MinimalRow(out sp));
+                    DockPanel dp = new DockPanel();
+                    bool hasPct = b.Online && b.Percent >= 0;
+                    MediaBrush col = !b.Online ? H("#7A88A8")
+                        : (!hasPct ? H("#00D8FF")
+                        : (b.Charging ? H("#00D8FF")
+                        : (b.Percent <= 20 ? H("#FF335C") : (b.Percent < 50 ? H("#FFB800") : H("#00E68A")))));
+                    string rightTxt = !b.Online ? "Uyku" : (hasPct ? ("%" + b.Percent + (b.Charging ? " ⚡" : "")) : "Bağlı ✓");
+                    TextBlock tv = new TextBlock { Text = rightTxt, FontSize = hasPct ? 17 : 13, FontWeight = FontWeights.Bold, Foreground = col };
+                    DockPanel.SetDock(tv, Dock.Right);
+                    dp.Children.Add(tv);
+                    dp.Children.Add(new TextBlock { Text = b.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) });
+                    sp.Children.Add(dp);
+
+                    string etaLine = b.Type;
+                    if (hasPct)
+                    {
+                        bool isHeadset = b.Name.IndexOf("HyperX", StringComparison.OrdinalIgnoreCase) >= 0 || b.Type.IndexOf("Kulaklık", StringComparison.OrdinalIgnoreCase) >= 0;
+                        bool isBt = b.Type.IndexOf("Bluetooth", StringComparison.OrdinalIgnoreCase) >= 0;
+                        double fullRunHours = isHeadset ? 80.0 : (isBt ? 30.0 : (HwMsHz >= 8000 ? 20.0 : (HwMsHz >= 4000 ? 32.0 : (HwMsHz >= 2000 ? 50.0 : 80.0))));
+                        double fullChargeMins = isHeadset ? 270.0 : 120.0;
+                        string voltStr = b.Mv > 0 ? string.Format(" • {0:0.00}V", b.Mv / 1000.0) : "";
+
+                        if (b.Charging)
+                        {
+                            int remMins = (int)Math.Round(((100 - b.Percent) / 100.0) * fullChargeMins);
+                            string chgEta = remMins <= 2 ? "Tam Doldu!" : FormatDuration(remMins);
+                            etaLine = string.Format("{0}{1}\n⚡ Şarj Oluyor  •  Tam şarja: ~{2}", b.Type, voltStr, chgEta);
+                        }
+                        else
+                        {
+                            int runMins = (int)Math.Round((b.Percent / 100.0) * fullRunHours * 60.0);
+                            etaLine = string.Format("{0}{1}\nTahmini Kalan Kullanım: ~{2}", b.Type, voltStr, FormatDuration(runMins));
+                        }
+                    }
+                    sp.Children.Add(new TextBlock { Text = etaLine, FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, hasPct ? 7 : 0) });
+                    if (hasPct)
+                        sp.Children.Add(new ProgressBar { Height = 5, Maximum = 100, Value = b.Percent, Background = H("#232A3E"), Foreground = col, BorderThickness = new Thickness(0) });
+                }
             }
         }
+
+        private string LastBattSignature = "";
+        private int LastTrayMainT = -999;
+        private int LastTrayMinB = -999;
 
         private static string FormatDuration(int totalMinutes)
         {
@@ -5098,32 +5164,43 @@ namespace SistemMonitoru
 
         private void UpdateTray(Snapshot s)
         {
-            int hx = (s.Batteries.Count > 0 && s.Batteries[0].Online) ? s.Batteries[0].Percent : -1;
-            int ms = (s.Batteries.Count > 1 && s.Batteries[1].Online) ? s.Batteries[1].Percent : -1;
-            int mainT = s.CpuTemp > 0 ? (int)Math.Round(s.CpuTemp) : (int)Math.Round(s.GpuTemp);
-            int minB = (hx >= 0 && ms >= 0) ? Math.Min(hx, ms) : (hx >= 0 ? hx : ms);
-
-            using (Bitmap bmp = new Bitmap(32, 32))
-            using (Graphics g = Graphics.FromImage(bmp))
+            int hx = -1, ms = -1, minB = -1;
+            foreach (var b in s.Batteries)
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                g.Clear(System.Drawing.Color.Transparent);
-                using (SolidBrush bg = new SolidBrush(System.Drawing.Color.FromArgb(240, 15, 18, 28))) g.FillRectangle(bg, 0, 0, 32, 32);
-                System.Drawing.Color tCol = mainT >= 80 ? System.Drawing.Color.FromArgb(255, 55, 75) : (mainT >= 65 ? System.Drawing.Color.FromArgb(255, 185, 0) : System.Drawing.Color.FromArgb(0, 220, 255));
-                System.Drawing.Color bCol = minB < 0 ? System.Drawing.Color.Gray : (minB <= 20 ? System.Drawing.Color.FromArgb(255, 65, 85) : System.Drawing.Color.FromArgb(0, 235, 135));
-                using (Font f = new Font("Segoe UI", 12.5f, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel))
-                using (SolidBrush tb = new SolidBrush(tCol))
-                using (SolidBrush bb = new SolidBrush(bCol))
+                if (!b.Online || b.Percent < 0) continue;
+                if (minB < 0 || b.Percent < minB) minB = b.Percent;
+                string tl = (b.Name + " " + b.Type).ToLowerInvariant();
+                if (hx < 0 && (tl.Contains("kulaklık") || tl.Contains("headset") || tl.Contains("hyperx") || tl.Contains("cloud"))) hx = b.Percent;
+                else if (ms < 0 && (tl.Contains("mouse") || tl.Contains("fare") || tl.Contains("flow") || tl.Contains("lightspeed") || tl.Contains("dongle"))) ms = b.Percent;
+            }
+            int mainT = s.CpuTemp > 0 ? (int)Math.Round(s.CpuTemp) : (int)Math.Round(s.GpuTemp);
+
+            if (mainT != LastTrayMainT || minB != LastTrayMinB)
+            {
+                LastTrayMainT = mainT;
+                LastTrayMinB = minB;
+                using (Bitmap bmp = new Bitmap(32, 32))
+                using (Graphics g = Graphics.FromImage(bmp))
                 {
-                    StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                    g.DrawString(mainT + "°", f, tb, new RectangleF(0, 0, 32, 16), sf);
-                    g.DrawString(minB >= 0 ? (minB + "%") : "--", f, bb, new RectangleF(0, 15, 32, 17), sf);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                    g.Clear(System.Drawing.Color.Transparent);
+                    using (SolidBrush bg = new SolidBrush(System.Drawing.Color.FromArgb(240, 15, 18, 28))) g.FillRectangle(bg, 0, 0, 32, 32);
+                    System.Drawing.Color tCol = mainT >= 80 ? System.Drawing.Color.FromArgb(255, 55, 75) : (mainT >= 65 ? System.Drawing.Color.FromArgb(255, 185, 0) : System.Drawing.Color.FromArgb(0, 220, 255));
+                    System.Drawing.Color bCol = minB < 0 ? System.Drawing.Color.Gray : (minB <= 20 ? System.Drawing.Color.FromArgb(255, 65, 85) : System.Drawing.Color.FromArgb(0, 235, 135));
+                    using (Font f = new Font("Segoe UI", 12.5f, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel))
+                    using (SolidBrush tb = new SolidBrush(tCol))
+                    using (SolidBrush bb = new SolidBrush(bCol))
+                    {
+                        StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                        g.DrawString(mainT + "°", f, tb, new RectangleF(0, 0, 32, 16), sf);
+                        g.DrawString(minB >= 0 ? (minB + "%") : "--", f, bb, new RectangleF(0, 15, 32, 17), sf);
+                    }
+                    IntPtr hIcon = bmp.GetHicon();
+                    Tray.Icon = System.Drawing.Icon.FromHandle(hIcon);
+                    if (LastHicon != IntPtr.Zero) Native.DestroyIcon(LastHicon);
+                    LastHicon = hIcon;
                 }
-                IntPtr hIcon = bmp.GetHicon();
-                Tray.Icon = System.Drawing.Icon.FromHandle(hIcon);
-                if (LastHicon != IntPtr.Zero) Native.DestroyIcon(LastHicon);
-                LastHicon = hIcon;
             }
 
             string tip = string.Format("CPU:{0}° GPU:{1}°\nK:%{2} M:%{3}",
@@ -5132,7 +5209,7 @@ namespace SistemMonitoru
                 hx >= 0 ? hx.ToString() : "-", ms >= 0 ? ms.ToString() : "-");
             Tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
             MiSummary.Text = string.Format("CPU: {0}°C | GPU: {1}°C | RAM: {2}/{3}GB", s.CpuTemp > 0 ? s.CpuTemp.ToString() : "-", (int)Math.Round(s.GpuTemp), s.RamUsed, s.RamTotal);
-            MiBatts.Text = string.Format("Kulaklık: {0} | Mouse: {1}", hx >= 0 ? ("%" + hx) : "Kapalı", ms >= 0 ? ("%" + ms) : "Kapalı");
+            MiBatts.Text = string.Format("Kulaklık: {0} | Mouse: {1}", hx >= 0 ? ("%" + hx) : "Bağlı", ms >= 0 ? ("%" + ms) : "Bağlı");
         }
 
         private static void AddKeyVal(StackPanel host, string k, string v, MediaBrush valBrush)
