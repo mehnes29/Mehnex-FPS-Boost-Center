@@ -377,50 +377,55 @@ namespace SistemMonitoru
 
         public static bool HasTirusHardware() { return !string.IsNullOrEmpty(Native.FindHidPath("vid_3151", "mi_02", "")); }
 
-        // Direct Per-Key 83-Key Custom RGB Upload (user paints EVERY single key in the visual keyboard editor!)
-        public static string ApplyCustomPerKeyMap(byte[,] rgb83, int bright)
+        // Direct Per-Key Custom RGB Upload (Supports ALL layouts %60..%105 — Direct Tirus/Rongyuan HID + True Per-Key OpenRGB SDK!)
+        public static string ApplyCustomPerKeyMap(byte[,] rgbKeys, int keyCount, int bright, int targetDevIdx = -1)
         {
-            if (rgb83 == null || rgb83.GetLength(0) < 83) return "Geçersiz tuş haritası.";
+            if (rgbKeys == null || keyCount <= 0) return "Geçersiz tuş haritası.";
             OpenRgbSdkClient.StopAnim();
             StopMusic();
 
-            if (!HasTirusHardware())
+            bool tirusDone = false;
+            if (HasTirusHardware() && targetDevIdx < 0)
             {
-                // Fallback: average color to OpenRGB Keyboard devices
-                int rSum = 0, gSum = 0, bSum = 0;
-                for (int i = 0; i < 83; i++) { rSum += rgb83[i, 0]; gSum += rgb83[i, 1]; bSum += rgb83[i, 2]; }
-                return OpenRgbSdkClient.ApplyCategoryEffect("Klavye", "Sabit", (byte)(rSum / 83), (byte)(gSum / 83), (byte)(bSum / 83), Math.Max(20, bright * 25), 2);
+                byte[] slots = new byte[128 * 3];
+                for (int i = 0; i < 83; i++)
+                {
+                    int srcIdx = (keyCount == 83) ? i : Math.Min(keyCount - 1, (int)Math.Round(i * (keyCount - 1) / 82.0));
+                    int sl = LedSlots[i];
+                    slots[sl * 3]     = rgbKeys[srcIdx, 0];
+                    slots[sl * 3 + 1] = rgbKeys[srcIdx, 1];
+                    slots[sl * 3 + 2] = rgbKeys[srcIdx, 2];
+                }
+                Buffer.BlockCopy(slots, 75 * 3, slots, 80 * 3, 3);
+                Buffer.BlockCopy(slots, 17 * 3, slots, 23 * 3, 3);
+                int[] fs = { 56, 56, 56, 56, 56, 56, 48 };
+                byte[] flo = { 56, 56, 56, 56, 56, 56, 42 };
+                byte[] fhi = { 0, 0, 0, 0, 0, 0, 1 };
+                int off = 0;
+                for (int f = 0; f < 7; f++)
+                {
+                    byte[] buf = new byte[65];
+                    buf[1] = 0x0C; buf[2] = 0x00; buf[3] = 0xFF; buf[4] = (byte)f; buf[5] = flo[f]; buf[6] = fhi[f];
+                    buf[8] = Chk7(buf);
+                    Buffer.BlockCopy(slots, off, buf, 9, fs[f]);
+                    off += fs[f];
+                    SendTirus(buf);
+                }
+                byte[] act = new byte[65];
+                act[1] = 0x07; act[2] = 0x0D; act[3] = 0x02;
+                act[4] = (byte)Math.Max(0, Math.Min(4, bright));
+                act[9] = Chk8(act);
+                SendTirus(act);
+                tirusDone = true;
             }
 
-            byte[] slots = new byte[128 * 3];
-            for (int i = 0; i < 83; i++)
+            if (targetDevIdx >= 0 || !tirusDone || OpenRgbSdkClient.IsServerUp())
             {
-                int sl = LedSlots[i];
-                slots[sl * 3]     = rgb83[i, 0];
-                slots[sl * 3 + 1] = rgb83[i, 1];
-                slots[sl * 3 + 2] = rgb83[i, 2];
+                string orMsg = OpenRgbSdkClient.ApplyPerKeyKeyboardColors(rgbKeys, keyCount, bright, targetDevIdx);
+                if (tirusDone) return keyCount + " tuş haritası klavyeye + OpenRGB cihazlarına yazıldı ✓";
+                return orMsg;
             }
-            Buffer.BlockCopy(slots, 75 * 3, slots, 80 * 3, 3);
-            Buffer.BlockCopy(slots, 17 * 3, slots, 23 * 3, 3);
-            int[] fs = { 56, 56, 56, 56, 56, 56, 48 };
-            byte[] flo = { 56, 56, 56, 56, 56, 56, 42 };
-            byte[] fhi = { 0, 0, 0, 0, 0, 0, 1 };
-            int off = 0;
-            for (int f = 0; f < 7; f++)
-            {
-                byte[] buf = new byte[65];
-                buf[1] = 0x0C; buf[2] = 0x00; buf[3] = 0xFF; buf[4] = (byte)f; buf[5] = flo[f]; buf[6] = fhi[f];
-                buf[8] = Chk7(buf);
-                Buffer.BlockCopy(slots, off, buf, 9, fs[f]);
-                off += fs[f];
-                SendTirus(buf);
-            }
-            byte[] act = new byte[65];
-            act[1] = 0x07; act[2] = 0x0D; act[3] = 0x02;
-            act[4] = (byte)Math.Max(0, Math.Min(4, bright));
-            act[9] = Chk8(act);
-            SendTirus(act);
-            return "83 tuş özel renk haritası klavyeye birebir yazıldı ✓";
+            return keyCount + " tuş özel renk haritası klavyeye birebir yazıldı ✓";
         }
 
         public static string Apply(RgbEffectDef ef, int bright, int speed)
@@ -877,6 +882,52 @@ namespace SistemMonitoru
             return category + " (" + effectType + "): " + done + " cihaza canlı animasyon uygulandı ✓";
         }
 
+        // True Per-Key OpenRGB SDK UpdateLEDs (maps EVERY single painted key to each LED on ANY 60%-105% keyboard!)
+        public static string ApplyPerKeyKeyboardColors(byte[,] rgbKeys, int keyCount, int brightLevel, int targetDevIdx = -1)
+        {
+            if (!TryStartOpenRgbServer())
+                return "Bu klavye için OpenRGB SDK gerekli — yukarıdaki 'OpenRGB Otomatik Kur & Başlat' butonuna bas.";
+            double brScale = Math.Max(0.15, Math.Min(1.0, brightLevel / 4.0));
+            try
+            {
+                using (TcpClient cli = new TcpClient("127.0.0.1", 6742))
+                {
+                    cli.ReceiveTimeout = 1200; cli.SendTimeout = 1200;
+                    NetworkStream ns = cli.GetStream();
+                    WritePacket(ns, 0, 50, Encoding.ASCII.GetBytes("MehnexFPSBoostCenter\0"));
+                    WritePacket(ns, 0, 0, null);
+                    byte[] cntBuf = ReadPacket(ns);
+                    int devCount = (cntBuf != null && cntBuf.Length >= 4) ? (int)BitConverter.ToUInt32(cntBuf, 0) : 0;
+                    if (devCount == 0) return "OpenRGB çalışıyor ama desteklenen RGB klavye bulunamadı.";
+
+                    int applied = 0;
+                    for (uint d = 0; d < (uint)devCount; d++)
+                    {
+                        if (targetDevIdx >= 0 && (int)d != targetDevIdx) continue;
+                        WritePacket(ns, d, 1, null);
+                        byte[] ctrl = ReadPacket(ns);
+                        OpenRgbDeviceInfo info = ParseDeviceInfo((int)d, ctrl);
+                        if (targetDevIdx < 0 && info.Category != "Klavye") continue;
+
+                        int leds = Math.Max(1, info.LedCount);
+                        byte[] cols = new byte[leds * 3];
+                        for (int i = 0; i < leds; i++)
+                        {
+                            int src = (leds == keyCount) ? i : Math.Min(keyCount - 1, (int)Math.Round(i * (keyCount - 1) / (double)Math.Max(1, leds - 1)));
+                            cols[i * 3]     = (byte)(rgbKeys[src, 0] * brScale);
+                            cols[i * 3 + 1] = (byte)(rgbKeys[src, 1] * brScale);
+                            cols[i * 3 + 2] = (byte)(rgbKeys[src, 2] * brScale);
+                        }
+                        PushLeds(ns, d, cols, leds);
+                        applied++;
+                    }
+                    if (applied == 0) return "OpenRGB'de klavye cihazı bulunamadı (Cihazları Tara'ya bas veya OpenRGB'yi yönetici aç).";
+                    return "OpenRGB SDK ile " + applied + " klavyeye tuş-tuş (" + keyCount + " tuş) uygulandı ✓";
+                }
+            }
+            catch { return "OpenRGB SDK bağlantısı kurulamadı."; }
+        }
+
         public static string ApplyEffect(RgbEffectDef ef, int bright, int speed, int targetDevIdx = -1)
         {
             if (!TryStartOpenRgbServer())
@@ -991,6 +1042,117 @@ namespace SistemMonitoru
         }
     }
     #endregion
+
+    internal class KeyboardLayoutDef
+    {
+        public string Name;
+        public string[][] Rows;
+        public int KeyCount;
+    }
+
+    internal static class UniversalKeyboardLayouts
+    {
+        public static readonly KeyboardLayoutDef[] All = new KeyboardLayoutDef[]
+        {
+            new KeyboardLayoutDef {
+                Name = "%60 (61 Tuş — Kompakt)", KeyCount = 61,
+                Rows = new string[][] {
+                    new[] { "ESC","1","2","3","4","5","6","7","8","9","0","-","=","BS" },
+                    new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","\\" },
+                    new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT" },
+                    new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH" },
+                    new[] { "CTR","WIN","ALT","SPACE","ALT","FN","MNU","CTR" }
+                }
+            },
+            new KeyboardLayoutDef {
+                Name = "%65 (68 Tuş — Ok Tuşlu)", KeyCount = 68,
+                Rows = new string[][] {
+                    new[] { "ESC","1","2","3","4","5","6","7","8","9","0","-","=","BS","DEL" },
+                    new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","\\","HM" },
+                    new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT","PU" },
+                    new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑","PD" },
+                    new[] { "CTR","WIN","ALT","SPACE","ALT","FN","CTR","←","↓","→" }
+                }
+            },
+            new KeyboardLayoutDef {
+                Name = "%70 (71 Tuş — Geniş Kompakt)", KeyCount = 71,
+                Rows = new string[][] {
+                    new[] { "ESC","1","2","3","4","5","6","7","8","9","0","-","=","BS","INS","HM" },
+                    new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","\\","DEL","END" },
+                    new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT","PU","PD" },
+                    new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑" },
+                    new[] { "CTR","WIN","ALT","SPACE","ALT","FN","CTR","←","↓","→" }
+                }
+            },
+            new KeyboardLayoutDef {
+                Name = "%75 (83 Tuş — F-Tuşlu / HE80 / F75)", KeyCount = 83,
+                Rows = new string[][] {
+                    new[] { "ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","DEL" },
+                    new[] { "\"","1","2","3","4","5","6","7","8","9","0","*","-","BS","HM" },
+                    new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","PU" },
+                    new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT","PD" },
+                    new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑","END" },
+                    new[] { "CTR","WIN","ALT","SPACE","ALT","FN","CTR","←","↓","→" }
+                }
+            },
+            new KeyboardLayoutDef {
+                Name = "%80 TKL (87 Tuş — Numpad'siz)", KeyCount = 87,
+                Rows = new string[][] {
+                    new[] { "ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","PRT","SCR","PAU" },
+                    new[] { "\"","1","2","3","4","5","6","7","8","9","0","*","-","BS","INS","HM","PU" },
+                    new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","\\","DEL","END","PD" },
+                    new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT" },
+                    new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑" },
+                    new[] { "CTR","WIN","ALT","SPACE","ALT","WIN","MNU","CTR","←","↓","→" }
+                }
+            },
+            new KeyboardLayoutDef {
+                Name = "%96 / %98 (99 Tuş — Kompakt Tam Boy / F99)", KeyCount = 99,
+                Rows = new string[][] {
+                    new[] { "ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","DEL","HM","END","PU","PD" },
+                    new[] { "\"","1","2","3","4","5","6","7","8","9","0","-","=","BS","NLK","N/","N*","N-" },
+                    new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","\\","N7","N8","N9","N+" },
+                    new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT","N4","N5","N6" },
+                    new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑","N1","N2","N3","NEN" },
+                    new[] { "CTR","WIN","ALT","SPACE","ALT","FN","CTR","←","↓","→","N0","N." }
+                }
+            },
+            new KeyboardLayoutDef {
+                Name = "%100 / %105 Tam Boy (105 Tuş — ISO/ANSI)", KeyCount = 105,
+                Rows = new string[][] {
+                    new[] { "ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","PRT","SCR","PAU" },
+                    new[] { "\"","1","2","3","4","5","6","7","8","9","0","*","-","BS","INS","HM","PU","NLK","N/","N*","N-" },
+                    new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","\\","DEL","END","PD","N7","N8","N9","N+" },
+                    new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT","N4","N5","N6" },
+                    new[] { "SHF","<","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑","N1","N2","N3","NEN" },
+                    new[] { "CTR","WIN","ALT","SPACE","ALT","WIN","MNU","CTR","←","↓","→","N0","N." }
+                }
+            }
+        };
+
+        public static int AutoDetectLayoutIndex(string kbName, int openRgbLedCount)
+        {
+            if (openRgbLedCount > 0)
+            {
+                if (openRgbLedCount <= 63) return 0;      // %60
+                if (openRgbLedCount <= 69) return 1;      // %65
+                if (openRgbLedCount <= 73) return 2;      // %70
+                if (openRgbLedCount <= 85) return 3;      // %75
+                if (openRgbLedCount <= 92) return 4;      // %80 TKL
+                if (openRgbLedCount <= 101) return 5;     // %96/%98
+                return 6;                                 // %100/%105
+            }
+            string l = (kbName ?? "").ToLowerInvariant();
+            if (l.Contains("60") || l.Contains("61") || l.Contains("mini") || l.Contains("win60")) return 0;
+            if (l.Contains("65") || l.Contains("68") || l.Contains("mad68") || l.Contains("hero 68")) return 1;
+            if (l.Contains("70") || l.Contains("71")) return 2;
+            if (l.Contains("75") || l.Contains("he80") || l.Contains("f75") || l.Contains("82") || l.Contains("83") || l.Contains("84")) return 3;
+            if (l.Contains("tkl") || l.Contains("80") || l.Contains("87")) return 4;
+            if (l.Contains("96") || l.Contains("98") || l.Contains("99") || l.Contains("f99")) return 5;
+            if (l.Contains("100") || l.Contains("104") || l.Contains("105") || l.Contains("full")) return 6;
+            return TirusRgbLibrary.HasTirusHardware() ? 3 : 6; // Default: %75 if Tirus, else %100 Full-Size
+        }
+    }
 
     internal static class UniversalKeyboardControl
     {

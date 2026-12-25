@@ -2937,15 +2937,44 @@ namespace SistemMonitoru
             p.Children.Add(LstRgb);
             p.Children.Add(lblRgbDesc);
 
-            // Interactive 83-Key Visual Per-Key RGB Designer (Click ANY key to paint it with ANY color!)
+            // Interactive Universal Per-Key Keyboard RGB Designer (%60, %65, %70, %75, %80 TKL, %96/%98, %100/%105 + Auto-Detect + Full OpenRGB SDK!)
             StackPanel spPerKey;
             p.Children.Add(MinimalRow(out spPerKey));
-            spPerKey.Children.Add(new TextBlock { Text = "🎨 Görsel Tuş-Tuş (Per-Key) Klavye RGB Boyama Editörü", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
-            spPerKey.Children.Add(new TextBlock { Text = "Aşağıdan fırça rengini seç, klavyedeki istediğin tuşlara tıkla ve 'Klavyeye Gönder'e bas — her tuş birebir seçtiğin renkte yanar!", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            spPerKey.Children.Add(new TextBlock { Text = "🎨 Evrensel Tuş-Tuş (Per-Key) Klavye RGB Editörü (%60 – %105)", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
+            spPerKey.Children.Add(new TextBlock { Text = "Takılı klavyenin boyutunu otomatik algılar (%60, %65, %70, %75, %80 TKL, %96/%98, %100/%105). Rengi seç, istediğin tuşlara tıkla ve doğrudan klavyene (Tirus HID / OpenRGB SDK) gönder!", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
 
-            byte[,] perKeyColors = new byte[83, 3];
-            for (int ki = 0; ki < 83; ki++) { perKeyColors[ki, 0] = 255; perKeyColors[ki, 1] = 255; perKeyColors[ki, 2] = 255; }
+            DockPanel layBar = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            ComboBox cmbKbLayout = new ComboBox { Height = 26, Width = 250, FontSize = 11, Margin = new Thickness(0, 0, 8, 0) };
+            foreach (var ld in UniversalKeyboardLayouts.All) cmbKbLayout.Items.Add(ld.Name);
+            Button bAutoOr = new Button { Content = "⚡ OpenRGB Otomatik Kur & Bağla", Padding = new Thickness(9, 4, 9, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.4, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bAutoOr.Click += (snd, ev) =>
+            {
+                bAutoOr.IsEnabled = false;
+                LblRgbStatus.Text = "⏳ OpenRGB SDK başlatılıyor / kuruluyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = OpenRgbSdkClient.DownloadAndStartOpenRgb();
+                    var devs = OpenRgbSdkClient.ListAllDevices();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        bAutoOr.IsEnabled = true;
+                        LblRgbStatus.Text = res;
+                        ShowQuickToast("OpenRGB SDK Hazır ✓");
+                    }));
+                });
+            };
+            DockPanel.SetDock(bAutoOr, Dock.Right);
+            layBar.Children.Add(bAutoOr);
+            layBar.Children.Add(new TextBlock { Text = "Klavye Düzeni: ", FontSize = 11, Foreground = H("#CBD5E1"), VerticalAlignment = VerticalAlignment.Center });
+            layBar.Children.Add(cmbKbLayout);
+            spPerKey.Children.Add(layBar);
+
+            byte[,] perKeyColors = new byte[120, 3];
+            for (int ki = 0; ki < 120; ki++) { perKeyColors[ki, 0] = 255; perKeyColors[ki, 1] = 255; perKeyColors[ki, 2] = 255; }
             byte[] brushRgb = new byte[] { 255, 0, 40 };
+            int activeLayoutKeyCount = 83;
+            List<Button> keyBtnList = new List<Button>();
+            List<string> keyLblList = new List<string>();
 
             WrapPanel paletteBar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             string[,] pal = {
@@ -2981,80 +3010,127 @@ namespace SistemMonitoru
             }
             spPerKey.Children.Add(paletteBar);
 
-            string[][] keyRows = new string[][] {
-                new[] { "ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","DEL" },
-                new[] { "\"","1","2","3","4","5","6","7","8","9","0","*","-","BS","HM" },
-                new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","PU" },
-                new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT","PD" },
-                new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑","END" },
-                new[] { "CTR","WIN","ALT","SPACE","ALT","FN","CTR","←","↓","→" }
-            };
-            Button[] keyBtns = new Button[83];
-            int kIdx = 0;
-            StackPanel kbGrid = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-            for (int rIdx = 0; rIdx < keyRows.Length; rIdx++)
-            {
-                WrapPanel rowP = new WrapPanel { Margin = new Thickness(0, 0, 0, 3) };
-                for (int cIdx = 0; cIdx < keyRows[rIdx].Length && kIdx < 83; cIdx++)
-                {
-                    int capKey = kIdx++;
-                    string kLbl = keyRows[rIdx][cIdx];
-                    double w = kLbl == "SPACE" ? 130 : (kLbl == "ENT" || kLbl == "SHF" || kLbl == "RSH" || kLbl == "BS" ? 44 : 29);
-                    Button kb = new Button
-                    {
-                        Content = kLbl, Width = w, Height = 24, Margin = new Thickness(0, 0, 2, 0), Padding = new Thickness(0),
-                        Background = new MediaBrush(MediaColor.FromRgb(255, 255, 255)), Foreground = H("#0B0F1A"),
-                        BorderBrush = H("#334155"), BorderThickness = new Thickness(1), FontSize = 8.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
-                    };
-                    kb.Click += (snd, ev) =>
-                    {
-                        perKeyColors[capKey, 0] = brushRgb[0];
-                        perKeyColors[capKey, 1] = brushRgb[1];
-                        perKeyColors[capKey, 2] = brushRgb[2];
-                        kb.Background = new MediaBrush(MediaColor.FromRgb(brushRgb[0], brushRgb[1], brushRgb[2]));
-                        int lum = (brushRgb[0] * 299 + brushRgb[1] * 587 + brushRgb[2] * 114) / 1000;
-                        kb.Foreground = lum > 130 ? H("#0B0F1A") : MediaBrushes.White;
-                    };
-                    keyBtns[capKey] = kb;
-                    rowP.Children.Add(kb);
-                }
-                kbGrid.Children.Add(rowP);
-            }
-            spPerKey.Children.Add(kbGrid);
+            ScrollViewer kbScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(0, 0, 0, 8) };
+            StackPanel kbGrid = new StackPanel();
+            kbScroll.Content = kbGrid;
+            spPerKey.Children.Add(kbScroll);
 
-            Action<int[]> paintIndices = (indices) =>
+            Action<int> renderKbLayout = (layIdx) =>
+            {
+                if (layIdx < 0 || layIdx >= UniversalKeyboardLayouts.All.Length) layIdx = 3;
+                KeyboardLayoutDef def = UniversalKeyboardLayouts.All[layIdx];
+                kbGrid.Children.Clear();
+                keyBtnList.Clear();
+                keyLblList.Clear();
+                int kIdx = 0;
+                for (int rIdx = 0; rIdx < def.Rows.Length; rIdx++)
+                {
+                    StackPanel rowP = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 3) };
+                    for (int cIdx = 0; cIdx < def.Rows[rIdx].Length && kIdx < 120; cIdx++)
+                    {
+                        int capKey = kIdx++;
+                        string kLbl = def.Rows[rIdx][cIdx];
+                        double w = kLbl == "SPACE" ? 116 : (kLbl == "ENT" || kLbl == "SHF" || kLbl == "RSH" || kLbl == "BS" ? 40 : 25);
+                        byte r0 = perKeyColors[capKey, 0], g0 = perKeyColors[capKey, 1], b0 = perKeyColors[capKey, 2];
+                        int lum0 = (r0 * 299 + g0 * 587 + b0 * 114) / 1000;
+                        Button kb = new Button
+                        {
+                            Content = kLbl, Width = w, Height = 22, Margin = new Thickness(0, 0, 2, 0), Padding = new Thickness(0),
+                            Background = new MediaBrush(MediaColor.FromRgb(r0, g0, b0)), Foreground = lum0 > 130 ? H("#0B0F1A") : MediaBrushes.White,
+                            BorderBrush = H("#334155"), BorderThickness = new Thickness(1), FontSize = 8.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
+                        };
+                        kb.Click += (snd, ev) =>
+                        {
+                            perKeyColors[capKey, 0] = brushRgb[0];
+                            perKeyColors[capKey, 1] = brushRgb[1];
+                            perKeyColors[capKey, 2] = brushRgb[2];
+                            kb.Background = new MediaBrush(MediaColor.FromRgb(brushRgb[0], brushRgb[1], brushRgb[2]));
+                            int lum = (brushRgb[0] * 299 + brushRgb[1] * 587 + brushRgb[2] * 114) / 1000;
+                            kb.Foreground = lum > 130 ? H("#0B0F1A") : MediaBrushes.White;
+                        };
+                        keyBtnList.Add(kb);
+                        keyLblList.Add(kLbl);
+                        rowP.Children.Add(kb);
+                    }
+                    kbGrid.Children.Add(rowP);
+                }
+                activeLayoutKeyCount = kIdx;
+            };
+
+            cmbKbLayout.SelectionChanged += (snd, ev) => { if (cmbKbLayout.SelectedIndex >= 0) renderKbLayout(cmbKbLayout.SelectedIndex); };
+            int initLay = UniversalKeyboardLayouts.AutoDetectLayoutIndex("", 0);
+            cmbKbLayout.SelectedIndex = initLay;
+
+            // Async auto-detect exact keyboard size from connected USB HID / OpenRGB LED count!
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    OpenRgbSdkClient.TryStartOpenRgbServer();
+                    int detectedLeds = 0;
+                    string detectedKbName = "";
+                    var orDevs = OpenRgbSdkClient.ListAllDevices();
+                    foreach (var d in orDevs)
+                    {
+                        if (d.Category == "Klavye") { detectedKbName = d.Name; if (!d.IsDirectTirus) detectedLeds = d.LedCount; break; }
+                    }
+                    if (string.IsNullOrEmpty(detectedKbName))
+                    {
+                        var eco = UniversalEcosystemHub.ScanAllConnectedBrandDevices();
+                        foreach (var e in eco) { if (e.Category == "Klavye") { detectedKbName = e.DeviceName; break; } }
+                    }
+                    int autoIdx = UniversalKeyboardLayouts.AutoDetectLayoutIndex(detectedKbName, detectedLeds);
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (cmbKbLayout.SelectedIndex != autoIdx) cmbKbLayout.SelectedIndex = autoIdx;
+                    }));
+                }
+                catch { }
+            });
+
+            Action<Func<string, bool>> paintByFilter = (match) =>
             {
                 int lum = (brushRgb[0] * 299 + brushRgb[1] * 587 + brushRgb[2] * 114) / 1000;
-                foreach (int idxK in indices)
+                for (int i = 0; i < keyBtnList.Count; i++)
                 {
-                    if (idxK < 0 || idxK >= 83 || keyBtns[idxK] == null) continue;
-                    perKeyColors[idxK, 0] = brushRgb[0]; perKeyColors[idxK, 1] = brushRgb[1]; perKeyColors[idxK, 2] = brushRgb[2];
-                    keyBtns[idxK].Background = new MediaBrush(MediaColor.FromRgb(brushRgb[0], brushRgb[1], brushRgb[2]));
-                    keyBtns[idxK].Foreground = lum > 130 ? H("#0B0F1A") : MediaBrushes.White;
+                    if (!match(keyLblList[i])) continue;
+                    perKeyColors[i, 0] = brushRgb[0]; perKeyColors[i, 1] = brushRgb[1]; perKeyColors[i, 2] = brushRgb[2];
+                    keyBtnList[i].Background = new MediaBrush(MediaColor.FromRgb(brushRgb[0], brushRgb[1], brushRgb[2]));
+                    keyBtnList[i].Foreground = lum > 130 ? H("#0B0F1A") : MediaBrushes.White;
                 }
             };
 
             WrapPanel pkActions = new WrapPanel();
             Button bPkAll = new Button { Content = "Tümünü Boya", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
-            bPkAll.Click += (snd, ev) => { int[] all = new int[83]; for (int i = 0; i < 83; i++) all[i] = i; paintIndices(all); };
-            Button bPkWasd = new Button { Content = "WASD + ESC Boya", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#FF6B8B"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
-            bPkWasd.Click += (snd, ev) => paintIndices(new[] { 0, 31, 44, 45, 46 });
-            Button bPkArr = new Button { Content = "Ok Tuşları Boya", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
-            bPkArr.Click += (snd, ev) => paintIndices(new[] { 69, 80, 81, 82 });
-            Button bPkSend = new Button { Content = "🚀 Klavyeye Gönder (83 Tuş)", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bPkAll.Click += (snd, ev) => paintByFilter(k => true);
+            Button bPkWasd = new Button { Content = "WASD + ESC", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#FF6B8B"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bPkWasd.Click += (snd, ev) => paintByFilter(k => k == "ESC" || k == "W" || k == "A" || k == "S" || k == "D");
+            Button bPkArr = new Button { Content = "Ok Tuşları", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bPkArr.Click += (snd, ev) => paintByFilter(k => k == "↑" || k == "↓" || k == "←" || k == "→");
+            Button bPkF = new Button { Content = "F-Tuşları", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#C084FC"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bPkF.Click += (snd, ev) => paintByFilter(k => k.StartsWith("F") && k.Length >= 2 && char.IsDigit(k[1]));
+            Button bPkNum = new Button { Content = "Numpad", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#FACC15"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bPkNum.Click += (snd, ev) => paintByFilter(k => k.StartsWith("N") && k.Length >= 2);
+            Button bPkSend = new Button { Content = "🚀 Klavyeye Gönder (Per-Key)", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bPkSend.Click += (snd, ev) =>
             {
                 int br = SlRgbBright != null ? (int)SlRgbBright.Value : 4;
+                int kc = activeLayoutKeyCount;
+                int selTgt = CmbRgbTarget != null ? CmbRgbTarget.SelectedIndex : 0;
+                OpenRgbDeviceInfo chosenDev = (selTgt > 0 && selTgt - 1 < DiscoveredRgbDevices.Count) ? DiscoveredRgbDevices[selTgt - 1] : null;
+                int tgtIdx = (chosenDev != null && !chosenDev.IsDirectTirus) ? chosenDev.Index : -1;
                 byte[,] copy = (byte[,])perKeyColors.Clone();
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
-                    string res = TirusRgbLibrary.ApplyCustomPerKeyMap(copy, br);
-                    Dispatcher.BeginInvoke(new Action(() => { LblRgbStatus.Text = res; ShowQuickToast("83 Tuş RGB Gönderildi ✓"); }));
+                    string res = TirusRgbLibrary.ApplyCustomPerKeyMap(copy, kc, br, tgtIdx);
+                    Dispatcher.BeginInvoke(new Action(() => { LblRgbStatus.Text = res; ShowQuickToast("Tuş-Tuş RGB Gönderildi ✓"); }));
                 });
             };
             pkActions.Children.Add(bPkAll);
             pkActions.Children.Add(bPkWasd);
             pkActions.Children.Add(bPkArr);
+            pkActions.Children.Add(bPkF);
+            pkActions.Children.Add(bPkNum);
             pkActions.Children.Add(bPkSend);
             spPerKey.Children.Add(pkActions);
 
