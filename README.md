@@ -25,33 +25,27 @@
 
 # ⚡ Mehnex FPS Boost Center
 
-### *"Windows'un zincirlerini kır. Donanımının gerçek gücüne hükmet."*
-### *"Break free from Windows bloat. Unleash your hardware's true power."*
+#<!-- GALLERY_START -->
+## Uygulama İçi Ekran Görüntüleri (v3.3.0)
 
-[![Latest Release](https://img.shields.io/github/v/release/mehnes29/Mehnex-FPS-Boost-Center?style=for-the-badge&color=00E5FF&label=Son%20S%C3%BCr%C3%BCm)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/mehnes29/Mehnex-FPS-Boost-Center/total?style=for-the-badge&color=10E88A&label=%C4%B0ndirme)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases)
-[![Platform](https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-0078D6?style=for-the-badge&logo=windows)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest)
-[![License](https://img.shields.io/badge/Lisans-MIT%20A%C3%A7%C4%B1k%20Kaynak-A855F7?style=for-the-badge)](LICENSE)
+| Hızlandırma Merkezi (CPU & GPU Watt) | Isı, Sensörler & RAM SPD |
+|:---:|:---:|
+| ![Hızlandırma Merkezi](screenshots/01_hizlandirma_merkezi.png) | ![Isı ve Sensörler](screenshots/02_isi_ve_sensorler.png) |
 
-[**⬇ Tek Tıkla İndir (`Mehnex_FPS_Boost_Center_Setup.exe`)**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest) &nbsp;•&nbsp; [**🐛 Hata Bildir / Özellik İste**](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/issues) &nbsp;•&nbsp; [**🔒 Gizlilik Politikası**](PRIVACY_POLICY.md) &nbsp;•&nbsp; [**📜 İmzalama Politikası**](CODE_SIGNING_POLICY.md)
+| Masaüstü & Laptop WMI/EC Fan Kontrolü | %60–%105 Per-Key & Bölge RGB + Ambilight |
+|:---:|:---:|
+| ![Fan Kontrolü](screenshots/03_fan_kontrolu.png) | ![Klavye ve RGB](screenshots/04_klavye_ve_rgb.png) |
 
-<br/>
+| Kulaklık & 10-Bant Mikrofon EQ Stüdyosu | Canlı Oyun İçi FPS HUD Stüdyosu |
+|:---:|:---:|
+| ![Kulaklık ve Mikrofon EQ](screenshots/06_kulaklik_ve_mikrofon_eq.png) | ![FPS HUD Stüdyosu](screenshots/07_fps_hud_studyosu.png) |
 
-<img src="screenshots/01_hizlandirma_merkezi.png" alt="Mehnex FPS Boost Center — Hızlandırma Merkezi" width="96%"/>
+| BIOS & Pro Sistem Araçları | Yeni Modern Ayarlar Stüdyosu |
+|:---:|:---:|
+| ![BIOS ve Pro Araçlar](screenshots/08_bios_ve_pro_araclar.png) | ![Ayarlar Stüdyosu](screenshots/09_ayarlar_studyosu.png) |
 
-</div>
-
----
-
-## 📸 Uygulama İçi Ekran Görüntüleri
-
-| 🌡 Isı, Çekirdek Saatleri & Canlı Sensörler | 🌀 Akıllı Fan Kontrol Merkezi |
-| :---: | :---: |
-| <img src="screenshots/02_isi_ve_sensorler.png" alt="Isı ve Sensörler"/> | <img src="screenshots/03_fan_kontrolu.png" alt="Fan Kontrolü"/> |
-| **🌈 4 Ayrı Evrensel RGB Merkezi (Ortak + Klavye/Mouse/Kulaklık)** | **🎨 16 Tema & Ayarlanabilir İnce RGB Pencere Çerçevesi** |
-| <img src="screenshots/04_klavye_ve_rgb.png" alt="Klavye ve Evrensel RGB"/> | <img src="screenshots/05_tema_ve_rgb_cerceve.png" alt="Tema ve İnce RGB Çerçeve"/> |
-
----
+<p align="center"><img src="screenshots/05_tema_ve_rgb_cerceve.png" width="720" alt="Tema ve RGB Çerçeve" /></p>
+<!-- GALLERY_END -->
 
 ## 🎯 Neden Mehnex FPS Boost Center?
 

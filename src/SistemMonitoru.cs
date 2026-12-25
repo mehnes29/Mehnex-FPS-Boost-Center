@@ -8554,7 +8554,11 @@ namespace SistemMonitoru
                 new KeyValuePair<int, string>(0,  "02_isi_ve_sensorler.png"),
                 new KeyValuePair<int, string>(1,  "03_fan_kontrolu.png"),
                 new KeyValuePair<int, string>(3,  "04_klavye_ve_rgb.png"),
-                new KeyValuePair<int, string>(16, "05_tema_ve_rgb_cerceve.png")
+                new KeyValuePair<int, string>(16, "05_tema_ve_rgb_cerceve.png"),
+                new KeyValuePair<int, string>(5,  "06_kulaklik_ve_mikrofon_eq.png"),
+                new KeyValuePair<int, string>(13, "07_fps_hud_studyosu.png"),
+                new KeyValuePair<int, string>(15, "08_bios_ve_pro_araclar.png"),
+                new KeyValuePair<int, string>(21, "09_ayarlar_studyosu.png")
             };
             foreach (var kv in pages)
             {
