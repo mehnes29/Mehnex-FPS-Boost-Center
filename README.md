@@ -21,12 +21,17 @@
 <!-- VT_END -->
 
 <!-- VIDEO_START -->
-## Resmi Tanıtım & Kurulum Videoları (v3.4.1 — Sesli + TR/EN Çift Altyazılı)
+## Resmi Tanitim & Kurulum Videolari (Dogrudan Sayfadan Izle - Sesli + TR/EN Altyazili)
 
-| Video | İçerik | İzle / İndir |
-|---|---|---|
-| **Canlı Uygulama Tanıtımı (3 dk 42 sn, 1080p)** | Hızlandırma Merkezi, Evrensel CPU & GPU Pro, Laptop Fan, %60–%105 Per-Key & Bölge RGB + Ambilight, 10-Bant Mikrofon EQ, FPS HUD, Pro Bakım & Ayarlar | [Videoyu İzle / İndir (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Canli_Tanitim_TR_EN.mp4) |
-| **Kurulum, Güncelleme & Kaldırma Rehberi (1 dk 37 sn, 1080p)** | Güvenli İndirme, VirusTotal, SmartScreen, 30 Dilli Kurulum, Tek Tıkla Otomatik Güncelleme ve Kalıntısız Kaldırma | [Rehberi İzle / İndir (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Kurulum_Guncelleme_Kaldirma_TR_EN.mp4) |
+### 1) Canli Uygulama Tanitimi (3 dk 42 sn - Tum Ozellikler)
+
+https://github.com/user-attachments/assets/29b87a2c-082f-4c28-9dbc-73ab849b3ab1
+
+### 2) Kurulum, Guncelleme & Kalintisiz Kaldirma Rehberi (1 dk 37 sn)
+
+https://github.com/user-attachments/assets/1a5862eb-5d4c-40ed-849d-4ef13ccbbb5f
+
+> *1080p indirme baglantilari: [Canli Tanitim (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Canli_Tanitim_TR_EN.mp4) | [Kurulum Rehberi (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Kurulum_Guncelleme_Kaldirma_TR_EN.mp4)*
 <!-- VIDEO_END -->
 
 
