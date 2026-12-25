@@ -321,5 +321,50 @@ namespace SistemMonitoru
             }
             catch (Exception ex) { return "EQ hatası: " + ex.Message; }
         }
+
+        public static Dictionary<string, double[]> GetMicEqPresets()
+        {
+            var d = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);
+            d["Düz / Doğal (0 dB)"]                  = new double[] {  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 };
+            d["Yayıncı / Podcast (Sıcak & Tok)"]     = new double[] { -6, -2,  3,  2, -1,  1,  3,  4,  2,  0 };
+            d["CS2 / Valorant (Net & Berrak İletişim)"] = new double[] { -10, -8, -3,  0,  1,  3,  5,  4,  2, -1 };
+            d["Gürültü & Fan Filtresi (High-Pass)"]  = new double[] { -12, -10, -4,  0,  1,  2,  3,  3,  1, -2 };
+            d["Derin Radyo / Bass Vokal"]            = new double[] { -4,  2,  5,  3, -1,  0,  2,  3,  2,  0 };
+            d["Tiz & Kristal Netlik (Discord)"]      = new double[] { -8, -5, -1,  1,  2,  3,  5,  6,  4,  1 };
+            return d;
+        }
+
+        public static string SaveMicEq10Band(double[] gains, double preampDb = 0.0)
+        {
+            int[] freqs = { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("Stage: capture");
+            if (Math.Abs(preampDb) > 0.05)
+                sb.AppendFormat(System.Globalization.CultureInfo.InvariantCulture, "Preamp: {0:0.0} dB\r\n", preampDb);
+            sb.Append("GraphicEQ: ");
+            for (int i = 0; i < 10; i++)
+            {
+                if (i > 0) sb.Append("; ");
+                sb.AppendFormat(System.Globalization.CultureInfo.InvariantCulture, "{0} {1:0.0}", freqs[i], gains[i]);
+            }
+            sb.AppendLine();
+            string content = sb.ToString();
+            try
+            {
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "kontrolpanel_mic_eq.txt"), content, new UTF8Encoding(false));
+                string apoDir = @"C:\Program Files\EqualizerAPO\config";
+                if (Directory.Exists(apoDir))
+                {
+                    File.WriteAllText(Path.Combine(apoDir, "kontrolpanel_mic_eq.txt"), content, new UTF8Encoding(false));
+                    string mainCfg = Path.Combine(apoDir, "config.txt");
+                    string txt = File.Exists(mainCfg) ? File.ReadAllText(mainCfg) : "";
+                    if (!txt.Contains("Include: kontrolpanel_mic_eq.txt"))
+                        File.AppendAllText(mainCfg, "\r\nInclude: kontrolpanel_mic_eq.txt\r\n");
+                    return "Mikrofon EQ Equalizer APO'ya canlı uygulandı ✓ (Capture cihazını APO Configurator'da işaretle)";
+                }
+                return "Mikrofon EQ kaydedildi (Canlı uygulama için Equalizer APO kurulu olmalı).";
+            }
+            catch (Exception ex) { return "Mikrofon EQ hatası: " + ex.Message; }
+        }
     }
 }

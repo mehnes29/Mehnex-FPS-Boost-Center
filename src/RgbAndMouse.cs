@@ -198,9 +198,10 @@ namespace SistemMonitoru
         public int Id;
         public string Category; // "Animasyon" | "Tema" | "Müzik"
         public string Name;
+        public string Description;
         public byte HwMode, HwOpt;
         public byte R1, G1, B1, R2, G2, B2, R3, G3, B3;
-        public int ThemeStyle; // 0=horiz grad, 1=vert grad, 2=diag grad, 3=gaming cluster
+        public int ThemeStyle; // 0=horiz grad, 1=vert grad, 2=diag grad, 3=gaming cluster, 4=radial, 5=dual split
         public float MusicSens;
     }
 
@@ -226,120 +227,88 @@ namespace SistemMonitoru
             List<RgbEffectDef> list = new List<RgbEffectDef>();
             int id = 1;
 
-            // 1) 360 Hardware 100 FPS Animations (20 modes x 18 rich palettes)
-            string[] mNames = { "Dalga", "Nefes", "Neon Döngü", "Su Dalgası", "Yağmur Damlası", "Yılan Akış", "Tepkili Işık", "Dağ Dalgası", "Sinüs Dalgası", "Kaleydoskop", "Çizgi Dalga", "Lazer", "Çember Dalga", "Gökkuşağı", "Matrix Yağmur", "Meteor Yağmuru", "İz Bırakmayan", "Tren", "Havai Fişek", "Sabit Işık" };
-            byte[] mCodes   = { 0x04,    0x02,    0x03,         0x05,         0x06,             0x07,         0x08,           0x09,          0x0A,            0x0B,          0x0C,          0x0E,    0x0F,           0x10,        0x11,            0x12,             0x13,            0x17,   0x18,          0x01 };
-            string[] pNames = {
-                "Gökkuşağı", "Kan Kırmızısı", "Buz Turkuaz", "Matrix Yeşili", "Cyberpunk Mor", "Altın Sarı",
-                "Sakura Pembe", "Saf Beyaz", "Siber Turuncu", "Derin Okyanus", "Zümrüt Yeşil", "Lav Kırmızısı",
-                "Neon Magenta", "Elektrik Mavi", "Limon Yeşil", "Kraliyet Moru", "Mercan Pembe", "Gümüş Buz"
+            // 1) 12 Doğrulanmış Donanım Animasyonu (Adı neyse birebir o renk & efekt yanar!)
+            object[,] anims = {
+                { "Gökkuşağı Dalga", "Tüm tuşlar boyunca soldan sağa akıcı gökkuşağı renk dalgası.", (byte)0x04, (byte)0x08, (byte)255, (byte)0, (byte)128 },
+                { "Neon Renk Döngüsü", "Tüm klavye eşzamanlı olarak tüm RGB spektrumunda yumuşak geçiş yapar.", (byte)0x03, (byte)0x08, (byte)0, (byte)220, (byte)255 },
+                { "Nefes — Buz Turkuaz", "Tüm tuşlar buz turkuaz renkte yavaşça parlayıp sönerek nefes alır.", (byte)0x02, (byte)0x07, (byte)0, (byte)215, (byte)255 },
+                { "Nefes — Kan Kırmızısı", "Tüm tuşlar derin kırmızı renkte nefes alma efekti verir.", (byte)0x02, (byte)0x07, (byte)255, (byte)10, (byte)20 },
+                { "Nefes — Matrix Yeşili", "Tüm tuşlar parlak Matrix yeşili renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)0, (byte)255, (byte)65 },
+                { "Nefes — Cyberpunk Mor", "Tüm tuşlar neon mor renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)165, (byte)0, (byte)255 },
+                { "Su Dalgası — Gökkuşağı", "Bastığın tuştan dışa doğru yayılan gökkuşağı su dalgası efekti.", (byte)0x05, (byte)0x08, (byte)0, (byte)220, (byte)255 },
+                { "Tepkili Işık — Buz Turkuaz", "Yalnızca bastığın tuş buz turkuaz yanar ve yumuşakça söner.", (byte)0x08, (byte)0x07, (byte)0, (byte)220, (byte)255 },
+                { "Yağmur Damlası — Neon", "Tuşların üzerinde rastgele parlayan renkli yağmur damlası efekti.", (byte)0x06, (byte)0x08, (byte)0, (byte)220, (byte)255 },
+                { "Sabit Işık — Saf Beyaz", "Tüm klavye sıfır titreşimle net saf beyaz yanar (okuma & çalışma için ideal).", (byte)0x01, (byte)0x07, (byte)255, (byte)255, (byte)255 },
+                { "Sabit Işık — Buz Turkuaz", "Tüm klavye sabit, parlak buz turkuaz yanar.", (byte)0x01, (byte)0x07, (byte)0, (byte)215, (byte)255 },
+                { "Sabit Işık — Kan Kırmızısı", "Tüm klavye sabit derin kırmızı yanar (gece göz yormaz).", (byte)0x01, (byte)0x07, (byte)255, (byte)15, (byte)20 }
             };
-            byte[,] pRgb = {
-                {255,0,128},   {255,0,20},    {0,215,255},   {0,255,65},    {155,0,255},   {255,180,0},
-                {255,105,180}, {255,255,255}, {255,85,0},    {0,65,255},    {0,210,120},   {230,30,0},
-                {255,0,220},   {30,145,255},  {180,255,0},   {110,20,255},  {255,95,115},  {190,230,255}
-            };
-
-            for (int m = 0; m < mCodes.Length; m++)
+            for (int i = 0; i < anims.GetLength(0); i++)
             {
-                for (int p = 0; p < pNames.Length; p++)
+                list.Add(new RgbEffectDef
                 {
-                    list.Add(new RgbEffectDef
-                    {
-                        Id = id++, Category = "Animasyon",
-                        Name = string.Format("{0}. {1} — {2}", id - 1, mNames[m], pNames[p]),
-                        HwMode = mCodes[m], HwOpt = (byte)(p == 0 ? 0x08 : 0x07),
-                        R1 = pRgb[p, 0], G1 = pRgb[p, 1], B1 = pRgb[p, 2]
-                    });
-                }
+                    Id = id++, Category = "Animasyon",
+                    Name = string.Format("{0}. {1}", id - 1, (string)anims[i, 0]),
+                    Description = (string)anims[i, 1],
+                    HwMode = (byte)anims[i, 2], HwOpt = (byte)anims[i, 3],
+                    R1 = (byte)anims[i, 4], G1 = (byte)anims[i, 5], B1 = (byte)anims[i, 6]
+                });
             }
 
-            // 2) 360 Custom 83-Key Zero-Flicker Themes (60 Curated Gaming/Aesthetic Palettes x 6 Visual Styles)
-            string[] tNames = {
-                "Beyaz + Kırmızı Gaming", "Cyberpunk 2077", "Buz & Ateş", "FPS Pro Altın", "Sunset Vaporwave",
-                "Kuzey Işıkları", "Lav & Magma", "Neon Tokyo", "Sakura Pembe", "Zümrüt Orman",
-                "Okyanus Derin", "Altın & Siyah", "Valorant Kırmızı", "CS2 Turuncu", "LoL Mavi-Altın",
-                "Plazma Mor-Turkuaz", "Buzul Kristal", "Güneş Tutulması", "Gece Yarısı", "Şeker Pembe-Mavi",
-                "Matrix Yeşil", "Elden Ring Altın", "Galatasaray Sarı-Kırmızı", "Fenerbahçe Sarı-Lacivert", "Beşiktaş Siyah-Beyaz",
-                "Trabzonspor Bordo-Mavi", "GTA Vice City", "Apex Kırmızı-Altın", "Fortnite Mor-Mavi", "PUBG Çöl Altın",
-                "R6 Siege Buz-Siyah", "Tarkov Taktik Yeşil", "Minecraft Zümrüt-Gök", "Witcher Gümüş-Kızıl", "Doom Cehennem",
-                "Halo Plazma Mavi", "Overwatch Turuncu-Beyaz", "Dota 2 Kızıl-Gölge", "Rocket League Neon", "Rust Pas-Ateş",
-                "Synthwave 1984", "Miami Beach", "Galaksi Nebula", "Kara Delik", "Süpernova",
-                "Kutup Gecesi", "Tropik Mercan", "Sonbahar Yaprak", "Bahar Çiçeği", "Çöl Güneşi",
-                "Zehirli Asit", "Radyoaktif Sarı", "Kızıl Samuray", "Gölge Ninja", "Melek Beyaz-Altın",
-                "Şeytan Kırmızı-Mor", "Kraliyet Safir", "Yakut & Elmas", "Ametist Kristal", "Siber Çelik"
+            // 2) 18 Birebir 83-Tuş Özel Tema (Her tuşun RGB kodu doğrudan donanıma yazılır — %100 renk doğruluğu!)
+            object[,] themes = {
+                { "WASD Kırmızı + Saf Beyaz", "WASD, ESC ve ok tuşları parlak kırmızı; diğer tüm tuşlar saf beyaz yanar.", 3, 255,255,255, 255,0,20, 255,0,20 },
+                { "FPS Pro Altın WASD", "WASD ve oyun tuşları altın sarısı; gövde serin buz beyazı yanar.", 3, 195,220,255, 255,180,0, 255,180,0 },
+                { "Valorant Kırmızı-Koyu", "WASD parlak Valorant kırmızısı; diğer tuşlar koyu grafit/beyaz vurgulu.", 3, 45,50,70, 255,30,60, 255,255,255 },
+                { "CS2 Turuncu-Siyah", "WASD parlak CS2 turuncusu; diğer tuşlar hafif sıcak tonlu karanlık mod.", 3, 40,45,65, 255,130,0, 255,210,80 },
+                { "Cyberpunk 2077 Gradyan", "Soldan sağa neon pembe → mor → buz turkuaz akıcı yatay geçiş.", 0, 255,0,128, 125,0,255, 0,235,255 },
+                { "Buz & Ateş", "Sol taraf soğuk buz mavisi, sağ taraf ateş kırmızısı-turuncu çift bölge.", 0, 0,130,255, 190,245,255, 255,35,0 },
+                { "Kuzey Işıkları (Aurora)", "Yeşil, turkuaz ve mor kutup ışıkları çapraz gradyanı.", 2, 0,255,130, 0,180,235, 140,35,255 },
+                { "Lav & Magma", "Üstten alta derin kızıl → turuncu → parlak magma sarısı dikey geçiş.", 1, 180,10,0, 255,95,0, 255,220,50 },
+                { "Sakura Pembe", "Yumuşak Japon kiraz çiçeği pembesi ve beyaz tonlarında yatay geçiş.", 0, 255,160,200, 255,75,140, 255,235,245 },
+                { "Matrix Yeşil", "Merkezden dışa parlak Matrix yeşili ve koyu zümrüt parıltısı.", 4, 0,255,60, 0,140,30, 0,60,15 },
+                { "Derin Okyanus", "Üstten alta açık deniz turkuazı → derin okyanus mavisi.", 1, 120,240,255, 0,140,220, 0,30,120 },
+                { "Sunset Vaporwave", "Sarı gün batımı → pembe → neon mavi retro vaporwave gradyanı.", 0, 255,195,40, 255,55,130, 0,225,255 },
+                { "Galatasaray Sarı-Kırmızı", "Sol ve sağ kenarlar sarı, orta blok parlak kırmızı simetrik tema.", 5, 220,0,0, 255,180,0, 220,0,0 },
+                { "Fenerbahçe Sarı-Lacivert", "Orta blok lacivert, kenarlar parlak sarı simetrik takım teması.", 5, 0,35,180, 255,210,0, 0,35,180 },
+                { "Beşiktaş Siyah-Beyaz", "WASD ve ana oyun tuşları saf beyaz, çevre yumuşak gümüş-gri.", 3, 55,60,75, 255,255,255, 255,255,255 },
+                { "Trabzonspor Bordo-Mavi", "Orta blok derin bordo, kenarlar açık gök mavisi simetrik tema.", 5, 145,0,35, 0,175,255, 145,0,35 },
+                { "Altın & Zümrüt", "Merkezde sıcak altın parıltısı, kenarlarda zümrüt yeşili.", 4, 255,195,40, 0,210,120, 0,90,45 },
+                { "Tam Gökkuşağı Sabit", "Soldan sağa sabit kırmızı → yeşil → mavi tam spektrum tema.", 0, 255,20,60, 0,240,120, 40,110,255 }
             };
-            byte[,] tColors = {
-                {255,255,255, 255,0,0,     255,0,0},     {255,0,128,   125,0,255,   0,235,255},
-                {0,125,255,   180,245,255, 255,35,0},    {195,220,255, 255,0,20,    255,180,0},
-                {255,195,40,  255,55,130,  0,225,255},   {0,255,130,   0,180,235,   135,35,255},
-                {180,10,0,    255,95,0,    255,220,60},  {255,0,160,   40,0,120,    0,255,230},
-                {255,160,200, 255,80,140,  255,235,245}, {0,90,30,     0,220,90,    150,255,170},
-                {0,30,110,    0,140,220,   120,240,255}, {255,185,0,   60,40,0,     255,230,100},
-                {255,30,60,   25,28,40,    255,255,255}, {255,130,0,   30,35,50,    255,210,80},
-                {0,150,255,   20,30,60,    255,200,50},  {160,0,255,   255,0,140,   0,230,255},
-                {220,245,255, 80,200,255,  0,95,220},    {255,60,0,    30,10,15,    255,180,0},
-                {15,25,80,    70,20,140,   0,180,255},   {255,100,190, 170,130,255, 80,230,255},
-                {0,255,50,    0,90,15,     120,255,140}, {255,190,40,  40,30,10,    255,235,140},
-                {255,180,0,   220,0,0,     255,180,0},   {255,210,0,   0,35,160,    255,210,0},
-                {255,255,255, 35,35,45,    255,255,255}, {130,0,35,    0,165,255,   130,0,35},
-                {255,40,180,  0,235,255,   255,190,50},  {230,20,20,   255,165,0,   255,255,255},
-                {140,30,255,  0,180,255,   255,220,40},  {230,175,60,  110,80,35,   255,235,150},
-                {0,190,255,   20,30,45,    210,245,255}, {65,130,45,   25,40,20,    180,220,90},
-                {0,220,90,    55,175,255,  255,230,110}, {200,210,230, 180,15,30,   255,255,255},
-                {255,20,0,    120,0,0,     255,140,0},   {0,120,255,   0,230,255,   220,250,255},
-                {255,140,0,   255,255,255, 0,165,255},   {200,20,20,   35,15,20,    255,90,40},
-                {0,140,255,   255,90,0,    255,230,80},  {185,65,20,   60,25,15,    255,145,45},
-                {255,0,150,   95,0,220,    0,220,255},   {0,245,210,   255,80,175,  255,220,90},
-                {75,0,180,    195,0,255,   0,210,255},   {20,10,45,    95,0,180,    255,90,0},
-                {255,240,180, 255,70,20,   140,0,255},   {0,40,120,    0,220,190,   120,255,220},
-                {255,105,95,  0,215,195,   255,220,120}, {210,75,15,   255,165,20,  140,35,10},
-                {255,145,195, 165,245,165, 255,240,150}, {255,140,20,  255,210,60,  255,85,35},
-                {150,255,0,   0,230,80,    255,255,50},  {245,255,0,   90,255,0,    255,175,0},
-                {220,0,25,    255,235,235, 120,0,15},    {30,30,55,    120,0,255,   0,220,255},
-                {255,250,235, 255,200,70,  255,255,255}, {235,0,25,    125,0,210,   255,40,120},
-                {15,55,230,   0,185,255,   190,235,255}, {230,15,65,   240,250,255, 255,80,130},
-                {155,45,255,  220,145,255, 90,20,190},   {140,180,220, 40,65,95,    0,235,255}
-            };
-            string[] styles = { "Yatay Gradyan", "Dikey Gradyan", "Çapraz Gradyan", "WASD Gaming", "Merkez Parlama", "Simetrik Çift" };
-            for (int t = 0; t < tNames.Length; t++)
+            for (int i = 0; i < themes.GetLength(0); i++)
             {
-                for (int st = 0; st < 6; st++)
+                list.Add(new RgbEffectDef
                 {
-                    list.Add(new RgbEffectDef
-                    {
-                        Id = id++, Category = "Tema",
-                        Name = string.Format("{0}. {1} ({2})", id - 1, tNames[t], styles[st]),
-                        ThemeStyle = st,
-                        R1 = tColors[t,0], G1 = tColors[t,1], B1 = tColors[t,2],
-                        R2 = tColors[t,3], G2 = tColors[t,4], B2 = tColors[t,5],
-                        R3 = tColors[t,6], G3 = tColors[t,7], B3 = tColors[t,8]
-                    });
-                }
+                    Id = id++, Category = "Tema",
+                    Name = string.Format("{0}. {1}", id - 1, (string)themes[i, 0]),
+                    Description = (string)themes[i, 1],
+                    ThemeStyle = (int)themes[i, 2],
+                    R1 = Convert.ToByte(themes[i, 3]), G1 = Convert.ToByte(themes[i, 4]), B1 = Convert.ToByte(themes[i, 5]),
+                    R2 = Convert.ToByte(themes[i, 6]), G2 = Convert.ToByte(themes[i, 7]), B2 = Convert.ToByte(themes[i, 8]),
+                    R3 = Convert.ToByte(themes[i, 9]), G3 = Convert.ToByte(themes[i, 10]), B3 = Convert.ToByte(themes[i, 11])
+                });
             }
 
-            // 3) 80 Hardware Audio-Reactive Music Effects (4 styles x 20 colors)
-            string[] msStyles = { "Dikey EQ", "Merkez Simetrik EQ", "Soldan Sağa EQ", "Ultra Hassas EQ" };
-            string[] msCols   = {
-                "Gökkuşağı", "Kırmızı", "Turkuaz", "Mor", "Yeşil", "Altın", "Beyaz", "Pembe", "Turuncu", "Mavi",
-                "Neon Magenta", "Limon", "Buz Mavi", "Lav", "Zümrüt", "Mercan", "Kraliyet Moru", "Siber Sarı", "Okyanus", "Sakura"
+            // 3) 6 Canlı Müzik EQ Efekti (WASAPI Loopback 16-Bant Gerçek Zamanlı Ses Tepkili)
+            object[,] musics = {
+                { "Müzik EQ — Gökkuşağı", "Bilgisayardan çıkan müziğin bas ve tizlerine göre 16 bant gökkuşağı ekolayzer.", (byte)0x08, (byte)255, (byte)0, (byte)0, 1.8f },
+                { "Müzik EQ — Buz Turkuaz", "Ses ritmine göre aşağıdan yukarı yükselen buz turkuaz ekolayzer çubukları.", (byte)0x04, (byte)0, (byte)225, (byte)255, 1.8f },
+                { "Müzik EQ — Kan Kırmızısı", "Bas vuruşlarında parlayan derin kırmızı canlı ses ekolayzerı.", (byte)0x04, (byte)255, (byte)15, (byte)25, 1.9f },
+                { "Müzik EQ — Cyberpunk Mor", "Neon mor renkli canlı ritim ve vokal tepkili ekolayzer.", (byte)0x04, (byte)165, (byte)0, (byte)255, 1.9f },
+                { "Müzik EQ — Matrix Yeşil", "Klasik stüdyo mikseri görünümünde parlak yeşil ses çubukları.", (byte)0x04, (byte)0, (byte)255, (byte)70, 1.9f },
+                { "Müzik EQ — Ultra Hassas Altın", "Düşük ses seviyesinde bile tepki veren yüksek hassasiyetli altın EQ.", (byte)0x14, (byte)255, (byte)185, (byte)0, 2.7f }
             };
-            byte[,] msRgb = {
-                {255,0,0},     {255,0,20},    {0,225,255},   {160,0,255},   {0,255,70},    {255,180,0},   {255,255,255}, {255,0,150},   {255,95,0},    {0,95,255},
-                {255,0,230},   {180,255,0},   {140,230,255}, {240,40,0},    {0,210,130},   {255,100,115}, {110,20,255},  {255,235,0},   {0,135,235},   {255,140,195}
-            };
-            for (int s = 0; s < 4; s++)
+            for (int i = 0; i < musics.GetLength(0); i++)
             {
-                for (int c = 0; c < msCols.Length; c++)
+                list.Add(new RgbEffectDef
                 {
-                    list.Add(new RgbEffectDef
-                    {
-                        Id = id++, Category = "Müzik",
-                        Name = string.Format("{0}. Müzik {1} — {2}", id - 1, msStyles[s], msCols[c]),
-                        HwMode = 0x16, HwOpt = (byte)(((s % 3) << 4) | (c == 0 ? 0x08 : 0x04)),
-                        R1 = msRgb[c,0], G1 = msRgb[c,1], B1 = msRgb[c,2], MusicSens = (s == 3 ? 2.8f : 1.8f)
-                    });
-                }
+                    Id = id++, Category = "Müzik",
+                    Name = string.Format("{0}. {1}", id - 1, (string)musics[i, 0]),
+                    Description = (string)musics[i, 1],
+                    HwMode = 0x16, HwOpt = (byte)musics[i, 2],
+                    R1 = (byte)musics[i, 3], G1 = (byte)musics[i, 4], B1 = (byte)musics[i, 5],
+                    MusicSens = (float)musics[i, 6]
+                });
             }
             return list;
         }
@@ -407,6 +376,52 @@ namespace SistemMonitoru
         }
 
         public static bool HasTirusHardware() { return !string.IsNullOrEmpty(Native.FindHidPath("vid_3151", "mi_02", "")); }
+
+        // Direct Per-Key 83-Key Custom RGB Upload (user paints EVERY single key in the visual keyboard editor!)
+        public static string ApplyCustomPerKeyMap(byte[,] rgb83, int bright)
+        {
+            if (rgb83 == null || rgb83.GetLength(0) < 83) return "Geçersiz tuş haritası.";
+            OpenRgbSdkClient.StopAnim();
+            StopMusic();
+
+            if (!HasTirusHardware())
+            {
+                // Fallback: average color to OpenRGB Keyboard devices
+                int rSum = 0, gSum = 0, bSum = 0;
+                for (int i = 0; i < 83; i++) { rSum += rgb83[i, 0]; gSum += rgb83[i, 1]; bSum += rgb83[i, 2]; }
+                return OpenRgbSdkClient.ApplyCategoryEffect("Klavye", "Sabit", (byte)(rSum / 83), (byte)(gSum / 83), (byte)(bSum / 83), Math.Max(20, bright * 25), 2);
+            }
+
+            byte[] slots = new byte[128 * 3];
+            for (int i = 0; i < 83; i++)
+            {
+                int sl = LedSlots[i];
+                slots[sl * 3]     = rgb83[i, 0];
+                slots[sl * 3 + 1] = rgb83[i, 1];
+                slots[sl * 3 + 2] = rgb83[i, 2];
+            }
+            Buffer.BlockCopy(slots, 75 * 3, slots, 80 * 3, 3);
+            Buffer.BlockCopy(slots, 17 * 3, slots, 23 * 3, 3);
+            int[] fs = { 56, 56, 56, 56, 56, 56, 48 };
+            byte[] flo = { 56, 56, 56, 56, 56, 56, 42 };
+            byte[] fhi = { 0, 0, 0, 0, 0, 0, 1 };
+            int off = 0;
+            for (int f = 0; f < 7; f++)
+            {
+                byte[] buf = new byte[65];
+                buf[1] = 0x0C; buf[2] = 0x00; buf[3] = 0xFF; buf[4] = (byte)f; buf[5] = flo[f]; buf[6] = fhi[f];
+                buf[8] = Chk7(buf);
+                Buffer.BlockCopy(slots, off, buf, 9, fs[f]);
+                off += fs[f];
+                SendTirus(buf);
+            }
+            byte[] act = new byte[65];
+            act[1] = 0x07; act[2] = 0x0D; act[3] = 0x02;
+            act[4] = (byte)Math.Max(0, Math.Min(4, bright));
+            act[9] = Chk8(act);
+            SendTirus(act);
+            return "83 tuş özel renk haritası klavyeye birebir yazıldı ✓";
+        }
 
         public static string Apply(RgbEffectDef ef, int bright, int speed)
         {

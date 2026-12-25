@@ -2901,10 +2901,16 @@ namespace SistemMonitoru
             TxtRgbSearch.TextChanged += (s, e) => RefreshRgbList();
             p.Children.Add(TxtRgbSearch);
 
+            TextBlock lblRgbDesc = new TextBlock
+            {
+                Text = "Listeden bir efekt seç — ne yaptığı ve hangi renklerin yanacağı burada detaylı görünür.",
+                FontSize = 11.2, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+            };
+
             LstRgb = new ListBox
             {
-                Height = 310, Background = H("#141926"), Foreground = H("#E6EEFF"), BorderBrush = H("#242C42"),
-                FontSize = 12, Margin = new Thickness(0, 0, 0, 10)
+                Height = 240, Background = H("#141926"), Foreground = H("#E6EEFF"), BorderBrush = H("#242C42"),
+                FontSize = 12, Margin = new Thickness(0, 0, 0, 6)
             };
             LstRgb.SelectionChanged += (s, e) =>
             {
@@ -2912,6 +2918,7 @@ namespace SistemMonitoru
                 if (idx >= 0 && idx < FilteredRgb.Count)
                 {
                     var ef = FilteredRgb[idx];
+                    lblRgbDesc.Text = string.Format("✨ {0}  —  {1}", ef.Name, string.IsNullOrEmpty(ef.Description) ? "Doğrulanmış donanım efekti." : ef.Description);
                     int br = (int)SlRgbBright.Value, sp = (int)SlRgbSpeed.Value;
                     int selTgt = CmbRgbTarget != null ? CmbRgbTarget.SelectedIndex : 0;
                     OpenRgbDeviceInfo chosenDev = (selTgt > 0 && selTgt - 1 < DiscoveredRgbDevices.Count) ? DiscoveredRgbDevices[selTgt - 1] : null;
@@ -2928,6 +2935,128 @@ namespace SistemMonitoru
                 }
             };
             p.Children.Add(LstRgb);
+            p.Children.Add(lblRgbDesc);
+
+            // Interactive 83-Key Visual Per-Key RGB Designer (Click ANY key to paint it with ANY color!)
+            StackPanel spPerKey;
+            p.Children.Add(MinimalRow(out spPerKey));
+            spPerKey.Children.Add(new TextBlock { Text = "🎨 Görsel Tuş-Tuş (Per-Key) Klavye RGB Boyama Editörü", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
+            spPerKey.Children.Add(new TextBlock { Text = "Aşağıdan fırça rengini seç, klavyedeki istediğin tuşlara tıkla ve 'Klavyeye Gönder'e bas — her tuş birebir seçtiğin renkte yanar!", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+
+            byte[,] perKeyColors = new byte[83, 3];
+            for (int ki = 0; ki < 83; ki++) { perKeyColors[ki, 0] = 255; perKeyColors[ki, 1] = 255; perKeyColors[ki, 2] = 255; }
+            byte[] brushRgb = new byte[] { 255, 0, 40 };
+
+            WrapPanel paletteBar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            string[,] pal = {
+                { "Kırmızı", "#FF0028", "255", "0", "40" },
+                { "Turkuaz", "#00E5FF", "0", "229", "255" },
+                { "Yeşil", "#00FF55", "0", "255", "85" },
+                { "Mor", "#A855F7", "168", "85", "247" },
+                { "Altın", "#FFB800", "255", "184", "0" },
+                { "Pembe", "#FF3CA8", "255", "60", "168" },
+                { "Mavi", "#2563EB", "37", "99", "235" },
+                { "Turuncu", "#FF6B00", "255", "107", "0" },
+                { "Beyaz", "#FFFFFF", "255", "255", "255" },
+                { "Kapalı", "#1A2030", "0", "0", "0" }
+            };
+            TextBlock lblBrush = new TextBlock { Text = "Fırça: Kırmızı", FontSize = 10.8, FontWeight = FontWeights.Bold, Foreground = H("#FF0028"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 4) };
+            paletteBar.Children.Add(lblBrush);
+            for (int pi = 0; pi < pal.GetLength(0); pi++)
+            {
+                string pName = pal[pi, 0], pHex = pal[pi, 1];
+                byte pr = byte.Parse(pal[pi, 2]), pg = byte.Parse(pal[pi, 3]), pb = byte.Parse(pal[pi, 4]);
+                Button cb = new Button
+                {
+                    Content = "", Width = 22, Height = 22, Margin = new Thickness(0, 0, 5, 4),
+                    Background = H(pHex), BorderBrush = H("#334155"), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = pName
+                };
+                cb.Click += (snd, ev) =>
+                {
+                    brushRgb[0] = pr; brushRgb[1] = pg; brushRgb[2] = pb;
+                    lblBrush.Text = "Fırça: " + pName;
+                    lblBrush.Foreground = H(pHex == "#1A2030" ? "#94A3B8" : pHex);
+                };
+                paletteBar.Children.Add(cb);
+            }
+            spPerKey.Children.Add(paletteBar);
+
+            string[][] keyRows = new string[][] {
+                new[] { "ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","DEL" },
+                new[] { "\"","1","2","3","4","5","6","7","8","9","0","*","-","BS","HM" },
+                new[] { "TAB","Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü","PU" },
+                new[] { "CAP","A","S","D","F","G","H","J","K","L","Ş","İ","ENT","PD" },
+                new[] { "SHF","Z","X","C","V","B","N","M","Ö","Ç",".","RSH","↑","END" },
+                new[] { "CTR","WIN","ALT","SPACE","ALT","FN","CTR","←","↓","→" }
+            };
+            Button[] keyBtns = new Button[83];
+            int kIdx = 0;
+            StackPanel kbGrid = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            for (int rIdx = 0; rIdx < keyRows.Length; rIdx++)
+            {
+                WrapPanel rowP = new WrapPanel { Margin = new Thickness(0, 0, 0, 3) };
+                for (int cIdx = 0; cIdx < keyRows[rIdx].Length && kIdx < 83; cIdx++)
+                {
+                    int capKey = kIdx++;
+                    string kLbl = keyRows[rIdx][cIdx];
+                    double w = kLbl == "SPACE" ? 130 : (kLbl == "ENT" || kLbl == "SHF" || kLbl == "RSH" || kLbl == "BS" ? 44 : 29);
+                    Button kb = new Button
+                    {
+                        Content = kLbl, Width = w, Height = 24, Margin = new Thickness(0, 0, 2, 0), Padding = new Thickness(0),
+                        Background = new MediaBrush(MediaColor.FromRgb(255, 255, 255)), Foreground = H("#0B0F1A"),
+                        BorderBrush = H("#334155"), BorderThickness = new Thickness(1), FontSize = 8.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
+                    };
+                    kb.Click += (snd, ev) =>
+                    {
+                        perKeyColors[capKey, 0] = brushRgb[0];
+                        perKeyColors[capKey, 1] = brushRgb[1];
+                        perKeyColors[capKey, 2] = brushRgb[2];
+                        kb.Background = new MediaBrush(MediaColor.FromRgb(brushRgb[0], brushRgb[1], brushRgb[2]));
+                        int lum = (brushRgb[0] * 299 + brushRgb[1] * 587 + brushRgb[2] * 114) / 1000;
+                        kb.Foreground = lum > 130 ? H("#0B0F1A") : MediaBrushes.White;
+                    };
+                    keyBtns[capKey] = kb;
+                    rowP.Children.Add(kb);
+                }
+                kbGrid.Children.Add(rowP);
+            }
+            spPerKey.Children.Add(kbGrid);
+
+            Action<int[]> paintIndices = (indices) =>
+            {
+                int lum = (brushRgb[0] * 299 + brushRgb[1] * 587 + brushRgb[2] * 114) / 1000;
+                foreach (int idxK in indices)
+                {
+                    if (idxK < 0 || idxK >= 83 || keyBtns[idxK] == null) continue;
+                    perKeyColors[idxK, 0] = brushRgb[0]; perKeyColors[idxK, 1] = brushRgb[1]; perKeyColors[idxK, 2] = brushRgb[2];
+                    keyBtns[idxK].Background = new MediaBrush(MediaColor.FromRgb(brushRgb[0], brushRgb[1], brushRgb[2]));
+                    keyBtns[idxK].Foreground = lum > 130 ? H("#0B0F1A") : MediaBrushes.White;
+                }
+            };
+
+            WrapPanel pkActions = new WrapPanel();
+            Button bPkAll = new Button { Content = "Tümünü Boya", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bPkAll.Click += (snd, ev) => { int[] all = new int[83]; for (int i = 0; i < 83; i++) all[i] = i; paintIndices(all); };
+            Button bPkWasd = new Button { Content = "WASD + ESC Boya", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#FF6B8B"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bPkWasd.Click += (snd, ev) => paintIndices(new[] { 0, 31, 44, 45, 46 });
+            Button bPkArr = new Button { Content = "Ok Tuşları Boya", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1F2A44"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bPkArr.Click += (snd, ev) => paintIndices(new[] { 69, 80, 81, 82 });
+            Button bPkSend = new Button { Content = "🚀 Klavyeye Gönder (83 Tuş)", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bPkSend.Click += (snd, ev) =>
+            {
+                int br = SlRgbBright != null ? (int)SlRgbBright.Value : 4;
+                byte[,] copy = (byte[,])perKeyColors.Clone();
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = TirusRgbLibrary.ApplyCustomPerKeyMap(copy, br);
+                    Dispatcher.BeginInvoke(new Action(() => { LblRgbStatus.Text = res; ShowQuickToast("83 Tuş RGB Gönderildi ✓"); }));
+                });
+            };
+            pkActions.Children.Add(bPkAll);
+            pkActions.Children.Add(bPkWasd);
+            pkActions.Children.Add(bPkArr);
+            pkActions.Children.Add(bPkSend);
+            spPerKey.Children.Add(pkActions);
 
             StackPanel spSl;
             p.Children.Add(MinimalRow(out spSl));
@@ -3453,6 +3582,78 @@ namespace SistemMonitoru
 
             LblEqStatus = new TextBlock { Text = "", FontSize = 10.5, Foreground = H("#00E68A"), Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap };
             spEq.Children.Add(LblEqStatus);
+
+            // Dedicated 10-Band Microphone EQ Studio (Yayıncı, CS2/Valorant Net İletişim, Gürültü Filtresi, Radyo)
+            StackPanel spMicEq;
+            p.Children.Add(MinimalRow(out spMicEq));
+            spMicEq.Children.Add(new TextBlock { Text = "🎙️ 10-Bant Mikrofon EQ & Stüdyo Ses İşleme", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 4) });
+            spMicEq.Children.Add(new TextBlock { Text = "Mikrofonunun dip sesini/fan uğultusunu kes, sesini yayıncı kalitesinde net ve tok hale getir (Equalizer APO Stage: capture ile canlı çalışır).", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+
+            var micPresets = AudioControl.GetMicEqPresets();
+            ComboBox cmbMicPreset = new ComboBox { Height = 26, FontSize = 11.2, Margin = new Thickness(0, 0, 0, 8) };
+            foreach (var kv in micPresets) cmbMicPreset.Items.Add(kv.Key);
+            cmbMicPreset.SelectedIndex = 0;
+            spMicEq.Children.Add(cmbMicPreset);
+
+            Slider[] micSliders = new Slider[10];
+            string[] micBandLbls = { "31", "62", "125", "250", "500", "1K", "2K", "4K", "8K", "16K" };
+            Grid micGrid = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            for (int i = 0; i < 10; i++)
+            {
+                micGrid.ColumnDefinitions.Add(new ColumnDefinition());
+                StackPanel col = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                TextBlock vLbl = new TextBlock { Text = "0", FontSize = 9.5, Foreground = H("#38BDF8"), HorizontalAlignment = HorizontalAlignment.Center };
+                Slider sl = new Slider
+                {
+                    Orientation = Orientation.Vertical, Height = 85, Minimum = -12, Maximum = 12, Value = 0,
+                    TickFrequency = 1, IsSnapToTickEnabled = true, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 3)
+                };
+                sl.ValueChanged += (snd, ev) => { vLbl.Text = (sl.Value > 0 ? "+" : "") + Math.Round(sl.Value).ToString(); };
+                micSliders[i] = sl;
+                col.Children.Add(vLbl);
+                col.Children.Add(sl);
+                col.Children.Add(new TextBlock { Text = micBandLbls[i], FontSize = 9.2, Foreground = H("#8F9DB8"), HorizontalAlignment = HorizontalAlignment.Center });
+                Grid.SetColumn(col, i);
+                micGrid.Children.Add(col);
+            }
+            spMicEq.Children.Add(micGrid);
+
+            DockPanel micPreRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            TextBlock lblMicPreVal = new TextBlock { Text = "0 dB", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = H("#10E88A"), Width = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            Slider slMicPre = new Slider { Minimum = -6, Maximum = 12, Value = 0, TickFrequency = 1, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+            slMicPre.ValueChanged += (snd, ev) => { lblMicPreVal.Text = (slMicPre.Value > 0 ? "+" : "") + Math.Round(slMicPre.Value) + " dB"; };
+            DockPanel.SetDock(lblMicPreVal, Dock.Right);
+            micPreRow.Children.Add(lblMicPreVal);
+            micPreRow.Children.Add(new TextBlock { Text = "Mikrofon Kazanç (Preamp):", FontSize = 10.8, Foreground = H("#CBD5E1"), VerticalAlignment = VerticalAlignment.Center });
+            micPreRow.Children.Add(slMicPre);
+            spMicEq.Children.Add(micPreRow);
+
+            TextBlock lblMicEqStat = new TextBlock { Text = "", FontSize = 10.5, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+            Action applyMicEqNow = () =>
+            {
+                double[] g = new double[10];
+                for (int i = 0; i < 10; i++) g[i] = micSliders[i].Value;
+                lblMicEqStat.Text = AudioControl.SaveMicEq10Band(g, slMicPre.Value);
+            };
+            cmbMicPreset.SelectionChanged += (snd, ev) =>
+            {
+                string key = cmbMicPreset.SelectedItem as string;
+                double[] vals;
+                if (!string.IsNullOrEmpty(key) && micPresets.TryGetValue(key, out vals))
+                {
+                    for (int i = 0; i < 10; i++) micSliders[i].Value = vals[i];
+                    applyMicEqNow();
+                }
+            };
+            WrapPanel micEqBtns = new WrapPanel();
+            Button bApplyMicEq = new Button { Content = "🎙️ Mikrofon EQ Uygula", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#0284C7"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bApplyMicEq.Click += (snd, ev) => { applyMicEqNow(); ShowQuickToast("Mikrofon EQ Uygulandı ✓"); };
+            Button bResetMicEq = new Button { Content = "Sıfırla (0 dB)", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.5, Cursor = Cursors.Hand };
+            bResetMicEq.Click += (snd, ev) => { for (int i = 0; i < 10; i++) micSliders[i].Value = 0; slMicPre.Value = 0; applyMicEqNow(); };
+            micEqBtns.Children.Add(bApplyMicEq);
+            micEqBtns.Children.Add(bResetMicEq);
+            spMicEq.Children.Add(micEqBtns);
+            spMicEq.Children.Add(lblMicEqStat);
 
             // Dedicated Headset-Only RGB Control (Works on HyperX, Razer, Corsair, SteelSeries, Logitech, ASUS ROG, etc.)
             BuildDedicatedRgbCard(p, "Kulaklık", "🎧 Kulaklık Özel RGB Efektleri (Tüm Markalar)", "#A855F7");
@@ -7149,6 +7350,150 @@ namespace SistemMonitoru
             spFmt.Children.Add(btnInstFmt);
             LblFormatLog = new TextBlock { Text = "", FontSize = 11, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap };
             spFmt.Children.Add(LblFormatLog);
+
+            // =========================================================================
+            // PRO SİSTEM ARAÇLARI (Anti-Cheat Güvenli İşlem Düşürücü + Dosya Kilidi Bulucu + Driver Store Temizleyici + Shader Cache)
+            // =========================================================================
+            StackPanel spPro1, spPro2, spPro3;
+
+            // 1) Anti-Cheat Safe Process Reducer
+            p.Children.Add(MinimalRow(out spPro1));
+            spPro1.Children.Add(new TextBlock { Text = "⚡ Görev Yöneticisi İşlem Düşürücü (Anti-Cheat Güvenli — 4 Adım)", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
+            spPro1.Children.Add(new TextBlock { Text = "Ses, ağ ve Vanguard/FACEIT/EAC anti-cheat hizmetlerine ASLA dokunmadan gereksiz Windows arka plan işlemlerini gerçekten azaltır. Tek tıkla geri alınabilir.", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            CheckBox chkPrWid = new CheckBox { Content = "Windows 11 Widgets (Haberler & İlgi Alanları) kapat", IsChecked = true, Foreground = H("#E2E8F0"), FontSize = 11, Margin = new Thickness(0, 0, 0, 4) };
+            CheckBox chkPrBrw = new CheckBox { Content = "Edge / Chrome / Brave arka plan uzantıları & Startup Boost kapat", IsChecked = true, Foreground = H("#E2E8F0"), FontSize = 11, Margin = new Thickness(0, 0, 0, 4) };
+            CheckBox chkPrTel = new CheckBox { Content = "Telemetri & Hata Raporlama hizmetlerini kapat (DiagTrack, WerSvc, MapsBroker)", IsChecked = true, Foreground = H("#E2E8F0"), FontSize = 11, Margin = new Thickness(0, 0, 0, 4) };
+            CheckBox chkPrApp = new CheckBox { Content = "Microsoft Compatibility Appraiser & CEIP zamanlanmış görevlerini kapat", IsChecked = true, Foreground = H("#E2E8F0"), FontSize = 11, Margin = new Thickness(0, 0, 0, 8) };
+            spPro1.Children.Add(chkPrWid); spPro1.Children.Add(chkPrBrw); spPro1.Children.Add(chkPrTel); spPro1.Children.Add(chkPrApp);
+
+            TextBlock lblPrStat = new TextBlock { Text = "", FontSize = 10.6, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+            WrapPanel prBtns = new WrapPanel();
+            Button bPrApply = new Button { Content = "🚀 İşlemleri Güvenle Düşür", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bPrApply.Click += (snd, ev) =>
+            {
+                bool w = chkPrWid.IsChecked == true, b = chkPrBrw.IsChecked == true, t = chkPrTel.IsChecked == true, a = chkPrApp.IsChecked == true;
+                lblPrStat.Text = "⏳ Uygulanıyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = ProToolsSuite.ApplySafeProcessReducer(w, b, t, a);
+                    Dispatcher.BeginInvoke(new Action(() => { lblPrStat.Text = res; ShowQuickToast("İşlem Optimizasyonu Tamam ✓"); }));
+                });
+            };
+            Button bPrUndo = new Button { Content = "↩ Varsayılana Geri Al", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.5, Cursor = Cursors.Hand };
+            bPrUndo.Click += (snd, ev) =>
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = ProToolsSuite.RestoreSafeProcessReducer();
+                    Dispatcher.BeginInvoke(new Action(() => { lblPrStat.Text = res; ShowQuickToast("Geri Alındı ✓"); }));
+                });
+            };
+            Button bShaderClean = new Button { Content = "🧹 GPU Shader Cache Temizle (CS2 / Stutter Fix)", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#2D1F3D"), Foreground = H("#C084FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bShaderClean.Click += (snd, ev) =>
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = ProToolsSuite.CleanGpuShaderCaches();
+                    Dispatcher.BeginInvoke(new Action(() => { lblPrStat.Text = res; ShowQuickToast("Shader Cache Temizlendi ✓"); }));
+                });
+            };
+            prBtns.Children.Add(bPrApply); prBtns.Children.Add(bPrUndo); prBtns.Children.Add(bShaderClean);
+            spPro1.Children.Add(prBtns);
+            spPro1.Children.Add(lblPrStat);
+
+            // 2) Argus-Style File Lock Finder & Unlocker
+            p.Children.Add(MinimalRow(out spPro2));
+            spPro2.Children.Add(new TextBlock { Text = "🔓 Dosya Kilidi Bulucu (Bu Dosyayı Hangi Program Tutuyor?)", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#FFB800"), Margin = new Thickness(0, 0, 0, 4) });
+            spPro2.Children.Add(new TextBlock { Text = "Silinmeyen veya 'başka bir program tarafından kullanılıyor' hatası veren dosyayı seç — Windows Restart Manager API ile kilitleyen uygulamayı anında bul ve kapat.", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            DockPanel lockRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            TextBox txtLockPath = new TextBox { Height = 26, Padding = new Thickness(6, 3, 6, 3), Background = H("#161B28"), Foreground = MediaBrushes.White, BorderBrush = H("#26304A"), CaretBrush = MediaBrushes.White };
+            Button bPickLock = new Button { Content = "📂 Dosya Seç & Tara", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0), Background = H("#F59E0B"), Foreground = H("#1A1000"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            DockPanel.SetDock(bPickLock, Dock.Right);
+            lockRow.Children.Add(bPickLock); lockRow.Children.Add(txtLockPath);
+            spPro2.Children.Add(lockRow);
+            StackPanel spLockResults = new StackPanel();
+            spPro2.Children.Add(spLockResults);
+            bPickLock.Click += (snd, ev) =>
+            {
+                Microsoft.Win32.OpenFileDialog ofd = new Microsoft.Win32.OpenFileDialog { Title = "Kilidini Kontrol Etmek İstediğin Dosyayı Seç" };
+                if (ofd.ShowDialog() == true)
+                {
+                    txtLockPath.Text = ofd.FileName;
+                    spLockResults.Children.Clear();
+                    var locks = ProToolsSuite.FindLockingProcesses(ofd.FileName);
+                    if (locks.Count == 0)
+                    {
+                        spLockResults.Children.Add(new TextBlock { Text = "✓ Bu dosyayı şu an kilitleyen hiçbir açık program yok (serbest).", FontSize = 10.8, Foreground = H("#10E88A") });
+                    }
+                    else
+                    {
+                        foreach (var lp in locks)
+                        {
+                            var capLp = lp;
+                            DockPanel r = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                            Button bk = new Button { Content = "Kilidi Aç (Kapat)", Padding = new Thickness(8, 2, 8, 2), Background = H("#EF4444"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 10, Cursor = Cursors.Hand };
+                            bk.Click += (s2, e2) =>
+                            {
+                                try { Process.GetProcessById(capLp.Pid).Kill(); bk.Content = "Kapatıldı ✓"; bk.IsEnabled = false; }
+                                catch (Exception ex) { ShowQuickToast("Kapatılamadı: " + ex.Message); }
+                            };
+                            DockPanel.SetDock(bk, Dock.Right);
+                            r.Children.Add(bk);
+                            r.Children.Add(new TextBlock { Text = string.Format("🔒 {0} ({1} — PID: {2})", capLp.AppName, capLp.ProcessName, capLp.Pid), FontSize = 10.8, Foreground = H("#FDE047"), VerticalAlignment = VerticalAlignment.Center });
+                            spLockResults.Children.Add(r);
+                        }
+                    }
+                }
+            };
+
+            // 3) Driver Store Explorer (Old Driver Package Cleaner)
+            p.Children.Add(MinimalRow(out spPro3));
+            spPro3.Children.Add(new TextBlock { Text = "🗑️ Eski Sürücü Deposu Temizleyici (Driver Store Cleaner)", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 4) });
+            spPro3.Children.Add(new TextBlock { Text = "Windows DriverStore içinde biriken eski ekran kartı/ses/ağ sürücü kopyalarını (genelde 5–15 GB yer kaplar) tarar ve aktif sürücülere dokunmadan eski paketleri güvenle temizler.", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            TextBlock lblDrvStoreStat = new TextBlock { Text = "Henüz taranmadı.", FontSize = 10.6, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+            List<DriverStoreEntry> foundOldDrivers = new List<DriverStoreEntry>();
+            WrapPanel dsBtns = new WrapPanel();
+            Button bDsScan = new Button { Content = "🔍 Eski Sürücü Paketlerini Tara", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1F2A44"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            Button bDsClean = new Button { Content = "🧹 Bulunan Eski Sürücüleri Güvenle Temizle", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, IsEnabled = false };
+            bDsScan.Click += (snd, ev) =>
+            {
+                bDsScan.IsEnabled = false;
+                lblDrvStoreStat.Text = "⏳ pnputil ile Windows Sürücü Deposu taranıyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    var old = ProToolsSuite.ScanOldDriverPackages();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        bDsScan.IsEnabled = true;
+                        foundOldDrivers = old;
+                        bDsClean.IsEnabled = old.Count > 0;
+                        if (old.Count == 0) lblDrvStoreStat.Text = "✓ Sürücü depon tertemiz! Fazladan eski sürücü paketi bulunamadı.";
+                        else
+                        {
+                            StringBuilder sb = new StringBuilder();
+                            sb.AppendFormat("⚠️ {0} adet eski/yedek sürücü paketi bulundu:\n", old.Count);
+                            for (int i = 0; i < Math.Min(8, old.Count); i++)
+                                sb.AppendFormat("• {0} ({1} — {2})\n", old[i].PublishedName, old[i].OriginalName, old[i].Provider);
+                            if (old.Count > 8) sb.AppendFormat("... ve {0} paket daha.", old.Count - 8);
+                            lblDrvStoreStat.Text = sb.ToString().Trim();
+                        }
+                    }));
+                });
+            };
+            bDsClean.Click += (snd, ev) =>
+            {
+                bDsClean.IsEnabled = false;
+                lblDrvStoreStat.Text = "⏳ Eski sürücü paketleri temizleniyor (aktif sürücüler korunuyor)...";
+                var toClean = new List<DriverStoreEntry>(foundOldDrivers);
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = ProToolsSuite.CleanOldDriverPackages(toClean);
+                    Dispatcher.BeginInvoke(new Action(() => { lblDrvStoreStat.Text = res; ShowQuickToast("Sürücü Deposu Temizlendi ✓"); }));
+                });
+            };
+            dsBtns.Children.Add(bDsScan); dsBtns.Children.Add(bDsClean);
+            spPro3.Children.Add(dsBtns);
+            spPro3.Children.Add(lblDrvStoreStat);
         }
 
         private static string UiStudioCfgPath
