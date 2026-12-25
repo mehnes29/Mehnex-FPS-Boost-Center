@@ -20,6 +20,15 @@
 > - **MehnexFPSBoostCenter.exe:** `2726d0774bf8b482962e561bcbd12e8b3d9f24e3834c4d2b6d70d36593996a5a` - [VirusTotal'da Gor](https://www.virustotal.com/gui/file/2726d0774bf8b482962e561bcbd12e8b3d9f24e3834c4d2b6d70d36593996a5a)
 <!-- VT_END -->
 
+<!-- VIDEO_START -->
+## Resmi Tanıtım & Kurulum Videoları (v3.4.1 — Sesli + TR/EN Çift Altyazılı)
+
+| Video | İçerik | İzle / İndir |
+|---|---|---|
+| **Canlı Uygulama Tanıtımı (3 dk 42 sn, 1080p)** | Hızlandırma Merkezi, Evrensel CPU & GPU Pro, Laptop Fan, %60–%105 Per-Key & Bölge RGB + Ambilight, 10-Bant Mikrofon EQ, FPS HUD, Pro Bakım & Ayarlar | [Videoyu İzle / İndir (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Canli_Tanitim_TR_EN.mp4) |
+| **Kurulum, Güncelleme & Kaldırma Rehberi (1 dk 37 sn, 1080p)** | Güvenli İndirme, VirusTotal, SmartScreen, 30 Dilli Kurulum, Tek Tıkla Otomatik Güncelleme ve Kalıntısız Kaldırma | [Rehberi İzle / İndir (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Kurulum_Guncelleme_Kaldirma_TR_EN.mp4) |
+<!-- VIDEO_END -->
+
 
 <div align="center">
 
