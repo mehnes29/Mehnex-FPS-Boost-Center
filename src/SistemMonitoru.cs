@@ -4876,25 +4876,37 @@ namespace SistemMonitoru
                 CurKbHz = 0;
             }
 
-            // Always push live real Hz/ms + hardware rates (never fake 100Hz background!) to FPS HUD!
+            // Pull true active-motion inter-packet Hz from dedicated 8000 Hz GlobalRawInputMonitor!
+            double gMsHz, gMsMs, gMsPeak, gKbHz, gKbMs, gKbPeak;
+            bool gMsAct, gKbAct;
+            GlobalRawInputMonitor.GetLiveStats(out gMsHz, out gMsMs, out gMsPeak, out gMsAct, out gKbHz, out gKbMs, out gKbPeak, out gKbAct);
+
+            double liveMsHz = gMsHz > 0 ? gMsHz : CurMouseHz;
+            double liveMsMs = liveMsHz > 0 ? (1000.0 / liveMsHz) : 0;
+            if (gMsPeak > PeakMouseHz) PeakMouseHz = gMsPeak;
+            if (liveMsMs > 0 && liveMsMs < MinMouseMs) MinMouseMs = liveMsMs;
+
+            // Keyboard: use real hardware polling rate (HwKbHz) or hardware-quantized USB tier (NEVER human typing speed like 5 Hz!)
+            double liveKbHz = HwKbHz > 0 ? HwKbHz : (gKbHz > 0 ? gKbHz : gKbPeak);
+            if (liveKbHz > PeakKbHz) PeakKbHz = liveKbHz;
+
             if (HudWin != null && HudWin.IsVisible)
             {
-                HudWin.MouseHz = CurMouseHz;
-                HudWin.MouseMs = CurMouseHz > 0 ? CurMouseMs : 0;
+                HudWin.MouseHz = liveMsHz;
+                HudWin.MouseMs = liveMsMs;
                 HudWin.PeakMouseHz = PeakMouseHz;
                 HudWin.HwMouseHz = HwMsHz;
                 HudWin.HwKbHz = HwKbHz;
-                HudWin.MouseMovingBg = LastBgMouseMoveTick != 0 && (now - LastBgMouseMoveTick) * TicksToMs < 400.0;
-                HudWin.KbHz = CurKbHz;
-                HudWin.KbMs = CurKbHz > 0 ? (1000.0 / CurKbHz) : 0;
+                HudWin.MouseMovingBg = gMsAct || (LastBgMouseMoveTick != 0 && (now - LastBgMouseMoveTick) * TicksToMs < 400.0);
+                HudWin.KbHz = gKbAct ? liveKbHz : 0;
+                HudWin.KbMs = (gKbAct && liveKbHz > 0) ? (1000.0 / liveKbHz) : 0;
                 HudWin.PeakKbHz = PeakKbHz;
             }
 
             if ((ActiveTab != 3 && ActiveTab != 4) || !IsVisible) return;
 
-            // Show live measured Hz while moving/typing; when idle show detected hardware chip rate or peak cleanly!
-            if (CurMouseHz > 0)
-                LblMsHz.Text = string.Format("{0:0} Hz", CurMouseHz);
+            if (liveMsHz > 0)
+                LblMsHz.Text = string.Format("{0:0} Hz", liveMsHz);
             else if (HwMsHz > 0)
                 LblMsHz.Text = string.Format("{0} Hz (Hazır)", HwMsHz);
             else if (PeakMouseHz > 0)
@@ -4903,27 +4915,25 @@ namespace SistemMonitoru
                 LblMsHz.Text = "Hareket ettir...";
 
             LblMsMeta.Text = string.Format("Anlık: {0} ms  •  Zirve: {1:0} Hz\nEn Hızlı: {2} ms  •  Tık: {3} ms  (Çip: {4} Hz)",
-                CurMouseHz > 0 ? CurMouseMs.ToString("0.00") : (HwMsHz > 0 ? (1000.0 / HwMsHz).ToString("0.00") : "--"),
+                liveMsHz > 0 ? liveMsMs.ToString("0.00") : (HwMsHz > 0 ? (1000.0 / HwMsHz).ToString("0.00") : "--"),
                 PeakMouseHz,
                 MinMouseMs < 900 ? MinMouseMs.ToString("0.00") : "--",
                 LastClickMs > 0 ? LastClickMs.ToString("0.0") : "--",
                 HwMsHz > 0 ? HwMsHz.ToString() : "-");
 
-            if (CurKbHz > 0)
-                LblKbHz.Text = string.Format("{0:0} Hz", CurKbHz);
-            else if (HwKbHz > 0)
-                LblKbHz.Text = string.Format("{0} Hz (Hazır)", HwKbHz);
-            else if (PeakKbHz > 0)
-                LblKbHz.Text = string.Format("{0:0} Hz (Son)", PeakKbHz);
+            if (HwKbHz > 0)
+                LblKbHz.Text = string.Format("{0} Hz{1}", HwKbHz, gKbAct ? " (Aktif)" : " (Hazır)");
+            else if (liveKbHz > 0)
+                LblKbHz.Text = string.Format("{0:0} Hz", liveKbHz);
             else
                 LblKbHz.Text = "Tuşa bas...";
 
-            LblKbMeta.Text = string.Format("Son Tuş: {0} ({1} ms)  •  Zirve: {2:0} Hz\nGeçiş: {3}  (Çip: {4} Hz)",
+            LblKbMeta.Text = string.Format("Son Tuş: {0} ({1} ms)  •  Tepki: {2} ms\nGeçiş: {3}  (Çip: {4} Hz)",
                 LastKeyName,
                 LastHoldMs > 0 ? LastHoldMs.ToString("0.0") : "--",
-                PeakKbHz,
+                liveKbHz > 0 ? (1000.0 / liveKbHz).ToString("0.000") : "--",
                 LastSwitchDesc,
-                HwKbHz > 0 ? HwKbHz.ToString() : "-");
+                HwKbHz > 0 ? HwKbHz.ToString() : (liveKbHz > 0 ? Math.Round(liveKbHz).ToString() : "-"));
 
             if (EventFeed.Count > 0) LblEventLog.Text = string.Join("\n", EventFeed.ToArray());
         }

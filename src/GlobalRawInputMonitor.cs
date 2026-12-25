@@ -7,7 +7,7 @@ using System.Windows.Forms;
 namespace SistemMonitoru
 {
     // Dedicated background-thread Win32 Raw Input (RIDEV_INPUTSINK) monitor.
-    // Runs completely off the WPF UI thread with zero per-packet allocations -> handles 8000 Hz mice & keyboards in-game with 0% UI freeze & 0 injection!
+    // Measures TRUE active-motion packet-to-packet intervals (ignores idle gaps > 12ms!) -> accurate 125–8000 Hz for Mice & true USB polling quantization for Keyboards!
     internal static class GlobalRawInputMonitor
     {
         private const int WM_INPUT = 0x00FF;
@@ -32,24 +32,24 @@ namespace SistemMonitoru
         private static extern uint GetRawInputData(IntPtr hRawInput, uint uiCommand, IntPtr pData, ref uint pcbSize, uint cbSizeHeader);
 
         private static readonly double TicksToMs = 1000.0 / Stopwatch.Frequency;
-        private static readonly long OneSecondTicks = Stopwatch.Frequency;
-        private static readonly long HalfSecondTicks = Stopwatch.Frequency / 2;
+        private static readonly long ActiveWindowTicks = (long)(Stopwatch.Frequency * 0.25); // 250ms active motion window
+        private static readonly long KbActiveTicks = Stopwatch.Frequency * 2;
 
-        // Pre-allocated fixed ring buffers (zero GC allocations at 8000 Hz!)
-        private const int RingSize = 4096;
-        private static readonly long[] MouseRing = new long[RingSize];
-        private static int MouseHead = 0;
-        private static int MouseCount = 0;
+        // Pre-allocated fixed ring buffer of ACTIVE packet-to-packet intervals in ms (zero GC allocations at 8000 Hz!)
+        private const int DtRingSize = 256;
+        private static readonly double[] MouseDtRing = new double[DtRingSize];
+        private static readonly long[] MouseDtStamp = new long[DtRingSize];
+        private static int MouseDtHead = 0;
+        private static int MouseDtCount = 0;
         private static long LastMouseTick = 0;
         private static double _peakMouseHz = 0;
+        private static double _smoothMouseHz = 0;
 
-        private const int KbRingSize = 512;
-        private static readonly long[] KbRing = new long[KbRingSize];
-        private static int KbHead = 0;
-        private static int KbCount = 0;
+        // Keyboard: tracks fastest hardware USB polling quantization + live keypress response ms
         private static long LastKbTick = 0;
-        private static double LastKbIntervalMs = 0;
-        private static double _peakKbHz = 0;
+        private static double _lastKbPressGapMs = 0;
+        private static double _minKbDtMs = 999.0;
+        private static double _estKbPollingHz = 0;
 
         private static readonly object _lock = new object();
         private static Thread _thread;
@@ -76,10 +76,24 @@ namespace SistemMonitoru
             lock (_lock)
             {
                 _peakMouseHz = 0;
-                _peakKbHz = 0;
-                MouseCount = 0;
-                KbCount = 0;
+                _smoothMouseHz = 0;
+                MouseDtCount = 0;
+                _minKbDtMs = 999.0;
+                _estKbPollingHz = 0;
+                _lastKbPressGapMs = 0;
             }
+        }
+
+        private static double SnapToStandardPollingRate(double rawHz)
+        {
+            // Snap close-to-standard USB rates only for keyboard quantization (never fake mouse live Hz!)
+            if (rawHz >= 6000) return 8000;
+            if (rawHz >= 3000) return 4000;
+            if (rawHz >= 1500) return 2000;
+            if (rawHz >= 750) return 1000;
+            if (rawHz >= 375) return 500;
+            if (rawHz >= 180) return 250;
+            return 125;
         }
 
         public static void GetLiveStats(out double mouseHz, out double mouseMs, out double peakMouseHz, out bool mouseActive,
@@ -89,65 +103,66 @@ namespace SistemMonitoru
             kbHz = 0; kbMs = 0; peakKbHz = 0; kbActive = false;
 
             long now = Stopwatch.GetTimestamp();
-            long mouseWin = HalfSecondTicks; // 500ms crisp sliding window for live Hz
-            long kbWin = OneSecondTicks * 2; // 2s window for keyboard
+            double[] sample = new double[DtRingSize];
+            int n = 0;
 
             lock (_lock)
             {
                 peakMouseHz = _peakMouseHz;
-                peakKbHz = _peakKbHz;
+                peakKbHz = _estKbPollingHz;
 
-                // Mouse Hz from ring buffer
-                if (LastMouseTick > 0 && (now - LastMouseTick) < HalfSecondTicks)
+                // Gather ONLY active-motion inter-packet intervals from the last 250ms (idle gaps > 12ms are already excluded!)
+                if (LastMouseTick > 0 && (now - LastMouseTick) < ActiveWindowTicks)
                 {
                     mouseActive = true;
-                    long cutoff = now - mouseWin;
-                    int cnt = 0;
-                    long oldest = now;
-                    int maxScan = Math.Min(MouseCount, RingSize);
+                    long cutoff = now - ActiveWindowTicks;
+                    int maxScan = Math.Min(MouseDtCount, DtRingSize);
                     for (int i = 0; i < maxScan; i++)
                     {
-                        int idx = (MouseHead - 1 - i + RingSize) % RingSize;
-                        long t = MouseRing[idx];
-                        if (t < cutoff) break;
-                        cnt++;
-                        oldest = t;
+                        int idx = (MouseDtHead - 1 - i + DtRingSize) % DtRingSize;
+                        if (MouseDtStamp[idx] < cutoff) break;
+                        sample[n++] = MouseDtRing[idx];
                     }
-                    if (cnt >= 3)
-                    {
-                        double spanSec = (LastMouseTick - oldest) / (double)Stopwatch.Frequency;
-                        if (spanSec >= 0.015)
-                        {
-                            double hz = (cnt - 1) / spanSec;
-                            if (hz >= 10 && hz <= 10000)
-                            {
-                                mouseHz = hz;
-                                mouseMs = 1000.0 / hz;
-                                if (hz > _peakMouseHz) { _peakMouseHz = hz; peakMouseHz = hz; }
-                            }
-                        }
-                    }
+                }
+                else
+                {
+                    _smoothMouseHz = 0;
                 }
 
-                // Keyboard Hz / response ms from ring buffer
-                if (LastKbTick > 0 && (now - LastKbTick) < kbWin)
+                if (LastKbTick > 0 && (now - LastKbTick) < KbActiveTicks)
                 {
                     kbActive = true;
-                    if (LastKbIntervalMs > 0.1 && LastKbIntervalMs < 2000.0)
+                    // Report true hardware USB polling tier (NOT human typing speed like 5 Hz!)
+                    kbHz = _estKbPollingHz > 0 ? _estKbPollingHz : 1000.0;
+                    kbMs = 1000.0 / kbHz;
+                }
+            }
+
+            if (n >= 4)
+            {
+                // Sort and take trimmed median (25th-60th percentile) -> completely immune to Windows timer jitter AND idle gaps!
+                Array.Sort(sample, 0, n);
+                int lo = n / 5;
+                int hi = Math.Max(lo + 1, (n * 3) / 5);
+                double sum = 0;
+                for (int i = lo; i < hi; i++) sum += sample[i];
+                double avgDtMs = sum / (hi - lo);
+                if (avgDtMs >= 0.115 && avgDtMs <= 12.0)
+                {
+                    double instHz = Math.Min(8000.0, 1000.0 / avgDtMs);
+                    lock (_lock)
                     {
-                        kbMs = LastKbIntervalMs;
-                        double hz = 1000.0 / LastKbIntervalMs;
-                        if (hz > 8000.0) hz = 8000.0;
-                        kbHz = hz;
-                        if (hz > _peakKbHz) { _peakKbHz = hz; peakKbHz = hz; }
-                    }
-                    else
-                    {
-                        // Single recent keypress -> show live response indicator
-                        kbMs = 1.0;
-                        kbHz = _peakKbHz > 0 ? _peakKbHz : 1000.0;
+                        _smoothMouseHz = (_smoothMouseHz <= 0) ? instHz : (_smoothMouseHz * 0.45 + instHz * 0.55);
+                        mouseHz = _smoothMouseHz;
+                        mouseMs = 1000.0 / mouseHz;
+                        if (instHz > _peakMouseHz) { _peakMouseHz = instHz; peakMouseHz = instHz; }
                     }
                 }
+            }
+            else if (mouseActive && _smoothMouseHz > 0)
+            {
+                mouseHz = _smoothMouseHz;
+                mouseMs = 1000.0 / mouseHz;
             }
         }
 
@@ -177,9 +192,7 @@ namespace SistemMonitoru
                 CreateHandle(cp);
 
                 RAWINPUTDEVICE[] rids = new RAWINPUTDEVICE[2];
-                // Mouse (Global RIDEV_INPUTSINK -> works inside ALL fullscreen/borderless games!)
                 rids[0] = new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x02, dwFlags = RIDEV_INPUTSINK, hwndTarget = Handle };
-                // Keyboard (Global RIDEV_INPUTSINK -> works inside ALL games!)
                 rids[1] = new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x06, dwFlags = RIDEV_INPUTSINK, hwndTarget = Handle };
                 RegisterRawInputDevices(rids, 2, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
             }
@@ -206,9 +219,18 @@ namespace SistemMonitoru
                         {
                             lock (_lock)
                             {
-                                MouseRing[MouseHead] = now;
-                                MouseHead = (MouseHead + 1) % RingSize;
-                                if (MouseCount < RingSize) MouseCount++;
+                                if (LastMouseTick > 0)
+                                {
+                                    double dtMs = (now - LastMouseTick) * TicksToMs;
+                                    // Record ONLY real active inter-packet intervals (0.10ms..12ms) -> ignores idle pauses & coalesced 0.00ms bursts!
+                                    if (dtMs >= 0.10 && dtMs <= 12.0)
+                                    {
+                                        MouseDtRing[MouseDtHead] = dtMs;
+                                        MouseDtStamp[MouseDtHead] = now;
+                                        MouseDtHead = (MouseDtHead + 1) % DtRingSize;
+                                        if (MouseDtCount < DtRingSize) MouseDtCount++;
+                                    }
+                                }
                                 LastMouseTick = now;
                             }
                         }
@@ -219,12 +241,17 @@ namespace SistemMonitoru
                                 if (LastKbTick > 0)
                                 {
                                     double dtMs = (now - LastKbTick) * TicksToMs;
-                                    if (dtMs >= 0.12 && dtMs <= 1500.0)
-                                        LastKbIntervalMs = dtMs;
+                                    if (dtMs >= 0.10 && dtMs <= 500.0)
+                                    {
+                                        _lastKbPressGapMs = dtMs;
+                                        // Only update hardware polling quantization when rapid multi-key/release packet arrives (<= 10ms)
+                                        if (dtMs <= 10.0 && dtMs < _minKbDtMs)
+                                        {
+                                            _minKbDtMs = dtMs;
+                                            _estKbPollingHz = SnapToStandardPollingRate(1000.0 / dtMs);
+                                        }
+                                    }
                                 }
-                                KbRing[KbHead] = now;
-                                KbHead = (KbHead + 1) % KbRingSize;
-                                if (KbCount < KbRingSize) KbCount++;
                                 LastKbTick = now;
                             }
                         }
