@@ -931,13 +931,16 @@ namespace SistemMonitoru
         private TextBlock LblHvPct, LblMvPct;
         private bool UpdatingAudioUi = false;
 
-        // Tab 3 (RGB - 204 Effects — Tirus HID + Universal OpenRGB SDK)
+        // Tab 3 (RGB - 160 Verified Effects — Tirus HID + Universal OpenRGB SDK)
         private ListBox LstRgb;
         private TextBox TxtRgbSearch;
         private Slider SlRgbBright, SlRgbSpeed;
-        private TextBlock LblRgbStatus;
+        private TextBlock LblRgbStatus, LblRgbCount;
         private string RgbCatFilter = "Tümü";
         private readonly List<RgbEffectDef> FilteredRgb = new List<RgbEffectDef>();
+        private readonly List<Button> RgbCatBtns = new List<Button>();
+        private RgbEffectDef ActiveRgbEffect = null;
+        private bool SuppressRgbListSelection = false;
 
         // Tab 4 (Mouse - Flow Pro)
         private ComboBox CmbMsHz, CmbMsLod, CmbMsStage;
@@ -1004,7 +1007,7 @@ namespace SistemMonitoru
             "İşlemci çekirdekleri, ekran kartı VRAM/HotSpot, RAM, anakart ve disk ısıları",
             "CPU, kasa, egzoz ve GPU fanlarını gecikmesiz yönet — %30 güvenlik sınırı aktif",
             "Bağlı monitörlerin gerçek Hz/çözünürlük değerleri ve kablosuz cihaz pil durumu",
-            "36 doğrulanmış efekt, %60–%105 Per-Key, Mouse/Kulaklık/Kasa/Ambilight RGB",
+            "160 doğrulanmış efekt, %60–%105 Per-Key, Mouse/Kulaklık/Kasa/Ambilight RGB",
             "Gerçek mouse Hz/ms tepki ölçer, pil durumu ve hassas sensör ayarları",
             "Tüm kulaklık ve mikrofonlar, 24+ oyun EQ profili ve özel EQ kaydetme",
             "Eksik veya eski sürücüleri tara, Windows Update sürücülerini ve oyun paketlerini kur",
@@ -2591,12 +2594,16 @@ namespace SistemMonitoru
             colRow.Children.Add(brWrap);
 
             WrapPanel dots = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-            string[] swatchHex = { "#FF1E42", "#FF7A00", "#FFD600", "#10E88A", "#00E5FF", "#3B82F6", "#A855F7", "#FF2EC4", "#FFFFFF" };
+            string[] swatchHex = {
+                "#FF1E42", "#FF5A5F", "#FF7A00", "#FFB800", "#FFE600", "#84CC16",
+                "#10E88A", "#00F5D4", "#00E5FF", "#38BDF8", "#3B82F6", "#6366F1",
+                "#A855F7", "#EC4899", "#FF2EC4", "#FFFFFF"
+            };
             foreach (string hex in swatchHex)
             {
                 MediaColor mc = (MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(hex);
                 byte cr = mc.R, cg = mc.G, cb = mc.B;
-                Border sw = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = H(hex), BorderBrush = H("#334155"), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 6, 0), Cursor = Cursors.Hand, ToolTip = hex };
+                Border sw = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = H(hex), BorderBrush = H("#334155"), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 5, 4), Cursor = Cursors.Hand, ToolTip = hex };
                 sw.MouseLeftButtonUp += (s, e) =>
                 {
                     int br = (int)slBr.Value;
@@ -2687,68 +2694,63 @@ namespace SistemMonitoru
 
         private void BuildRgbTab(StackPanel p)
         {
-            // -1) Plug & Play Auto-Adaptive Keyboard Brand Card
+            // 0) Plug & Play Auto-Adaptive Keyboard Brand Card
             BuildAutoAdaptiveBrandBar(p, "Klavye", "⌨ Marka Klavye & Sürücü Köprüsü");
-            // 0) Unified ALL-SYNC RGB Control (Keyboard + Mouse + Headset + RAM + Motherboard + Fans together!)
-            BuildDedicatedRgbCard(p, "Tümü", "🌈 Ortak RGB Merkezi (Tüm Bağlı RGB Cihazlar Senkron)", "#10E88A");
-            // 0B) Dedicated Keyboard-Only RGB Control
-            BuildDedicatedRgbCard(p, "Klavye", "⌨ Klavye Özel RGB Efektleri (Tüm Markalar)", "#38BDF8");
 
-            // 1) Keyboard Summary Card (Brand/Model, Battery/Connection, Hardware Hz)
+            // 1) Compact Keyboard Summary + Live Raw Input Reaction + Hardware Speed Card
             StackPanel spKbTop;
             p.Children.Add(MinimalRow(out spKbTop));
             DockPanel kbHdr = new DockPanel();
             Button biKbInfo = MakeInfoBtn("Klavye Özeti & Canlı Tepki", "Takılı klavyenin gerçek marka/modelini, kablosuzsa pil yüzdesini, donanım polling hızını ve tuşa basma/geçiş (ms) tepki süresini canlı ölçer.", "Ön planda standart Windows Raw Input (WM_INPUT) kullanır — hiçbir hook veya keylogger içermez.", "A ve D tuşlarına hızlıca basarak counter-strafe geçiş süreni (ms) canlı görebilirsin.");
             DockPanel.SetDock(biKbInfo, Dock.Right);
-            LblKbBattVal = new TextBlock { Text = "USB", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = H("#00E68A"), VerticalAlignment = VerticalAlignment.Center };
+            LblKbBattVal = new TextBlock { Text = "USB", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = H("#00E68A"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
             DockPanel.SetDock(LblKbBattVal, Dock.Right);
             kbHdr.Children.Add(biKbInfo);
             kbHdr.Children.Add(LblKbBattVal);
-            LblKbDeviceHeader = new TextBlock { Text = "⌨ Klavye: Algılanıyor...", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) };
+            LblKbDeviceHeader = new TextBlock { Text = "⌨ Klavye: Algılanıyor...", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             kbHdr.Children.Add(LblKbDeviceHeader);
             spKbTop.Children.Add(kbHdr);
-            LblKbBattMeta = new TextBlock { Text = "Bağlantı: USB / Kablosuz • Çip Tepkisi: --", FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, 3) };
-            LblKbSwitchInfo = new TextBlock { Text = "Switch: " + TirusRgbLibrary.DetectSwitchAndChipInfo(""), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = H("#00D8FF"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) };
+            LblKbBattMeta = new TextBlock { Text = "Bağlantı: USB / Kablosuz • Çip Tepkisi: --", FontSize = 10.8, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, 2) };
+            LblKbSwitchInfo = new TextBlock { Text = "Switch: " + TirusRgbLibrary.DetectSwitchAndChipInfo(""), FontSize = 10.8, FontWeight = FontWeights.SemiBold, Foreground = H("#00D8FF"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
             spKbTop.Children.Add(LblKbBattMeta);
             spKbTop.Children.Add(LblKbSwitchInfo);
-            BarKbBatt = new ProgressBar { Height = 4, Maximum = 100, Value = 100, Background = H("#232A3E"), Foreground = H("#00E68A"), BorderThickness = new Thickness(0), Visibility = Visibility.Collapsed };
+            BarKbBatt = new ProgressBar { Height = 4, Maximum = 100, Value = 100, Background = H("#232A3E"), Foreground = H("#00E68A"), BorderThickness = new Thickness(0), Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 6) };
             spKbTop.Children.Add(BarKbBatt);
 
-            // 1B) Verified Keyboard Hardware & Windows Speed Settings (100% working controls only — zero fake toggles!)
-            StackPanel spKbPro;
-            p.Children.Add(MinimalRow(out spKbPro));
-            DockPanel kbProHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            Button biKbPro = MakeInfoBtn("Klavye Donanım & Windows Hız Ayarları", "Takılı klavyenin desteklediği gerçek hız ayarlarını (Rongyuan/Tirus klavyelerde Polling Rate + tüm klavyelerde Windows Tuş Tekrar Gecikmesi ve Hızı) yönetir.", "Yalnızca donanım tarafından gerçekten desteklenen ayarları uygular. Rapid Trigger / SOCD gibi kapalı üretici yazılımı özellikleri için sağdaki resmi Web-Driver butonunu kullanabilirsin.", "Windows Tekrar Gecikmesi = 0 ve Tekrar Hızı = 31 tüm klavyelerde en seri tepkiyi verir.");
-            DockPanel.SetDock(biKbPro, Dock.Right);
-            kbProHdr.Children.Add(biKbPro);
-            kbProHdr.Children.Add(new TextBlock { Text = "⚡ Klavye Hız & Donanım Ayarları", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = H("#00E68A"), VerticalAlignment = VerticalAlignment.Center });
-            spKbPro.Children.Add(kbProHdr);
+            // Live Keyboard Reaction Strip inside same card (cleaner, zero clutter!)
+            Border kbLiveStrip = new Border { Background = H("#0B1120"), BorderBrush = H("#1D2A44"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 2, 0, 8) };
+            StackPanel spKbLiveIn = new StackPanel();
+            DockPanel dKb = new DockPanel();
+            Button btnKbReset = new Button { Content = "Sıfırla", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(8, 0, 0, 0), Background = H("#1F263B"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 10.2, Cursor = Cursors.Hand };
+            btnKbReset.Click += (s, e) => { CurKbHz = 0; PeakKbHz = 0; LastHoldMs = 0; LastSwitchMs = 0; LastKeyName = "-"; LastSwitchDesc = "-"; RefreshReactionTab(); };
+            DockPanel.SetDock(btnKbReset, Dock.Right);
+            LblKbHz = new TextBlock { Text = "0 Hz", FontSize = 16, FontWeight = FontWeights.Bold, Foreground = H("#FF335C"), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(LblKbHz, Dock.Right);
+            dKb.Children.Add(btnKbReset);
+            dKb.Children.Add(LblKbHz);
+            LblKbCardTitle = new TextBlock { Text = "Canlı Klavye Tepkime Ölçer (Tuşlara Bas)", FontSize = 11.6, FontWeight = FontWeights.SemiBold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            dKb.Children.Add(LblKbCardTitle);
+            LblKbMeta = new TextBlock { Text = "Son Tuş: - • Basılı Kalma: -- ms • Geçiş: -", FontSize = 10.6, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 2, 0, 0) };
+            spKbLiveIn.Children.Add(dKb); spKbLiveIn.Children.Add(LblKbMeta);
+            kbLiveStrip.Child = spKbLiveIn;
+            spKbTop.Children.Add(kbLiveStrip);
 
-            // Only show Polling Rate selector when a verified Rongyuan 8K keyboard is connected!
-            ComboBox cmbKbHz = new ComboBox { ItemsSource = new string[] { "8000 Hz", "4000 Hz", "2000 Hz", "1000 Hz", "500 Hz", "250 Hz", "125 Hz" }, SelectedIndex = 0, Height = 26, Width = 140 };
+            // Hardware Polling Rate + Universal Windows Keyboard Speed (clean 2-col row)
+            ComboBox cmbKbHz = new ComboBox { ItemsSource = new string[] { "8000 Hz", "4000 Hz", "2000 Hz", "1000 Hz", "500 Hz", "250 Hz", "125 Hz" }, SelectedIndex = 0, Height = 26, Width = 128 };
             if (TirusRgbLibrary.HasTirusHardware())
             {
-                DockPanel hzRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-                Button bWebDrv = new Button { Content = "🌐 Web-Driver (RT / SOCD)", Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(8, 0, 0, 0), Background = H("#1F2A44"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+                DockPanel hzRow = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+                Button bWebDrv = new Button { Content = "🌐 Web-Driver (RT / SOCD)", Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(6, 0, 0, 0), Background = H("#1F2A44"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 10.4, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
                 bWebDrv.Click += (s, e) => { try { Process.Start("https://iotdriver.qmk.top/"); } catch { } };
                 DockPanel.SetDock(bWebDrv, Dock.Right);
                 DockPanel.SetDock(cmbKbHz, Dock.Right);
                 hzRow.Children.Add(bWebDrv);
                 hzRow.Children.Add(cmbKbHz);
-                hzRow.Children.Add(new TextBlock { Text = "Donanım Polling Rate:", FontSize = 11.5, Foreground = H("#CBD5E1"), VerticalAlignment = VerticalAlignment.Center });
-                spKbPro.Children.Add(hzRow);
-            }
-            else
-            {
-                spKbPro.Children.Add(new TextBlock
-                {
-                    Text = "ℹ Bu klavye USB üzerinden harici Polling Rate yazmayı desteklemiyor (kendi standart hızında çalışır). Alttaki Windows hız ayarları tüm klavyelerde aktiftir.",
-                    FontSize = 11, Foreground = H("#8F9DB8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-                });
+                hzRow.Children.Add(new TextBlock { Text = "⚡ Donanım Polling Rate:", FontSize = 11.2, FontWeight = FontWeights.SemiBold, Foreground = H("#CBD5E1"), VerticalAlignment = VerticalAlignment.Center });
+                spKbTop.Children.Add(hzRow);
             }
 
-            // Universal Windows Keyboard Repeat Delay & Speed (works on EVERY keyboard!)
-            Grid kwg = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            Grid kwg = new Grid { Margin = new Thickness(0, 0, 0, 7) };
             kwg.ColumnDefinitions.Add(new ColumnDefinition()); kwg.ColumnDefinitions.Add(new ColumnDefinition());
             StackPanel kw1 = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
             int curKDel = UniversalKeyboardControl.GetRepeatDelay();
@@ -2764,11 +2766,11 @@ namespace SistemMonitoru
             slKSpd.ValueChanged += (s, e) => { int v = (int)slKSpd.Value; tbKSpd.Text = "Tekrar Hızı: " + v + " / 31"; UniversalKeyboardControl.SetRepeatSpeed(v); };
             kw2.Children.Add(tbKSpd); kw2.Children.Add(slKSpd); Grid.SetColumn(kw2, 1);
             kwg.Children.Add(kw1); kwg.Children.Add(kw2);
-            spKbPro.Children.Add(kwg);
+            spKbTop.Children.Add(kwg);
 
             DockPanel kbSaveRow = new DockPanel();
             TextBlock lblKbSaveMsg = new TextBlock { Text = "", FontSize = 10.5, Foreground = H("#00E68A"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-            Button bSaveKb = new Button { Content = "Klavye Ayarlarını Uygula", Padding = new Thickness(12, 6, 12, 6), Background = H("#0095CC"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            Button bSaveKb = new Button { Content = "Klavye Hız Ayarlarını Uygula", Padding = new Thickness(12, 5, 12, 5), Background = H("#0095CC"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bSaveKb.Click += (s, e) =>
             {
                 UniversalKeyboardControl.SetRepeatDelay((int)slKDel.Value);
@@ -2783,192 +2785,195 @@ namespace SistemMonitoru
             };
             DockPanel.SetDock(bSaveKb, Dock.Left);
             kbSaveRow.Children.Add(bSaveKb); kbSaveRow.Children.Add(lblKbSaveMsg);
-            spKbPro.Children.Add(kbSaveRow);
+            spKbTop.Children.Add(kbSaveRow);
 
-            // 2) Live Keyboard Reaction Card (Raw Input)
-            StackPanel spKbLive;
-            p.Children.Add(MinimalRow(out spKbLive));
-            DockPanel dKb = new DockPanel();
-            Button btnKbReset = new Button { Content = "Sıfırla", Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Background = H("#1F263B"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 10.5, Cursor = Cursors.Hand };
-            btnKbReset.Click += (s, e) => { CurKbHz = 0; PeakKbHz = 0; LastHoldMs = 0; LastSwitchMs = 0; LastKeyName = "-"; LastSwitchDesc = "-"; RefreshReactionTab(); };
-            DockPanel.SetDock(btnKbReset, Dock.Right);
-            LblKbHz = new TextBlock { Text = "0 Hz", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = H("#FF335C"), VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(LblKbHz, Dock.Right);
-            dKb.Children.Add(btnKbReset);
-            dKb.Children.Add(LblKbHz);
-            LblKbCardTitle = new TextBlock { Text = "Canlı Klavye Tepkime Ölçer (Tuşlara Bas)", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            dKb.Children.Add(LblKbCardTitle);
-            LblKbMeta = new TextBlock { Text = "Son Tuş: - • Basılı Kalma: -- ms • Geçiş: -", FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, 0) };
-            spKbLive.Children.Add(dKb); spKbLive.Children.Add(LblKbMeta);
+            // =========================================================================
+            // 2) FLAGSHIP 160-EFFECT KEYBOARD & SYSTEM RGB STUDIO (Single Clean Card!)
+            // =========================================================================
+            StackPanel spRgbStudio;
+            p.Children.Add(MinimalRow(out spRgbStudio));
 
-            // 3) Universal Per-Device RGB Control Center (Keyboard, Mouse, Headset, Motherboard, RAM, Fans — Any Brand!)
-            StackPanel spRgbDevs;
-            p.Children.Add(MinimalRow(out spRgbDevs));
-            DockPanel rgbDevHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            Button btnInstOrgb = new Button
-            {
-                Content = "📥 OpenRGB Kur & Başlat", Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(5, 0, 0, 0),
-                Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
-            };
+            DockPanel rgbTopHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            Button bWin11Rgb = new Button { Content = "💡 Win11 RGB", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(5, 0, 0, 0), Background = H("#1B2844"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, ToolTip = "Windows 11 yerleşik Dinamik Aydınlatma ayarları" };
+            bWin11Rgb.Click += (s, e) => { try { Process.Start("ms-settings:personalization-lighting"); } catch { } };
+            Button btnInstOrgb = new Button { Content = "📥 OpenRGB Kur & Bağla", Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(5, 0, 0, 0), Background = H("#102822"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             btnInstOrgb.Click += (s, e) =>
             {
                 btnInstOrgb.IsEnabled = false;
-                LblRgbStatus.Text = "OpenRGB 1.1 indiriliyor ve SDK sunucusu başlatılıyor (1500+ marka)...";
+                LblRgbStatus.Text = "⏳ OpenRGB 1.1 indiriliyor ve SDK sunucusu başlatılıyor (1500+ marka)...";
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     string res = OpenRgbSdkClient.DownloadAndStartOpenRgb();
-                    Dispatcher.BeginInvoke(new Action(() => { btnInstOrgb.IsEnabled = true; LblRgbStatus.Text = res; ScanRgbDevicesUi(); }));
+                    Dispatcher.BeginInvoke(new Action(() => { btnInstOrgb.IsEnabled = true; LblRgbStatus.Text = res; ScanRgbDevicesUi(); ShowQuickToast("OpenRGB SDK Hazır ✓"); }));
                 });
             };
-            Button btnScanRgb = new Button
-            {
-                Content = "🔍 Cihazları Tara", Padding = new Thickness(9, 4, 9, 4),
-                Background = H("#1F2A44"), Foreground = H("#00E5FF"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand
-            };
+            Button btnScanRgb = new Button { Content = "🔍 Cihazları Tara", Padding = new Thickness(9, 4, 9, 4), Background = H("#1F2A44"), Foreground = H("#00E5FF"), BorderThickness = new Thickness(0), FontSize = 10.2, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
             btnScanRgb.Click += (s, e) => ScanRgbDevicesUi();
+            Button biRgb = MakeInfoBtn("Evrensel RGB Stüdyosu (" + TirusRgbLibrary.All.Count + " Efekt)", "28 donanım animasyonu, 28 oyun profili, 44 neon & gradyan, 24 anime & takım, 20 tek renk stüdyo paleti ve 16 canlı müzik EQ efekti sunar.", "Rongyuan/Tirus klavyelerde doğrudan donanıma yazar; diğer tüm marka klavye/mouse/kulaklık/RAM/fanlarda OpenRGB SDK (127.0.0.1:6742) üzerinden canlı çalışır.", "Her efektin yanındaki renk çubuğu gerçek çıkış renklerini gösterir. Parlaklık ve Hız kaydırıcıları anlık uygulanır.");
+            DockPanel.SetDock(biRgb, Dock.Right);
+            DockPanel.SetDock(bWin11Rgb, Dock.Right);
             DockPanel.SetDock(btnInstOrgb, Dock.Right);
             DockPanel.SetDock(btnScanRgb, Dock.Right);
-            rgbDevHdr.Children.Add(btnInstOrgb);
-            rgbDevHdr.Children.Add(btnScanRgb);
-            rgbDevHdr.Children.Add(new TextBlock { Text = "🎨 Evrensel RGB Kontrol Merkezi (Klavye • Mouse • Kulaklık • Kasa — Tek Tek)", FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF"), VerticalAlignment = VerticalAlignment.Center });
-            spRgbDevs.Children.Add(rgbDevHdr);
+            rgbTopHdr.Children.Add(biRgb);
+            rgbTopHdr.Children.Add(bWin11Rgb);
+            rgbTopHdr.Children.Add(btnInstOrgb);
+            rgbTopHdr.Children.Add(btnScanRgb);
+            rgbTopHdr.Children.Add(new TextBlock { Text = "🌈 Klavye & Sistem RGB Efekt Stüdyosu (" + TirusRgbLibrary.All.Count + " Efekt)", FontSize = 13.2, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            spRgbStudio.Children.Add(rgbTopHdr);
 
             DockPanel targetRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            CmbRgbTarget = new ComboBox { Width = 280, Height = 26 };
+            CmbRgbTarget = new ComboBox { Width = 270, Height = 26 };
             CmbRgbTarget.Items.Add("Tüm RGB Cihazlar (Senkronize)");
             CmbRgbTarget.SelectedIndex = 0;
             DockPanel.SetDock(CmbRgbTarget, Dock.Right);
             targetRow.Children.Add(CmbRgbTarget);
-            targetRow.Children.Add(new TextBlock { Text = "800 Efekt Hedef Cihazı:", FontSize = 11, Foreground = H("#9AA8C4"), VerticalAlignment = VerticalAlignment.Center });
-            spRgbDevs.Children.Add(targetRow);
-
-            PanelRgbDevices = new StackPanel();
-            PanelRgbDevices.Children.Add(new TextBlock { Text = "RGB cihazları taranıyor...", FontSize = 11, Foreground = H("#7A8AA8") });
-            spRgbDevs.Children.Add(PanelRgbDevices);
-
-            // 4) 800 Universal RGB Effects
-            DockPanel rgbHdr = new DockPanel { Margin = new Thickness(0, 2, 0, 8) };
-            Button bOrgb = new Button
-            {
-                Content = "OpenRGB Başlat", Padding = new Thickness(9, 4, 9, 4),
-                Background = H("#1F2A44"), Foreground = H("#00D8FF"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand
-            };
-            bOrgb.Click += (s, e) =>
-            {
-                LblRgbStatus.Text = "OpenRGB SDK sunucusu başlatılıyor...";
-                ThreadPool.QueueUserWorkItem(_ =>
-                {
-                    bool ok = OpenRgbSdkClient.TryStartOpenRgbServer();
-                    Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        LblRgbStatus.Text = ok ? "OpenRGB SDK aktif ✓ — Artık tüm klavye/mouse/kulaklık/RAM efektleri çalışır!" : "OpenRGB kurulu değil — Yukarıdaki 'OpenRGB Kur & Başlat' butonuna tıkla.";
-                        if (ok) ScanRgbDevicesUi();
-                    }));
-                });
-            };
-            DockPanel.SetDock(bOrgb, Dock.Right);
-            Button biRgb = MakeInfoBtn("Evrensel RGB Kontrolü (320 Efekt)", "180 donanım animasyonu, 100 özel 83-tuş renk teması ve 40 sese duyarlı müzik ritmi efekti sunar.", "Rongyuan/Tirus klavyelerde doğrudan donanıma yazar; diğer tüm marka klavye/mouse/RAM'lerde OpenRGB SDK (127.0.0.1:6742) üzerinden canlı efekt uygular.", "Başka bir marka klavye kullanıyorsan sağdaki 'OpenRGB Başlat' butonuna bir kez basman yeterli.");
-            DockPanel.SetDock(biRgb, Dock.Right);
-            rgbHdr.Children.Add(biRgb);
-            rgbHdr.Children.Add(bOrgb);
             LblRgbStatus = new TextBlock
             {
-                Text = TirusRgbLibrary.HasTirusHardware() ? "RGB Motoru: Doğrudan Donanım (Tirus / Rongyuan)" : "RGB Motoru: Evrensel OpenRGB SDK (Tüm Klavyeler)",
-                FontSize = 11, Foreground = H("#00E68A"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0)
+                Text = TirusRgbLibrary.HasTirusHardware() ? "Motor: Doğrudan Donanım (Tirus / Rongyuan) + OpenRGB SDK" : "Motor: Evrensel OpenRGB SDK (Tüm Markalar)",
+                FontSize = 10.8, Foreground = H("#10E88A"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 10, 0)
             };
-            rgbHdr.Children.Add(LblRgbStatus);
-            p.Children.Add(rgbHdr);
+            targetRow.Children.Add(LblRgbStatus);
+            spRgbStudio.Children.Add(targetRow);
 
+            // Category Filter Pills with Active Highlight
             WrapPanel cats = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-            string[] cNames = { "Tümü", "Animasyon", "Tema", "Müzik" };
+            RgbCatBtns.Clear();
+            string[] cNames = { "Tümü", "Animasyon", "Oyun", "Neon & Gradyan", "Anime & Takım", "Tek Renk", "Müzik EQ" };
+            Action updateCatPillStyles = () =>
+            {
+                for (int ci = 0; ci < RgbCatBtns.Count && ci < cNames.Length; ci++)
+                {
+                    bool act = (cNames[ci] == RgbCatFilter);
+                    RgbCatBtns[ci].Background = act ? H("#00D2FF") : H("#162035");
+                    RgbCatBtns[ci].Foreground = act ? H("#06101B") : H("#CBD5E1");
+                }
+            };
             foreach (string cn in cNames)
             {
                 string cat = cn;
+                int catCnt = 0;
+                if (cn == "Tümü") catCnt = TirusRgbLibrary.All.Count;
+                else { foreach (var x in TirusRgbLibrary.All) if (x.Category == cn) catCnt++; }
                 Button b = new Button
                 {
-                    Content = cn == "Tümü" ? ("Tümü (" + TirusRgbLibrary.All.Count + ")") : cn, Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(0, 0, 6, 4),
-                    Background = H("#1F263B"), Foreground = H("#E6EEFF"), BorderThickness = new Thickness(0), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand
+                    Content = cn + " (" + catCnt + ")", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 5, 5),
+                    Background = H("#162035"), Foreground = H("#CBD5E1"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
                 };
-                b.Click += (s, e) => { RgbCatFilter = cat; RefreshRgbList(); };
+                b.Click += (s, e) => { RgbCatFilter = cat; updateCatPillStyles(); RefreshRgbList(); };
+                RgbCatBtns.Add(b);
                 cats.Children.Add(b);
             }
-            p.Children.Add(cats);
+            updateCatPillStyles();
+            spRgbStudio.Children.Add(cats);
 
+            // Search Bar + Live Counter Badge
+            DockPanel searchBar = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            LblRgbCount = new TextBlock { Text = TirusRgbLibrary.All.Count + " / " + TirusRgbLibrary.All.Count + " efekt", FontSize = 10.6, FontWeight = FontWeights.SemiBold, Foreground = H("#7DD3FC"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+            DockPanel.SetDock(LblRgbCount, Dock.Right);
+            searchBar.Children.Add(LblRgbCount);
             TxtRgbSearch = new TextBox
             {
-                Height = 28, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 0, 8),
-                Background = H("#161B28"), Foreground = MediaBrushes.White, BorderBrush = H("#26304A"), CaretBrush = MediaBrushes.White
+                Height = 28, Padding = new Thickness(9, 4, 9, 4),
+                Background = H("#0E1525"), Foreground = MediaBrushes.White, BorderBrush = H("#263554"), CaretBrush = MediaBrushes.White,
+                ToolTip = "Efekt, oyun veya renk adı ara (ör: valorant, pembe, aurora, beyaz, nefes)"
             };
             TxtRgbSearch.TextChanged += (s, e) => RefreshRgbList();
-            p.Children.Add(TxtRgbSearch);
+            searchBar.Children.Add(TxtRgbSearch);
+            spRgbStudio.Children.Add(searchBar);
 
-            TextBlock lblRgbDesc = new TextBlock
-            {
-                Text = "Listeden bir efekt seç — ne yaptığı ve hangi renklerin yanacağı burada detaylı görünür.",
-                FontSize = 11.2, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-            };
-
+            // Rich Visual Effect ListBox with Color Swatch Previews!
             LstRgb = new ListBox
             {
-                Height = 240, Background = H("#141926"), Foreground = H("#E6EEFF"), BorderBrush = H("#242C42"),
-                FontSize = 12, Margin = new Thickness(0, 0, 0, 6)
+                Height = 270, Background = H("#0B101D"), Foreground = H("#E6EEFF"), BorderBrush = H("#22304D"), BorderThickness = new Thickness(1),
+                FontSize = 11.6, Margin = new Thickness(0, 0, 0, 8)
             };
-            LstRgb.SelectionChanged += (s, e) =>
+            ScrollViewer.SetHorizontalScrollBarVisibility(LstRgb, ScrollBarVisibility.Disabled);
+
+            Border descBox = new Border { Background = H("#0E1628"), BorderBrush = H("#1E2D4B"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 8) };
+            TextBlock lblRgbDesc = new TextBlock
             {
-                int idx = LstRgb.SelectedIndex;
-                if (idx >= 0 && idx < FilteredRgb.Count)
-                {
-                    var ef = FilteredRgb[idx];
-                    lblRgbDesc.Text = string.Format("✨ {0}  —  {1}", ef.Name, string.IsNullOrEmpty(ef.Description) ? "Doğrulanmış donanım efekti." : ef.Description);
-                    int br = (int)SlRgbBright.Value, sp = (int)SlRgbSpeed.Value;
-                    int selTgt = CmbRgbTarget != null ? CmbRgbTarget.SelectedIndex : 0;
-                    OpenRgbDeviceInfo chosenDev = (selTgt > 0 && selTgt - 1 < DiscoveredRgbDevices.Count) ? DiscoveredRgbDevices[selTgt - 1] : null;
-                    ThreadPool.QueueUserWorkItem(_ =>
-                    {
-                        string msg;
-                        if (chosenDev != null && !chosenDev.IsDirectTirus)
-                            msg = OpenRgbSdkClient.ApplyEffect(ef, br, sp, chosenDev.Index);
-                        else
-                            msg = TirusRgbLibrary.Apply(ef, br, sp);
-                        if (!string.IsNullOrEmpty(msg))
-                            Dispatcher.BeginInvoke(new Action(() => LblRgbStatus.Text = msg));
-                    });
-                }
+                Text = "Listeden bir efekt seç — renk paleti ve detaylı açıklaması burada görünür, klavyene anında uygulanır.",
+                FontSize = 11, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap
             };
-            p.Children.Add(LstRgb);
-            p.Children.Add(lblRgbDesc);
+            descBox.Child = lblRgbDesc;
 
-            // Interactive Universal Per-Key Keyboard RGB Designer (%60, %65, %70, %75, %80 TKL, %96/%98, %100/%105 + Auto-Detect + Full OpenRGB SDK!)
-            StackPanel spPerKey;
-            p.Children.Add(MinimalRow(out spPerKey));
-            spPerKey.Children.Add(new TextBlock { Text = "🎨 Evrensel Tuş-Tuş (Per-Key) Klavye RGB Editörü (%60 – %105)", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
-            spPerKey.Children.Add(new TextBlock { Text = "Takılı klavyenin boyutunu otomatik algılar (%60, %65, %70, %75, %80 TKL, %96/%98, %100/%105). Rengi seç, istediğin tuşlara tıkla ve doğrudan klavyene (Tirus HID / OpenRGB SDK) gönder!", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-
-            DockPanel layBar = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            ComboBox cmbKbLayout = new ComboBox { Height = 26, Width = 250, FontSize = 11, Margin = new Thickness(0, 0, 8, 0) };
-            foreach (var ld in UniversalKeyboardLayouts.All) cmbKbLayout.Items.Add(ld.Name);
-            Button bAutoOr = new Button { Content = "⚡ OpenRGB Otomatik Kur & Bağla", Padding = new Thickness(9, 4, 9, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.4, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
-            bAutoOr.Click += (snd, ev) =>
+            Action<RgbEffectDef> applySelectedEffect = (ef) =>
             {
-                bAutoOr.IsEnabled = false;
-                LblRgbStatus.Text = "⏳ OpenRGB SDK başlatılıyor / kuruluyor...";
+                if (ef == null) return;
+                ActiveRgbEffect = ef;
+                lblRgbDesc.Text = string.Format("✨ {0}  [{1}]  —  {2}", ef.Name, ef.Category, string.IsNullOrEmpty(ef.Description) ? "Doğrulanmış donanım efekti." : ef.Description);
+                int br = SlRgbBright != null ? (int)SlRgbBright.Value : 4;
+                int sp = SlRgbSpeed != null ? (int)SlRgbSpeed.Value : 3;
+                int selTgt = CmbRgbTarget != null ? CmbRgbTarget.SelectedIndex : 0;
+                OpenRgbDeviceInfo chosenDev = (selTgt > 0 && selTgt - 1 < DiscoveredRgbDevices.Count) ? DiscoveredRgbDevices[selTgt - 1] : null;
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
-                    string res = OpenRgbSdkClient.DownloadAndStartOpenRgb();
-                    var devs = OpenRgbSdkClient.ListAllDevices();
-                    Dispatcher.BeginInvoke(new Action(() =>
+                    string msg;
+                    if (chosenDev != null && !chosenDev.IsDirectTirus)
+                        msg = OpenRgbSdkClient.ApplyEffect(ef, br, sp, chosenDev.Index);
+                    else
                     {
-                        bAutoOr.IsEnabled = true;
-                        LblRgbStatus.Text = res;
-                        ShowQuickToast("OpenRGB SDK Hazır ✓");
-                    }));
+                        msg = TirusRgbLibrary.Apply(ef, br, sp);
+                        if (selTgt == 0 && TirusRgbLibrary.HasTirusHardware() && OpenRgbSdkClient.IsServerUp())
+                            OpenRgbSdkClient.ApplyEffect(ef, br, sp, -1);
+                    }
+                    if (!string.IsNullOrEmpty(msg))
+                        Dispatcher.BeginInvoke(new Action(() => LblRgbStatus.Text = msg));
                 });
             };
-            DockPanel.SetDock(bAutoOr, Dock.Right);
-            layBar.Children.Add(bAutoOr);
-            layBar.Children.Add(new TextBlock { Text = "Klavye Düzeni: ", FontSize = 11, Foreground = H("#CBD5E1"), VerticalAlignment = VerticalAlignment.Center });
-            layBar.Children.Add(cmbKbLayout);
-            spPerKey.Children.Add(layBar);
+
+            LstRgb.SelectionChanged += (s, e) =>
+            {
+                if (SuppressRgbListSelection) return;
+                int idx = LstRgb.SelectedIndex;
+                if (idx >= 0 && idx < FilteredRgb.Count) applySelectedEffect(FilteredRgb[idx]);
+            };
+            spRgbStudio.Children.Add(LstRgb);
+            spRgbStudio.Children.Add(descBox);
+
+            // Brightness & Speed Sliders RIGHT HERE (live re-apply active effect!)
+            Grid slGrid = new Grid();
+            slGrid.ColumnDefinitions.Add(new ColumnDefinition()); slGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            StackPanel s1 = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
+            TextBlock tbBrVal = new TextBlock { Text = "Parlaklık: %100 (4/4)", FontSize = 10.8, FontWeight = FontWeights.SemiBold, Foreground = H("#CBD5E1") };
+            SlRgbBright = new Slider { Minimum = 0, Maximum = 4, Value = 4, TickFrequency = 1, IsSnapToTickEnabled = true };
+            SlRgbBright.ValueChanged += (s, e) =>
+            {
+                int v = (int)SlRgbBright.Value;
+                tbBrVal.Text = "Parlaklık: %" + (v * 25) + " (" + v + "/4)";
+                if (ActiveRgbEffect != null) applySelectedEffect(ActiveRgbEffect);
+            };
+            s1.Children.Add(tbBrVal); s1.Children.Add(SlRgbBright);
+            Grid.SetColumn(s1, 0);
+
+            StackPanel s2 = new StackPanel { Margin = new Thickness(10, 0, 0, 0) };
+            TextBlock tbSpVal = new TextBlock { Text = "Animasyon Hızı: 4 / 4", FontSize = 10.8, FontWeight = FontWeights.SemiBold, Foreground = H("#CBD5E1") };
+            SlRgbSpeed = new Slider { Minimum = 0, Maximum = 4, Value = 4, TickFrequency = 1, IsSnapToTickEnabled = true };
+            SlRgbSpeed.ValueChanged += (s, e) =>
+            {
+                int v = (int)SlRgbSpeed.Value;
+                tbSpVal.Text = "Animasyon Hızı: " + v + " / 4";
+                if (ActiveRgbEffect != null && ActiveRgbEffect.Category == "Animasyon") applySelectedEffect(ActiveRgbEffect);
+            };
+            s2.Children.Add(tbSpVal); s2.Children.Add(SlRgbSpeed);
+            Grid.SetColumn(s2, 1);
+
+            slGrid.Children.Add(s1); slGrid.Children.Add(s2);
+            spRgbStudio.Children.Add(slGrid);
+
+            // =========================================================================
+            // 3) UNIVERSAL PER-KEY KEYBOARD RGB DESIGNER (%60 – %105 + 20-Color Palette!)
+            // =========================================================================
+            StackPanel spPerKey;
+            p.Children.Add(MinimalRow(out spPerKey));
+            DockPanel pkHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            ComboBox cmbKbLayout = new ComboBox { Height = 26, Width = 235, FontSize = 10.8 };
+            foreach (var ld in UniversalKeyboardLayouts.All) cmbKbLayout.Items.Add(ld.Name);
+            DockPanel.SetDock(cmbKbLayout, Dock.Right);
+            pkHdr.Children.Add(cmbKbLayout);
+            pkHdr.Children.Add(new TextBlock { Text = "🎨 Evrensel Tuş-Tuş (Per-Key) Klavye RGB Editörü (%60 – %105)", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) });
+            spPerKey.Children.Add(pkHdr);
+            spPerKey.Children.Add(new TextBlock { Text = "Klavye boyutunu otomatik algılar. 20 renkten fırçanı seç, tuşlara tıkla ve tek tıkla klavyene gönder!", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
 
             byte[,] perKeyColors = new byte[120, 3];
             for (int ki = 0; ki < 120; ki++) { perKeyColors[ki, 0] = 255; perKeyColors[ki, 1] = 255; perKeyColors[ki, 2] = 255; }
@@ -2980,13 +2985,23 @@ namespace SistemMonitoru
             WrapPanel paletteBar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             string[,] pal = {
                 { "Kırmızı", "#FF0028", "255", "0", "40" },
-                { "Turkuaz", "#00E5FF", "0", "229", "255" },
-                { "Yeşil", "#00FF55", "0", "255", "85" },
-                { "Mor", "#A855F7", "168", "85", "247" },
-                { "Altın", "#FFB800", "255", "184", "0" },
-                { "Pembe", "#FF3CA8", "255", "60", "168" },
-                { "Mavi", "#2563EB", "37", "99", "235" },
+                { "Mercan", "#FF5A5F", "255", "90", "95" },
                 { "Turuncu", "#FF6B00", "255", "107", "0" },
+                { "Altın", "#FFB800", "255", "184", "0" },
+                { "Sarı", "#FFE600", "255", "230", "0" },
+                { "Lime", "#84CC16", "132", "204", "22" },
+                { "Yeşil", "#00FF55", "0", "255", "85" },
+                { "Zümrüt", "#10E88A", "16", "232", "138" },
+                { "Nane", "#00F5D4", "0", "245", "212" },
+                { "Turkuaz", "#00E5FF", "0", "229", "255" },
+                { "Gök Mavisi", "#38BDF8", "56", "189", "248" },
+                { "Mavi", "#2563EB", "37", "99", "235" },
+                { "İndigo", "#6366F1", "99", "102", "241" },
+                { "Mor", "#A855F7", "168", "85", "247" },
+                { "Lavanta", "#C084FC", "192", "132", "252" },
+                { "Pembe", "#FF3CA8", "255", "60", "168" },
+                { "Fuşya", "#F43F5E", "244", "63", "94" },
+                { "Sıcak Beyaz", "#FFE1B0", "255", "225", "176" },
                 { "Beyaz", "#FFFFFF", "255", "255", "255" },
                 { "Kapalı", "#1A2030", "0", "0", "0" }
             };
@@ -2998,7 +3013,7 @@ namespace SistemMonitoru
                 byte pr = byte.Parse(pal[pi, 2]), pg = byte.Parse(pal[pi, 3]), pb = byte.Parse(pal[pi, 4]);
                 Button cb = new Button
                 {
-                    Content = "", Width = 22, Height = 22, Margin = new Thickness(0, 0, 5, 4),
+                    Content = "", Width = 20, Height = 20, Margin = new Thickness(0, 0, 4, 4),
                     Background = H(pHex), BorderBrush = H("#334155"), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = pName
                 };
                 cb.Click += (snd, ev) =>
@@ -3062,7 +3077,6 @@ namespace SistemMonitoru
             int initLay = UniversalKeyboardLayouts.AutoDetectLayoutIndex("", 0);
             cmbKbLayout.SelectedIndex = initLay;
 
-            // Async auto-detect exact keyboard size from connected USB HID / OpenRGB LED count!
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
@@ -3136,12 +3150,12 @@ namespace SistemMonitoru
             spPerKey.Children.Add(pkActions);
 
             // =========================================================================
-            // MULTI-DEVICE VISUAL ZONE RGB STUDIO (Mouse + Kulaklık + Kasa Fanları & RAM + Monitör Arkası & Canlı Ambilight)
+            // 4) MULTI-DEVICE VISUAL ZONE RGB STUDIO & LIVE AMBILIGHT + PER-DEVICE LIST
             // =========================================================================
             StackPanel spMultiZone;
             p.Children.Add(MinimalRow(out spMultiZone));
-            spMultiZone.Children.Add(new TextBlock { Text = "Tüm Donanımlar Bölge RGB & Monitör Arkası Ambilight Stüdyosu", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#E6EEFF"), Margin = new Thickness(0, 0, 0, 3) });
-            spMultiZone.Children.Add(new TextBlock { Text = "Mouse, Kulaklık, Kasa Fanları / RAM / Anakart ve Monitör Arkası LED şeritlerinin her bölgesine ayrı renk ata veya canlı ekran Ambilight'ı başlat.", FontSize = 10.6, Foreground = H("#8F9DB8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+            spMultiZone.Children.Add(new TextBlock { Text = "Tüm Donanımlar Bölge RGB & Monitör Arkası Ambilight Stüdyosu", FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H("#E6EEFF"), Margin = new Thickness(0, 0, 0, 3) });
+            spMultiZone.Children.Add(new TextBlock { Text = "Mouse, Kulaklık, Kasa Fanları / RAM / Anakart ve Monitör Arkası LED şeritlerinin her bölgesine ayrı renk ata veya canlı ekran Ambilight'ı başlat.", FontSize = 10.5, Foreground = H("#8F9DB8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
 
             string[] mzCats = { "Mouse", "Kulaklık", "Kasa & Fan", "Monitör Arkası" };
             string[][] mzZones = new string[][] {
@@ -3178,9 +3192,9 @@ namespace SistemMonitoru
                     int lum0 = (r0 * 299 + g0 * 587 + b0 * 114) / 1000;
                     Button zb = new Button
                     {
-                        Content = zNames[zi], Padding = new Thickness(11, 7, 11, 7), Margin = new Thickness(0, 0, 6, 6),
+                        Content = zNames[zi], Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 6),
                         Background = new MediaBrush(MediaColor.FromRgb(r0, g0, b0)), Foreground = lum0 > 130 ? H("#06101B") : MediaBrushes.White,
-                        BorderBrush = H("#334155"), BorderThickness = new Thickness(1), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
+                        BorderBrush = H("#334155"), BorderThickness = new Thickness(1), FontSize = 10.4, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
                     };
                     zb.Click += (snd, ev) =>
                     {
@@ -3196,7 +3210,7 @@ namespace SistemMonitoru
             for (int ti = 0; ti < 4; ti++)
             {
                 int capT = ti;
-                Button tb = new Button { Content = mzCats[ti], Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(0, 0, 6, 4), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                Button tb = new Button { Content = mzCats[ti], Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(0, 0, 6, 4), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
                 tb.Click += (snd, ev) => renderMzZones(capT);
                 mzTabBtns[ti] = tb;
                 mzTabs.Children.Add(tb);
@@ -3246,40 +3260,67 @@ namespace SistemMonitoru
             spMultiZone.Children.Add(mzActions);
             spMultiZone.Children.Add(lblMzStat);
 
-            StackPanel spSl;
-            p.Children.Add(MinimalRow(out spSl));
-            Grid g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition());
-            StackPanel s1 = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
-            s1.Children.Add(new TextBlock { Text = "Parlaklık (0-4)", FontSize = 11, Foreground = H("#8F9DB8") });
-            SlRgbBright = new Slider { Minimum = 0, Maximum = 4, Value = 4, TickFrequency = 1, IsSnapToTickEnabled = true };
-            s1.Children.Add(SlRgbBright);
-            Grid.SetColumn(s1, 0);
+            // Connected RGB Devices Per-Device Quick Control
+            StackPanel spRgbDevs;
+            p.Children.Add(MinimalRow(out spRgbDevs));
+            spRgbDevs.Children.Add(new TextBlock { Text = "Bağlı RGB Cihazlar (Tek Tek Hızlı Renk & Parlaklık)", FontSize = 12.2, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF"), Margin = new Thickness(0, 0, 0, 6) });
+            PanelRgbDevices = new StackPanel();
+            PanelRgbDevices.Children.Add(new TextBlock { Text = "RGB cihazları taranıyor...", FontSize = 11, Foreground = H("#7A8AA8") });
+            spRgbDevs.Children.Add(PanelRgbDevices);
 
-            StackPanel s2 = new StackPanel { Margin = new Thickness(8, 0, 0, 0) };
-            s2.Children.Add(new TextBlock { Text = "Animasyon Hızı (0-4)", FontSize = 11, Foreground = H("#8F9DB8") });
-            SlRgbSpeed = new Slider { Minimum = 0, Maximum = 4, Value = 4, TickFrequency = 1, IsSnapToTickEnabled = true };
-            s2.Children.Add(SlRgbSpeed);
-            Grid.SetColumn(s2, 1);
-
-            g.Children.Add(s1); g.Children.Add(s2);
-            spSl.Children.Add(g);
             RefreshRgbList();
         }
 
         private void RefreshRgbList()
         {
             if (LstRgb == null) return;
-            string q = (TxtRgbSearch != null ? TxtRgbSearch.Text : "").Trim().ToLowerInvariant();
-            FilteredRgb.Clear();
-            LstRgb.Items.Clear();
-            foreach (var ef in TirusRgbLibrary.All)
+            SuppressRgbListSelection = true;
+            try
             {
-                if (RgbCatFilter != "Tümü" && ef.Category != RgbCatFilter) continue;
-                if (q.Length > 0 && !ef.Name.ToLowerInvariant().Contains(q)) continue;
-                FilteredRgb.Add(ef);
-                LstRgb.Items.Add(ef.Name);
+                string q = (TxtRgbSearch != null ? TxtRgbSearch.Text : "").Trim().ToLowerInvariant();
+                FilteredRgb.Clear();
+                LstRgb.Items.Clear();
+                foreach (var ef in TirusRgbLibrary.All)
+                {
+                    if (RgbCatFilter != "Tümü" && ef.Category != RgbCatFilter) continue;
+                    if (q.Length > 0 && !ef.Name.ToLowerInvariant().Contains(q) && !ef.Description.ToLowerInvariant().Contains(q) && !ef.Category.ToLowerInvariant().Contains(q)) continue;
+                    FilteredRgb.Add(ef);
+
+                    // Rich visual row with 3-color live gradient swatch + effect name + category tag!
+                    DockPanel row = new DockPanel { LastChildFill = true };
+                    Border swatch = new Border
+                    {
+                        Width = 42, Height = 14, CornerRadius = new CornerRadius(7), Margin = new Thickness(0, 0, 10, 0),
+                        BorderBrush = H("#334155"), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center
+                    };
+                    var lgb = new System.Windows.Media.LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0.5), EndPoint = new System.Windows.Point(1, 0.5) };
+                    lgb.GradientStops.Add(new System.Windows.Media.GradientStop(MediaColor.FromRgb(ef.R1, ef.G1, ef.B1), 0.0));
+                    lgb.GradientStops.Add(new System.Windows.Media.GradientStop(MediaColor.FromRgb(ef.R2, ef.G2, ef.B2), 0.5));
+                    lgb.GradientStops.Add(new System.Windows.Media.GradientStop(MediaColor.FromRgb(ef.R3, ef.G3, ef.B3), 1.0));
+                    swatch.Background = lgb;
+                    DockPanel.SetDock(swatch, Dock.Left);
+
+                    Border catBadge = new Border
+                    {
+                        Background = H("#16233A"), CornerRadius = new CornerRadius(5), Padding = new Thickness(7, 2, 7, 2),
+                        Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center
+                    };
+                    catBadge.Child = new TextBlock { Text = ef.Category, FontSize = 9.5, FontWeight = FontWeights.SemiBold, Foreground = H("#7DD3FC") };
+                    DockPanel.SetDock(catBadge, Dock.Right);
+
+                    row.Children.Add(swatch);
+                    row.Children.Add(catBadge);
+                    row.Children.Add(new TextBlock
+                    {
+                        Text = ef.Name, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = H("#E6EEFF"),
+                        TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center
+                    });
+                    LstRgb.Items.Add(row);
+                }
+                if (LblRgbCount != null)
+                    LblRgbCount.Text = FilteredRgb.Count + " / " + TirusRgbLibrary.All.Count + " efekt";
             }
+            finally { SuppressRgbListSelection = false; }
         }
 
         private void BuildMouseTab(StackPanel p)
@@ -8173,7 +8214,7 @@ namespace SistemMonitoru
                         return;
                     }
 
-                    string[] swatchHex = { "#FF1E42", "#FF7A00", "#FFD600", "#10E88A", "#00E5FF", "#3B82F6", "#A855F7", "#FF2EC4", "#FFFFFF" };
+                    string[] swatchHex = { "#FF1E42", "#FF5A5F", "#FF7A00", "#FFB800", "#FFE600", "#10E88A", "#00F5D4", "#00E5FF", "#38BDF8", "#3B82F6", "#6366F1", "#A855F7", "#FF2EC4", "#FFFFFF" };
                     foreach (var d in devs)
                     {
                         var capDev = d;

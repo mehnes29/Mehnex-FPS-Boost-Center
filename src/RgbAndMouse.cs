@@ -192,16 +192,16 @@ namespace SistemMonitoru
     }
     #endregion
 
-    #region 204-Effect Tirus HE80 RGB Engine (120 HW 100FPS + 60 Static 83-Key + 24 Music)
+    #region 160-Effect Universal RGB Engine (28 HW Anim + 28 Game + 44 Neon/Grad + 24 Anime/Team + 20 Solid + 16 Music EQ)
     internal class RgbEffectDef
     {
         public int Id;
-        public string Category; // "Animasyon" | "Tema" | "Müzik"
+        public string Category; // "Animasyon" | "Oyun" | "Neon & Gradyan" | "Anime & Takım" | "Tek Renk" | "Müzik EQ"
         public string Name;
         public string Description;
         public byte HwMode, HwOpt;
         public byte R1, G1, B1, R2, G2, B2, R3, G3, B3;
-        public int ThemeStyle; // 0=horiz grad, 1=vert grad, 2=diag grad, 3=gaming cluster, 4=radial, 5=dual split
+        public int ThemeStyle; // 0=horiz grad, 1=vert grad, 2=diag grad, 3=gaming cluster, 4=radial, 5=dual split, 6=solid
         public float MusicSens;
     }
 
@@ -227,20 +227,36 @@ namespace SistemMonitoru
             List<RgbEffectDef> list = new List<RgbEffectDef>();
             int id = 1;
 
-            // 1) 12 Doğrulanmış Donanım Animasyonu (Adı neyse birebir o renk & efekt yanar!)
+            // 1) 28 Doğrulanmış Donanım Animasyonu (Adı neyse birebir o renk & efekt yanar!)
             object[,] anims = {
-                { "Gökkuşağı Dalga", "Tüm tuşlar boyunca soldan sağa akıcı gökkuşağı renk dalgası.", (byte)0x04, (byte)0x08, (byte)255, (byte)0, (byte)128 },
-                { "Neon Renk Döngüsü", "Tüm klavye eşzamanlı olarak tüm RGB spektrumunda yumuşak geçiş yapar.", (byte)0x03, (byte)0x08, (byte)0, (byte)220, (byte)255 },
-                { "Nefes — Buz Turkuaz", "Tüm tuşlar buz turkuaz renkte yavaşça parlayıp sönerek nefes alır.", (byte)0x02, (byte)0x07, (byte)0, (byte)215, (byte)255 },
-                { "Nefes — Kan Kırmızısı", "Tüm tuşlar derin kırmızı renkte nefes alma efekti verir.", (byte)0x02, (byte)0x07, (byte)255, (byte)10, (byte)20 },
-                { "Nefes — Matrix Yeşili", "Tüm tuşlar parlak Matrix yeşili renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)0, (byte)255, (byte)65 },
-                { "Nefes — Cyberpunk Mor", "Tüm tuşlar neon mor renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)165, (byte)0, (byte)255 },
-                { "Su Dalgası — Gökkuşağı", "Bastığın tuştan dışa doğru yayılan gökkuşağı su dalgası efekti.", (byte)0x05, (byte)0x08, (byte)0, (byte)220, (byte)255 },
-                { "Tepkili Işık — Buz Turkuaz", "Yalnızca bastığın tuş buz turkuaz yanar ve yumuşakça söner.", (byte)0x08, (byte)0x07, (byte)0, (byte)220, (byte)255 },
-                { "Yağmur Damlası — Neon", "Tuşların üzerinde rastgele parlayan renkli yağmur damlası efekti.", (byte)0x06, (byte)0x08, (byte)0, (byte)220, (byte)255 },
-                { "Sabit Işık — Saf Beyaz", "Tüm klavye sıfır titreşimle net saf beyaz yanar (okuma & çalışma için ideal).", (byte)0x01, (byte)0x07, (byte)255, (byte)255, (byte)255 },
-                { "Sabit Işık — Buz Turkuaz", "Tüm klavye sabit, parlak buz turkuaz yanar.", (byte)0x01, (byte)0x07, (byte)0, (byte)215, (byte)255 },
-                { "Sabit Işık — Kan Kırmızısı", "Tüm klavye sabit derin kırmızı yanar (gece göz yormaz).", (byte)0x01, (byte)0x07, (byte)255, (byte)15, (byte)20 }
+                { "Gökkuşağı Dalga", "Tüm tuşlar boyunca soldan sağa akıcı gökkuşağı renk dalgası.", (byte)0x04, (byte)0x08, (byte)255, (byte)0, (byte)128, (byte)0, (byte)230, (byte)255, (byte)16, (byte)232, (byte)138 },
+                { "Neon Renk Döngüsü", "Tüm klavye eşzamanlı olarak tüm RGB spektrumunda yumuşak geçiş yapar.", (byte)0x03, (byte)0x08, (byte)0, (byte)220, (byte)255, (byte)168, (byte)85, (byte)247, (byte)255, (byte)46, (byte)196 },
+                { "Su Dalgası — Gökkuşağı", "Bastığın tuştan dışa doğru yayılan gökkuşağı su dalgası efekti.", (byte)0x05, (byte)0x08, (byte)255, (byte)60, (byte)130, (byte)0, (byte)220, (byte)255, (byte)130, (byte)255, (byte)80 },
+                { "Su Dalgası — Buz Turkuaz", "Bastığın tuştan buz turkuaz dalgalar yayılır.", (byte)0x05, (byte)0x07, (byte)0, (byte)225, (byte)255, (byte)0, (byte)150, (byte)255, (byte)160, (byte)245, (byte)255 },
+                { "Su Dalgası — Kan Kırmızısı", "Bastığın tuştan koyu kızıl enerji dalgası yayılır.", (byte)0x05, (byte)0x07, (byte)255, (byte)15, (byte)30, (byte)200, (byte)0, (byte)20, (byte)255, (byte)90, (byte)60 },
+                { "Su Dalgası — Neon Mor", "Bastığın tuştan siber mor ışık halkası yayılır.", (byte)0x05, (byte)0x07, (byte)175, (byte)30, (byte)255, (byte)120, (byte)0, (byte)220, (byte)255, (byte)80, (byte)220 },
+                { "Tepkili Işık — Buz Turkuaz", "Yalnızca bastığın tuş buz turkuaz yanar ve yumuşakça söner.", (byte)0x08, (byte)0x07, (byte)0, (byte)220, (byte)255, (byte)0, (byte)220, (byte)255, (byte)0, (byte)120, (byte)180 },
+                { "Tepkili Işık — Kan Kırmızısı", "Yalnızca bastığın tuş parlak kırmızı yanar ve söner.", (byte)0x08, (byte)0x07, (byte)255, (byte)15, (byte)30, (byte)255, (byte)15, (byte)30, (byte)160, (byte)0, (byte)20 },
+                { "Tepkili Işık — Matrix Yeşili", "Yalnızca bastığın tuş Matrix yeşili yanar ve söner.", (byte)0x08, (byte)0x07, (byte)0, (byte)255, (byte)70, (byte)0, (byte)255, (byte)70, (byte)0, (byte)140, (byte)40 },
+                { "Tepkili Işık — Altın Sarısı", "Bastığın tuş sıcak altın sarısı parlayıp söner.", (byte)0x08, (byte)0x07, (byte)255, (byte)190, (byte)0, (byte)255, (byte)190, (byte)0, (byte)180, (byte)110, (byte)0 },
+                { "Tepkili Işık — Neon Pembe", "Bastığın tuş canlı neon pembe yanar ve söner.", (byte)0x08, (byte)0x07, (byte)255, (byte)40, (byte)175, (byte)255, (byte)40, (byte)175, (byte)180, (byte)0, (byte)110 },
+                { "Tepkili Işık — Saf Beyaz", "Bastığın tuş saf kristal beyaz parlayıp söner.", (byte)0x08, (byte)0x07, (byte)255, (byte)255, (byte)255, (byte)220, (byte)235, (byte)255, (byte)150, (byte)175, (byte)210 },
+                { "Yağmur Damlası — Gökkuşağı", "Tuşların üzerinde rastgele parlayan çok renkli yağmur damlası efekti.", (byte)0x06, (byte)0x08, (byte)0, (byte)220, (byte)255, (byte)255, (byte)50, (byte)180, (byte)80, (byte)255, (byte)130 },
+                { "Yağmur Damlası — Buz Mavisi", "Kış yağmuru gibi buz mavisi parlayan rastgele tuş damlaları.", (byte)0x06, (byte)0x07, (byte)30, (byte)185, (byte)255, (byte)0, (byte)120, (byte)255, (byte)180, (byte)240, (byte)255 },
+                { "Yağmur Damlası — Matrix Yeşili", "Dijital kod yağmuru gibi yeşil parlayan rastgele tuşlar.", (byte)0x06, (byte)0x07, (byte)0, (byte)255, (byte)65, (byte)0, (byte)180, (byte)45, (byte)110, (byte)255, (byte)130 },
+                { "Yağmur Damlası — Sakura Pembe", "Düşen kiraz çiçeği yaprakları gibi pembe-beyaz parıltı.", (byte)0x06, (byte)0x07, (byte)255, (byte)115, (byte)185, (byte)255, (byte)175, (byte)215, (byte)255, (byte)230, (byte)245 },
+                { "Nefes — Buz Turkuaz", "Tüm tuşlar buz turkuaz renkte yavaşça parlayıp sönerek nefes alır.", (byte)0x02, (byte)0x07, (byte)0, (byte)215, (byte)255, (byte)0, (byte)215, (byte)255, (byte)0, (byte)110, (byte)160 },
+                { "Nefes — Kan Kırmızısı", "Tüm tuşlar derin kırmızı renkte nefes alma efekti verir.", (byte)0x02, (byte)0x07, (byte)255, (byte)10, (byte)20, (byte)255, (byte)10, (byte)20, (byte)140, (byte)0, (byte)15 },
+                { "Nefes — Matrix Yeşili", "Tüm tuşlar parlak Matrix yeşili renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)0, (byte)255, (byte)65, (byte)0, (byte)255, (byte)65, (byte)0, (byte)130, (byte)35 },
+                { "Nefes — Cyberpunk Mor", "Tüm tuşlar neon mor renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)165, (byte)0, (byte)255, (byte)165, (byte)0, (byte)255, (byte)90, (byte)0, (byte)160 },
+                { "Nefes — Altın Sarısı", "Tüm tuşlar lüks altın sarısı renkte yumuşakça nefes alır.", (byte)0x02, (byte)0x07, (byte)255, (byte)185, (byte)0, (byte)255, (byte)185, (byte)0, (byte)160, (byte)100, (byte)0 },
+                { "Nefes — Neon Pembe", "Tüm tuşlar canlı neon pembe renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)255, (byte)35, (byte)165, (byte)255, (byte)35, (byte)165, (byte)160, (byte)15, (byte)100 },
+                { "Nefes — Derin Mavi", "Tüm tuşlar sakin okyanus mavisi renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)20, (byte)110, (byte)255, (byte)20, (byte)110, (byte)255, (byte)10, (byte)50, (byte)160 },
+                { "Nefes — Magma Turuncu", "Tüm tuşlar sıcak ateş turuncusu renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)255, (byte)90, (byte)0, (byte)255, (byte)90, (byte)0, (byte)170, (byte)40, (byte)0 },
+                { "Nefes — Zümrüt Yeşili", "Tüm tuşlar derin zümrüt yeşili renkte nefes alır.", (byte)0x02, (byte)0x07, (byte)16, (byte)232, (byte)138, (byte)16, (byte)232, (byte)138, (byte)5, (byte)120, (byte)75 },
+                { "Nefes — Saf Beyaz", "Tüm tuşlar kristal beyaz renkte sakin nefes alır.", (byte)0x02, (byte)0x07, (byte)255, (byte)255, (byte)255, (byte)215, (byte)225, (byte)245, (byte)140, (byte)155, (byte)185 },
+                { "Nefes — Gökkuşağı Geçiş", "Her nefeste farklı bir RGB rengine geçen akıcı nefes alma efekti.", (byte)0x02, (byte)0x08, (byte)255, (byte)0, (byte)128, (byte)0, (byte)220, (byte)255, (byte)255, (byte)200, (byte)0 },
+                { "Yıldız Parıltısı — Gökkuşağı", "Gece gökyüzü gibi rastgele parlayıp sönen yıldız ışığı efekti.", (byte)0x09, (byte)0x08, (byte)255, (byte)220, (byte)120, (byte)120, (byte)220, (byte)255, (byte)255, (byte)120, (byte)220 }
             };
             for (int i = 0; i < anims.GetLength(0); i++)
             {
@@ -250,16 +266,47 @@ namespace SistemMonitoru
                     Name = string.Format("{0}. {1}", id - 1, (string)anims[i, 0]),
                     Description = (string)anims[i, 1],
                     HwMode = (byte)anims[i, 2], HwOpt = (byte)anims[i, 3],
-                    R1 = (byte)anims[i, 4], G1 = (byte)anims[i, 5], B1 = (byte)anims[i, 6]
+                    R1 = (byte)anims[i, 4], G1 = (byte)anims[i, 5], B1 = (byte)anims[i, 6],
+                    R2 = (byte)anims[i, 7], G2 = (byte)anims[i, 8], B2 = (byte)anims[i, 9],
+                    R3 = (byte)anims[i, 10], G3 = (byte)anims[i, 11], B3 = (byte)anims[i, 12]
                 });
             }
 
-            // 2) 18 Birebir 83-Tuş Özel Tema (Her tuşun RGB kodu doğrudan donanıma yazılır — %100 renk doğruluğu!)
-            object[,] themes = {
-                { "WASD Kırmızı + Saf Beyaz", "WASD, ESC ve ok tuşları parlak kırmızı; diğer tüm tuşlar saf beyaz yanar.", 3, 255,255,255, 255,0,20, 255,0,20 },
-                { "FPS Pro Altın WASD", "WASD ve oyun tuşları altın sarısı; gövde serin buz beyazı yanar.", 3, 195,220,255, 255,180,0, 255,180,0 },
-                { "Valorant Kırmızı-Koyu", "WASD parlak Valorant kırmızısı; diğer tuşlar koyu grafit/beyaz vurgulu.", 3, 45,50,70, 255,30,60, 255,255,255 },
-                { "CS2 Turuncu-Siyah", "WASD parlak CS2 turuncusu; diğer tuşlar hafif sıcak tonlu karanlık mod.", 3, 40,45,65, 255,130,0, 255,210,80 },
+            // 2) 28 Oyun & E-Spor Profili (WASD / ESC / Oyun Tuş Vurgulu — %100 renk doğruluğu!)
+            object[,] games = {
+                { "Valorant — Kırmızı & Grafit", "WASD ve ESC parlak Valorant kırmızısı; gövde koyu grafit vurgulu.", 3, 38,44,64, 255,30,65, 255,255,255 },
+                { "Valorant — Jett Buz Rüzgarı", "WASD buz beyazı-turkuaz; gövde derin rüzgar mavisi.", 3, 25,65,130, 140,245,255, 255,255,255 },
+                { "CS2 — Turuncu & Siyah", "WASD parlak CS2 turuncusu; diğer tuşlar koyu taktik mod.", 3, 35,40,58, 255,130,0, 255,210,80 },
+                { "CS2 — CT Mavi & Altın", "WASD altın sarısı; gövde Counter-Terrorist gece mavisi.", 3, 18,55,135, 255,195,0, 140,210,255 },
+                { "FPS Pro — Kırmızı WASD + Beyaz", "WASD, ESC ve ok tuşları parlak kırmızı; diğer tüm tuşlar saf beyaz.", 3, 255,255,255, 255,0,25, 255,0,25 },
+                { "FPS Pro — Altın WASD + Buz", "WASD ve oyun tuşları altın sarısı; gövde serin buz beyazı.", 3, 195,225,255, 255,180,0, 255,180,0 },
+                { "GTA V — Los Santos Gün Batımı", "Los Santos palmiye günbatımı turuncu → pembe → mor gradyanı.", 0, 255,140,20, 255,45,130, 115,30,220 },
+                { "GTA VI — Vice City Neon", "Vice City ikonik neon pembe → sıcak sarı → turkuaz geçişi.", 0, 255,30,155, 255,190,40, 0,235,255 },
+                { "League of Legends — Hextech", "WASD/QWER parlayan Hextech altın; gövde derin sihirdar mavisi.", 3, 15,50,115, 255,195,45, 0,215,255 },
+                { "Fortnite — Savaş Otobüsü", "WASD parlak turkuaz; gövde Fortnite neon mor.", 3, 110,30,210, 0,235,255, 255,215,0 },
+                { "Apex Legends — Kızıl & Beyaz", "WASD Apex kırmızısı; gövde temiz buz beyazı.", 3, 225,235,245, 235,20,40, 255,80,80 },
+                { "PUBG — Altın Tava & Taktik", "WASD parlak PUBG sarısı; gövde koyu askeri gri.", 3, 45,50,55, 255,195,0, 255,140,0 },
+                { "CoD Warzone — Gece Görüşü", "WASD fosforlu taktik yeşil; gövde koyu gece yeşili.", 3, 15,55,30, 0,255,95, 255,140,0 },
+                { "Rainbow Six Siege — Operatör", "WASD parlak taktik sarı; gövde soğuk çelik beyazı.", 3, 170,185,210, 255,210,0, 255,255,255 },
+                { "Minecraft — Çimen & Elmas", "Üst sıra elmas turkuazı, orta çimen yeşili, alt toprak kahvesi.", 1, 0,225,255, 45,210,55, 135,85,40 },
+                { "Cyberpunk 2077 — Night City", "WASD siber turkuaz; gövde ikonik Cyberpunk neon sarısı.", 3, 245,210,0, 0,240,255, 255,0,110 },
+                { "Red Dead Redemption 2", "Üstten alta RDR2 vahşi batı kızılı ve sıcak kehribar geçişi.", 1, 220,15,20, 175,45,10, 255,175,40 },
+                { "Elden Ring — Altın Ağaç", "WASD parlayan Erdtree altını; gövde karanlık gölge tonu.", 3, 45,38,25, 255,195,45, 255,235,140 },
+                { "Rust — Pas & Hayatta Kalma", "WASD pas turuncusu; gövde koyu metal kızılı.", 3, 85,25,18, 255,95,15, 255,180,60 },
+                { "Overwatch 2 — Kahraman Turuncu", "WASD parlak Overwatch turuncusu; gövde saf beyaz.", 3, 240,245,255, 255,135,0, 0,190,255 },
+                { "Dota 2 — Radiant & Dire", "Sol taraf Radiant zümrüt yeşili, sağ taraf Dire alev kırmızısı.", 0, 20,235,110, 190,210,220, 245,25,35 },
+                { "Rocket League — Mavi & Turuncu", "Sol yarı Mavi Takım, sağ yarı Turuncu Takım çift renk.", 0, 0,130,255, 220,235,255, 255,115,0 },
+                { "Forza Horizon — Festival Neon", "Meksika festivali pembe → turuncu → turkuaz çapraz gradyan.", 2, 255,35,135, 255,145,0, 0,230,240 },
+                { "The Witcher 3 — Kurt Okulu", "WASD kurt madalyonu kırmızısı; gövde gümüş kılıç beyazı.", 3, 185,200,220, 240,15,35, 255,255,255 },
+                { "Escape from Tarkov — Taktik", "Göz yormayan askeri zeytin yeşili ve kehribar WASD vurgusu.", 3, 35,55,35, 255,175,30, 120,165,90 },
+                { "World of Warcraft — Lich King", "Merkezde parlak buz runik mavisi, kenarlarda derin gece mavisi.", 4, 150,240,255, 0,145,255, 10,35,110 },
+                { "Black Myth: Wukong — Alev", "Merkezden dışa altın asa parıltısı ve koyu kor kırmızısı.", 4, 255,200,30, 245,75,0, 110,10,0 },
+                { "EA FC / FIFA — Yeşil Saha", "WASD saf beyaz çizgi; gövde canlı stadyum çim yeşili.", 3, 15,195,70, 255,255,255, 180,255,120 }
+            };
+            AddThemes(list, ref id, "Oyun", games);
+
+            // 3) 44 Neon, Gradyan & Atmosferik Renk Teması
+            object[,] neons = {
                 { "Cyberpunk 2077 Gradyan", "Soldan sağa neon pembe → mor → buz turkuaz akıcı yatay geçiş.", 0, 255,0,128, 125,0,255, 0,235,255 },
                 { "Buz & Ateş", "Sol taraf soğuk buz mavisi, sağ taraf ateş kırmızısı-turuncu çift bölge.", 0, 0,130,255, 190,245,255, 255,35,0 },
                 { "Kuzey Işıkları (Aurora)", "Yeşil, turkuaz ve mor kutup ışıkları çapraz gradyanı.", 2, 0,255,130, 0,180,235, 140,35,255 },
@@ -268,18 +315,144 @@ namespace SistemMonitoru
                 { "Matrix Yeşil", "Merkezden dışa parlak Matrix yeşili ve koyu zümrüt parıltısı.", 4, 0,255,60, 0,140,30, 0,60,15 },
                 { "Derin Okyanus", "Üstten alta açık deniz turkuazı → derin okyanus mavisi.", 1, 120,240,255, 0,140,220, 0,30,120 },
                 { "Sunset Vaporwave", "Sarı gün batımı → pembe → neon mavi retro vaporwave gradyanı.", 0, 255,195,40, 255,55,130, 0,225,255 },
-                { "Galatasaray Sarı-Kırmızı", "Sol ve sağ kenarlar sarı, orta blok parlak kırmızı simetrik tema.", 5, 220,0,0, 255,180,0, 220,0,0 },
-                { "Fenerbahçe Sarı-Lacivert", "Orta blok lacivert, kenarlar parlak sarı simetrik takım teması.", 5, 0,35,180, 255,210,0, 0,35,180 },
-                { "Beşiktaş Siyah-Beyaz", "WASD ve ana oyun tuşları saf beyaz, çevre yumuşak gümüş-gri.", 3, 55,60,75, 255,255,255, 255,255,255 },
-                { "Trabzonspor Bordo-Mavi", "Orta blok derin bordo, kenarlar açık gök mavisi simetrik tema.", 5, 145,0,35, 0,175,255, 145,0,35 },
                 { "Altın & Zümrüt", "Merkezde sıcak altın parıltısı, kenarlarda zümrüt yeşili.", 4, 255,195,40, 0,210,120, 0,90,45 },
-                { "Tam Gökkuşağı Sabit", "Soldan sağa sabit kırmızı → yeşil → mavi tam spektrum tema.", 0, 255,20,60, 0,240,120, 40,110,255 }
+                { "Tam Gökkuşağı Sabit", "Soldan sağa sabit kırmızı → yeşil → mavi tam spektrum tema.", 0, 255,20,60, 0,240,120, 40,110,255 },
+                { "Miami Vice", "İkonik turkuaz ve sıcak neon pembe simetrik geçiş.", 0, 0,245,255, 180,120,255, 255,25,165 },
+                { "Neon Tokyo", "Gece moru, elektrik kırmızısı ve neon mavi şehir ışıkları.", 2, 255,15,95, 120,15,245, 0,195,255 },
+                { "Galaksi Nebula", "Derin uzay moru, yıldız pembesi ve kozmik mavi çapraz geçiş.", 2, 65,10,165, 210,45,195, 20,175,255 },
+                { "Prizma Kristal", "Kristal beyazdan gökkuşağı pastel tonlarına yumuşak prizma.", 0, 255,140,190, 255,255,255, 110,235,255 },
+                { "Tropikal Mercan", "Mercan kırmızısı → mango sarısı → tropik turkuaz.", 0, 255,75,85, 255,195,55, 0,225,195 },
+                { "Zehirli Asit (Toxic)", "Parlak fosforlu lime yeşili ve koyu neon mor kontrastı.", 5, 140,0,235, 145,255,0, 140,0,235 },
+                { "Kutup Buzulu", "Saf kar beyazı → buz turkuaz → derin arktik mavi dikey geçiş.", 1, 245,252,255, 85,220,255, 0,85,205 },
+                { "Gün Doğumu", "Altın şafak sarısı → sıcak şeftali → açık gök mavisi.", 1, 255,220,85, 255,120,90, 110,185,255 },
+                { "Gece Yarısı Moru", "Merkezde parlak ametist, kenarlarda derin gece laciverti.", 4, 195,85,255, 95,25,190, 15,18,75 },
+                { "Kanlı Ay", "Merkezde kızıl ay ışığı, kenarlarda karanlık şarap kırmızısı.", 4, 255,35,45, 175,5,20, 65,0,15 },
+                { "Siber Limon", "Elektrik sarısı → neon yeşil → buz turkuaz enerji gradyanı.", 0, 255,240,0, 40,255,115, 0,225,255 },
+                { "Bakır & Turkuaz", "Lüks bakır turuncusu ile oksit turkuazı dengeli geçiş.", 0, 240,120,45, 215,175,130, 0,205,195 },
+                { "Şeker Pamuk Pastel", "Yumuşak bebek pembesi → lavanta → pastel bebek mavisi.", 0, 255,165,215, 195,160,255, 130,215,255 },
+                { "Lavanta Rüyası", "Açık leylak, lavanta ve yumuşak beyaz huzurlu dikey tema.", 1, 235,210,255, 175,110,255, 105,55,215 },
+                { "Çöl Güneşi", "Sıcak kum altını, gün batımı turuncusu ve kızıl ufuk.", 1, 255,215,110, 255,125,35, 195,40,15 },
+                { "Orman Zümrütü", "Genç yaprak yeşilinden derin çam zümrüdüne doğa gradyanı.", 1, 135,255,95, 16,205,105, 5,85,55 },
+                { "Elektrik Mavi-Mor", "Yüksek voltajlı kobalt mavisinden elektrik moruna geçiş.", 0, 0,115,255, 85,45,255, 195,0,255 },
+                { "Alevli Anka", "Merkezde kor beyaz-sarı, dışa doğru alev turuncusu ve kırmızı.", 4, 255,235,110, 255,95,0, 215,10,15 },
+                { "Ay Işığı Gümüş", "Gümüş beyaz, soğuk buz gri ve gece mavisi minimalist tema.", 0, 230,240,255, 145,165,205, 55,75,125 },
+                { "Neon Karpuz", "Canlı karpuz pembesi, beyaz çizgi ve taze lime yeşili.", 0, 255,35,105, 255,220,235, 35,240,95 },
+                { "Retro Synthwave", "80'ler neon macenta → elektrik mor → lazer turkuaz.", 1, 255,0,175, 135,20,255, 0,230,255 },
+                { "Karamel & Altın", "Sıcak altın sarısı, bal kehribarı ve koyu kahve lüks ton.", 0, 255,205,65, 225,130,25, 125,55,10 },
+                { "Kış Fırtınası", "Çapraz parlayan buz kristali beyazı ve derin fırtına mavisi.", 2, 235,250,255, 65,175,255, 20,45,145 },
+                { "Uzay Boşluğu", "Koyu kozmik lacivert üzerinde merkezde parlak yıldız turkuazı.", 4, 0,240,255, 30,60,175, 12,15,55 },
+                { "Yakut & Safir", "Sol yarı yakut kırmızısı, sağ yarı kraliyet safir mavisi.", 0, 245,15,55, 145,20,175, 15,85,255 },
+                { "Elmas Parıltısı", "Soğuk elmas beyazı ve buz mavisi parlak simetrik görünüm.", 5, 135,225,255, 255,255,255, 135,225,255 },
+                { "Şafak Pembesi", "Gül pembesi, şeftali ve yumuşak altın sabah renkleri.", 0, 255,95,145, 255,155,115, 255,220,125 },
+                { "Gölge Kızılı", "Ortada koyu antrasit, kenarlarda keskin kırmızı ışık kanatları.", 5, 255,15,35, 35,38,52, 255,15,35 },
+                { "Nane & Buz", "Ferah nane yeşili ve kristal buz turkuaz yatay geçişi.", 0, 75,255,185, 0,235,225, 125,245,255 },
+                { "Turuncu-Mor Patlama", "Cadılar Bayramı / enerji kontrastı turuncu ve neon mor.", 5, 255,105,0, 145,15,255, 255,105,0 },
+                { "Kristal Turkuaz", "Merkezde saf beyaz ışık, kenarlarda canlı camgöbeği.", 4, 240,255,255, 0,230,245, 0,125,175 },
+                { "Altın Şelale", "Üstten alta beyaz altın → parlak altın → derin bronz.", 1, 255,245,175, 255,185,20, 165,95,5 },
+                { "Siber Fırtına", "Elektrik turkuaz kenarlar, merkezde yoğun neon mor çekirdek.", 5, 0,235,255, 155,20,255, 0,235,255 },
+                { "Gökkuşağı Pastel", "Göz yormayan yumuşak pastel pembe, sarı ve turkuaz spektrum.", 0, 255,150,175, 255,235,140, 135,235,255 }
             };
+            AddThemes(list, ref id, "Neon & Gradyan", neons);
+
+            // 4) 24 Anime, Pop Kültür & Takım Temaları
+            object[,] pop = {
+                { "Türkiye — Ay-Yıldız", "Merkezde saf beyaz ay-yıldız parıltısı, çevrede al bayrak kırmızısı.", 4, 255,255,255, 235,10,25, 225,0,20 },
+                { "Galatasaray — Sarı-Kırmızı", "Sol ve sağ kenarlar sarı, orta blok parlak kırmızı simetrik tema.", 5, 220,0,0, 255,180,0, 220,0,0 },
+                { "Fenerbahçe — Sarı-Lacivert", "Orta blok lacivert, kenarlar parlak sarı simetrik takım teması.", 5, 0,35,180, 255,210,0, 0,35,180 },
+                { "Beşiktaş — Siyah-Beyaz", "WASD ve ana oyun tuşları saf beyaz, çevre yumuşak gümüş-gri.", 3, 55,60,75, 255,255,255, 255,255,255 },
+                { "Trabzonspor — Bordo-Mavi", "Orta blok derin bordo, kenarlar açık gök mavisi simetrik tema.", 5, 145,0,35, 0,175,255, 145,0,35 },
+                { "Bursaspor — Yeşil-Beyaz", "Timsah yeşili kenarlar ve saf beyaz orta şerit.", 5, 0,185,75, 255,255,255, 0,185,75 },
+                { "Göztepe — Sarı-Kırmızı", "Sıcak altın sarısı ve koyu kırmızı çapraz geçiş.", 2, 255,195,0, 235,25,20, 255,195,0 },
+                { "Adana Demir — Mavi-Lacivert", "Elektrik mavi şimşek kenarlar ve derin lacivert merkez.", 5, 0,175,255, 15,35,145, 0,175,255 },
+                { "Naruto — Kurama Turuncu", "Dokuz Kuyruk alev turuncusu ve siyah-altın chakra vurgusu.", 4, 255,195,20, 255,95,0, 145,25,0 },
+                { "Demon Slayer — Tanjiro", "Su & Güneş nefesi zümrüt yeşili ve derin gece kontrastı.", 5, 0,210,120, 25,35,45, 0,210,120 },
+                { "Demon Slayer — Zenitsu", "Yıldırım nefesi parlak sarı ve şimşek turuncusu geçişi.", 0, 255,235,20, 255,155,0, 255,245,140 },
+                { "One Piece — Hasır Şapka", "Luffy kırmızı yelek, altın hasır şapka ve okyanus mavisi.", 0, 240,25,35, 255,205,45, 0,155,255 },
+                { "Jujutsu Kaisen — Gojo Sonsuz", "Kızıl Ters ve Mavi Çekim birleşiminden Hollow Purple moru.", 0, 0,175,255, 175,25,255, 255,25,75 },
+                { "Dragon Ball — Super Saiyan", "Merkezde altın aura, kenarlarda Kamehameha enerji mavisi.", 4, 255,220,30, 255,165,0, 0,165,255 },
+                { "Attack on Titan — Keşif Birliği", "Özgürlük kanatları zümrüt yeşili, gümüş beyaz ve koyu lacivert.", 0, 20,175,90, 230,240,250, 25,45,105 },
+                { "Evangelion — Unit-01", "İkonik Eva-01 neon mor gövde ve fosforlu asit yeşili kenarlar.", 5, 130,255,0, 125,20,215, 130,255,0 },
+                { "Matrix — Dijital Kod", "Üstten alta parlak beyaz-yeşil düşen dijital Matrix kodları.", 1, 185,255,185, 0,245,70, 0,75,20 },
+                { "Spider-Man — Ağ & Kostüm", "Klasik parlak kırmızı ve elektrik örümcek mavisi çift ton.", 5, 245,15,30, 15,85,245, 245,15,30 },
+                { "Iron Man — Ark Reaktörü", "Merkezde parlayan buz mavisi Ark Reaktörü, dışta kızıl-altın zırh.", 4, 120,245,255, 255,185,0, 215,15,20 },
+                { "Batman — Gotham Gecesi", "Koyu gece mavisi gövde üzerinde ikonik Batman sarısı WASD.", 3, 22,28,55, 255,215,0, 255,215,0 },
+                { "Joker — Kaos Mor & Yeşil", "Sol yarı Joker moru, sağ yarı toksik yeşil çılgın kontrast.", 0, 155,15,245, 95,45,135, 35,245,65 },
+                { "Star Wars — Jedi Işın Kılıcı", "Aydınlık taraf mavi ve yeşil ışın kılıcı uyumu.", 0, 0,165,255, 165,245,255, 20,245,105 },
+                { "Star Wars — Sith Lordu", "Karanlık taraf derin siyah-kızıl ve parlak kırmızı lazer hattı.", 5, 255,0,20, 45,10,15, 255,0,20 },
+                { "Arcane — Jinx & Vi", "Jinx elektrik turkuazı ile neon pembe grafiti patlaması.", 0, 0,225,255, 185,40,225, 255,25,135 }
+            };
+            AddThemes(list, ref id, "Anime & Takım", pop);
+
+            // 5) 20 Tek Renk Stüdyo & Minimalist Paleti (Sıfır titreşim, saf sabit renk!)
+            object[,] solids = {
+                { "Saf Beyaz (Stüdyo)", "Tüm klavye sıfır titreşimle kristal saf beyaz yanar (okuma & iş için ideal).", 6, 255,255,255, 255,255,255, 255,255,255 },
+                { "Sıcak Beyaz (Göz Dostu)", "Gece çalışırken göz yormayan yumuşak gün ışığı beyazı.", 6, 255,225,175, 255,225,175, 255,225,175 },
+                { "Buz Turkuaz", "Tüm klavye sabit, parlak buz turkuaz yanar.", 6, 0,220,255, 0,220,255, 0,220,255 },
+                { "Kan Kırmızısı", "Tüm klavye sabit derin kırmızı yanar (gece oyununda göz yormaz).", 6, 255,15,25, 255,15,25, 255,15,25 },
+                { "Zümrüt Yeşili", "Canlı ve net sabit zümrüt yeşili.", 6, 16,232,138, 16,232,138, 16,232,138 },
+                { "Ametist Moru", "Koyu ve zengin sabit neon ametist moru.", 6, 168,55,255, 168,55,255, 168,55,255 },
+                { "Altın Sarısı", "Sıcak ve parlak sabit altın sarısı.", 6, 255,190,0, 255,190,0, 255,190,0 },
+                { "Neon Pembe", "Canlı sabit cyberpunk neon pembe.", 6, 255,35,165, 255,35,165, 255,35,165 },
+                { "Derin Okyanus Mavisi", "Sakin ve keskin sabit kraliyet mavisi.", 6, 25,105,255, 25,105,255, 25,105,255 },
+                { "Magma Turuncusu", "Sıcak ve enerjik sabit ateş turuncusu.", 6, 255,95,0, 255,95,0, 255,95,0 },
+                { "Lavanta", "Yumuşak ve modern sabit pastel lavanta.", 6, 195,140,255, 195,140,255, 195,140,255 },
+                { "Nane Yeşili", "Ferah ve parlak sabit nane yeşili.", 6, 65,255,180, 65,255,180, 65,255,180 },
+                { "Mercan Kırmızısı", "Sıcak yaz tonu sabit mercan kırmızısı.", 6, 255,85,95, 255,85,95, 255,85,95 },
+                { "Kehribar Sarısı", "Klasik mekanik klavye sıcak kehribar ışığı.", 6, 255,150,20, 255,150,20, 255,150,20 },
+                { "Kızıl Bordo", "Ağır ve asil sabit derin bordo.", 6, 175,10,45, 175,10,45, 175,10,45 },
+                { "Gök Mavisi", "Açık ve ferah sabit gökyüzü mavisi.", 6, 85,195,255, 85,195,255, 85,195,255 },
+                { "Asit Lime", "Ultra parlak fosforlu sabit lime yeşili.", 6, 155,255,0, 155,255,0, 155,255,0 },
+                { "Gümüş Gri (Düşük Işık)", "Minimalist düşük parlaklıklı soğuk gümüş tonu.", 6, 145,160,185, 145,160,185, 145,160,185 },
+                { "Gece Laciverti", "Gece odada parlamayan derin lacivert ışık.", 6, 25,45,165, 25,45,165, 25,45,165 },
+                { "Elektrik İndigo", "Mavi ile mor arasında canlı sabit elektrik indigo.", 6, 95,65,255, 95,65,255, 95,65,255 }
+            };
+            AddThemes(list, ref id, "Tek Renk", solids);
+
+            // 6) 16 Canlı Müzik EQ Efekti (WASAPI Loopback 16-Bant Gerçek Zamanlı Ses Tepkili)
+            object[,] musics = {
+                { "Müzik EQ — Gökkuşağı", "Bilgisayardan çıkan müziğin bas ve tizlerine göre 16 bant gökkuşağı ekolayzer.", (byte)0x08, (byte)255, (byte)40, (byte)130, 1.8f },
+                { "Müzik EQ — Buz Turkuaz", "Ses ritmine göre aşağıdan yukarı yükselen buz turkuaz ekolayzer çubukları.", (byte)0x04, (byte)0, (byte)225, (byte)255, 1.8f },
+                { "Müzik EQ — Kan Kırmızısı", "Bas vuruşlarında parlayan derin kırmızı canlı ses ekolayzerı.", (byte)0x04, (byte)255, (byte)15, (byte)25, 1.9f },
+                { "Müzik EQ — Cyberpunk Mor", "Neon mor renkli canlı ritim ve vokal tepkili ekolayzer.", (byte)0x04, (byte)165, (byte)0, (byte)255, 1.9f },
+                { "Müzik EQ — Matrix Yeşil", "Klasik stüdyo mikseri görünümünde parlak yeşil ses çubukları.", (byte)0x04, (byte)0, (byte)255, (byte)70, 1.9f },
+                { "Müzik EQ — Ultra Hassas Altın", "Düşük ses seviyesinde bile tepki veren yüksek hassasiyetli altın EQ.", (byte)0x14, (byte)255, (byte)185, (byte)0, 2.7f },
+                { "Müzik EQ — Neon Pembe", "Canlı synthwave ve pop ritimleri için neon pembe ses çubukları.", (byte)0x04, (byte)255, (byte)35, (byte)165, 1.9f },
+                { "Müzik EQ — Ateş & Lav", "Sert baslarda alevlenen sıcak ateş turuncusu ekolayzer.", (byte)0x04, (byte)255, (byte)90, (byte)0, 2.0f },
+                { "Müzik EQ — Derin Okyanus", "Sakin ve akıcı derin mavi canlı ses dalgası.", (byte)0x04, (byte)20, (byte)120, (byte)255, 1.8f },
+                { "Müzik EQ — Zümrüt Stüdyo", "Parlak zümrüt yeşili profesyonel mikser tepkisi.", (byte)0x04, (byte)16, (byte)232, (byte)138, 1.9f },
+                { "Müzik EQ — Saf Beyaz", "Temiz ve şık kristal beyaz canlı ritim çubukları.", (byte)0x04, (byte)255, (byte)255, (byte)255, 1.9f },
+                { "Müzik EQ — Bass Kırmızı (Ultra)", "En hafif bas vuruşunu bile yakalayan yüksek hassasiyetli kırmızı EQ.", (byte)0x14, (byte)255, (byte)10, (byte)35, 2.8f },
+                { "Müzik EQ — Parti Gökkuşağı (Ultra)", "Düşük seste bile tam klavye coşan yüksek hassasiyetli gökkuşağı EQ.", (byte)0x08, (byte)0, (byte)230, (byte)255, 2.8f },
+                { "Müzik EQ — Lavanta Chill", "Lo-fi ve sakin müzikler için yumuşak lavanta ritim çubukları.", (byte)0x04, (byte)190, (byte)125, (byte)255, 1.7f },
+                { "Müzik EQ — Asit Lime", "Elektronik ve EDM parçalar için fosforlu lime yeşili EQ.", (byte)0x04, (byte)155, (byte)255, (byte)0, 2.1f },
+                { "Müzik EQ — Buz Turkuaz (Ultra)", "Yüksek hassasiyetli buz turkuaz canlı ses spektrumu.", (byte)0x14, (byte)0, (byte)235, (byte)255, 2.7f }
+            };
+            for (int i = 0; i < musics.GetLength(0); i++)
+            {
+                byte r = (byte)musics[i, 3], g = (byte)musics[i, 4], b = (byte)musics[i, 5];
+                bool rainbow = ((byte)musics[i, 2] == 0x08);
+                list.Add(new RgbEffectDef
+                {
+                    Id = id++, Category = "Müzik EQ",
+                    Name = string.Format("{0}. {1}", id - 1, (string)musics[i, 0]),
+                    Description = (string)musics[i, 1],
+                    HwMode = 0x16, HwOpt = (byte)musics[i, 2],
+                    R1 = r, G1 = g, B1 = b,
+                    R2 = rainbow ? (byte)0 : r, G2 = rainbow ? (byte)235 : g, B2 = rainbow ? (byte)255 : b,
+                    R3 = rainbow ? (byte)140 : (byte)(r / 2), G3 = rainbow ? (byte)255 : (byte)(g / 2), B3 = rainbow ? (byte)80 : (byte)(b / 2),
+                    MusicSens = (float)musics[i, 6]
+                });
+            }
+            return list;
+        }
+
+        private static void AddThemes(List<RgbEffectDef> list, ref int id, string category, object[,] themes)
+        {
             for (int i = 0; i < themes.GetLength(0); i++)
             {
                 list.Add(new RgbEffectDef
                 {
-                    Id = id++, Category = "Tema",
+                    Id = id++, Category = category,
                     Name = string.Format("{0}. {1}", id - 1, (string)themes[i, 0]),
                     Description = (string)themes[i, 1],
                     ThemeStyle = (int)themes[i, 2],
@@ -288,29 +461,6 @@ namespace SistemMonitoru
                     R3 = Convert.ToByte(themes[i, 9]), G3 = Convert.ToByte(themes[i, 10]), B3 = Convert.ToByte(themes[i, 11])
                 });
             }
-
-            // 3) 6 Canlı Müzik EQ Efekti (WASAPI Loopback 16-Bant Gerçek Zamanlı Ses Tepkili)
-            object[,] musics = {
-                { "Müzik EQ — Gökkuşağı", "Bilgisayardan çıkan müziğin bas ve tizlerine göre 16 bant gökkuşağı ekolayzer.", (byte)0x08, (byte)255, (byte)0, (byte)0, 1.8f },
-                { "Müzik EQ — Buz Turkuaz", "Ses ritmine göre aşağıdan yukarı yükselen buz turkuaz ekolayzer çubukları.", (byte)0x04, (byte)0, (byte)225, (byte)255, 1.8f },
-                { "Müzik EQ — Kan Kırmızısı", "Bas vuruşlarında parlayan derin kırmızı canlı ses ekolayzerı.", (byte)0x04, (byte)255, (byte)15, (byte)25, 1.9f },
-                { "Müzik EQ — Cyberpunk Mor", "Neon mor renkli canlı ritim ve vokal tepkili ekolayzer.", (byte)0x04, (byte)165, (byte)0, (byte)255, 1.9f },
-                { "Müzik EQ — Matrix Yeşil", "Klasik stüdyo mikseri görünümünde parlak yeşil ses çubukları.", (byte)0x04, (byte)0, (byte)255, (byte)70, 1.9f },
-                { "Müzik EQ — Ultra Hassas Altın", "Düşük ses seviyesinde bile tepki veren yüksek hassasiyetli altın EQ.", (byte)0x14, (byte)255, (byte)185, (byte)0, 2.7f }
-            };
-            for (int i = 0; i < musics.GetLength(0); i++)
-            {
-                list.Add(new RgbEffectDef
-                {
-                    Id = id++, Category = "Müzik",
-                    Name = string.Format("{0}. {1}", id - 1, (string)musics[i, 0]),
-                    Description = (string)musics[i, 1],
-                    HwMode = 0x16, HwOpt = (byte)musics[i, 2],
-                    R1 = (byte)musics[i, 3], G1 = (byte)musics[i, 4], B1 = (byte)musics[i, 5],
-                    MusicSens = (float)musics[i, 6]
-                });
-            }
-            return list;
         }
 
         private static byte Chk7(byte[] b) { int s = 0; for (int i = 1; i <= 7; i++) s += b[i]; return (byte)(0xFF - (s & 0xFF)); }
@@ -441,7 +591,8 @@ namespace SistemMonitoru
                 return OpenRgbSdkClient.ApplyEffect(ef, bright, speed);
             }
 
-            if (ef.Category != "Müzik") StopMusic();
+            bool isMusic = (ef.Category == "Müzik EQ" || ef.Category == "Müzik");
+            if (!isMusic) StopMusic();
 
             if (ef.Category == "Animasyon")
             {
@@ -451,14 +602,18 @@ namespace SistemMonitoru
                 buf[6] = ef.R1; buf[7] = ef.G1; buf[8] = ef.B1; buf[9] = Chk8(buf);
                 SendTirus(buf);
             }
-            else if (ef.Category == "Tema")
+            else if (!isMusic)
             {
                 byte[] slots = new byte[128 * 3];
                 for (int i = 0; i < 83; i++)
                 {
                     int sl = LedSlots[i], col = sl / 6, row = sl % 6;
                     byte r, g, b;
-                    if (ef.ThemeStyle == 3)
+                    if (ef.ThemeStyle == 6)
+                    {
+                        r = ef.R1; g = ef.G1; b = ef.B1;
+                    }
+                    else if (ef.ThemeStyle == 3)
                     {
                         bool hero = (i == 0 || i == 30 || i == 31 || i == 32 || i == 44 || i == 45 || i == 46 || i == 47 || i == 48 || i == 56 || i == 76);
                         r = hero ? ef.R2 : ef.R1; g = hero ? ef.G2 : ef.G1; b = hero ? ef.B2 : ef.B1;
@@ -491,7 +646,7 @@ namespace SistemMonitoru
                 act[1] = 0x07; act[2] = 0x0D; act[3] = 0x02; act[4] = (byte)Math.Max(0, Math.Min(4, bright)); act[9] = Chk8(act);
                 SendTirus(act);
             }
-            else if (ef.Category == "Müzik")
+            else if (isMusic)
             {
                 byte[] buf = new byte[65];
                 buf[1] = 0x07; buf[2] = 0x16; buf[3] = 0x01; buf[4] = (byte)Math.Max(0, Math.Min(4, bright));
@@ -1082,7 +1237,8 @@ namespace SistemMonitoru
                 return "Bu cihaz için OpenRGB SDK gerekli — 'OpenRGB Kur & Başlat' butonuna bas.";
 
             double brScale = Math.Max(0.15, Math.Min(1.0, bright / 4.0));
-            bool animated = (ef.Category == "Animasyon" || ef.Category == "Müzik");
+            bool isMusic = (ef.Category == "Müzik EQ" || ef.Category == "Müzik");
+            bool animated = (ef.Category == "Animasyon" || isMusic);
 
             if (!animated)
             {
@@ -1124,7 +1280,7 @@ namespace SistemMonitoru
 
             // Animated / Music streaming to selected or ALL OpenRGB devices at 30 FPS!
             AnimRunning = true;
-            if (ef.Category == "Müzik") MusicAudio.SetActive(true);
+            if (isMusic) MusicAudio.SetActive(true);
             AnimThread = new Thread(() =>
             {
                 try
@@ -1150,7 +1306,7 @@ namespace SistemMonitoru
                         while (AnimRunning)
                         {
                             phase = (phase + spdStep) % 360.0;
-                            byte[] bands = ef.Category == "Müzik" ? MusicAudio.ComputeBands(ef.MusicSens) : null;
+                            byte[] bands = isMusic ? MusicAudio.ComputeBands(ef.MusicSens) : null;
                             for (uint d = 0; d < (uint)devCount; d++)
                             {
                                 if (targetDevIdx >= 0 && (int)d != targetDevIdx) continue;
