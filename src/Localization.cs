@@ -179,7 +179,7 @@ namespace SistemMonitoru
                 "Günlük Araçlar", "Ağ & Disk", "RAM Temizleyici",
                 "Ekran Kaydı & SS", "FPS Göstergesi",
                 "Hızlandırma", "BIOS & Temizlik", "Tema & Görünüm",
-                "AMD X3D", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar"
+                "CPU & GPU Pro", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar"
             }},
             { "en", new[] {
                 "Temps & Sensors", "Fan Control", "All Devices",
@@ -188,7 +188,7 @@ namespace SistemMonitoru
                 "Daily Tools", "Network & Disk", "RAM Cleaner",
                 "Recorder & Replay", "FPS Overlay HUD",
                 "FPS Boost Center", "BIOS & Cleanup", "Themes & UI",
-                "AMD X3D Tuning", "App Limiter", "Windows Shortcuts", "Report Bug", "Settings"
+                "CPU & GPU Pro", "App Limiter", "Windows Shortcuts", "Report Bug", "Settings"
             }},
             { "de", new[] {
                 "Sensoren & Temp.", "Lüftersteuerung", "Alle Geräte",
@@ -197,7 +197,7 @@ namespace SistemMonitoru
                 "Alltags-Tools", "Netzwerk & Disk", "RAM-Reiniger",
                 "Aufnahme & Replay", "FPS-Overlay HUD",
                 "FPS-Boost-Center", "BIOS & Reinigung", "Themes & Design",
-                "AMD X3D Tuning", "App-Begrenzer", "Windows-Shortcuts", "Fehler melden", "Einstellungen"
+                "CPU & GPU Pro", "App-Begrenzer", "Windows-Shortcuts", "Fehler melden", "Einstellungen"
             }},
             { "fr", new[] {
                 "Temp. & Capteurs", "Ventilateurs", "Appareils",
@@ -206,7 +206,7 @@ namespace SistemMonitoru
                 "Outils Quotidiens", "Réseau & Disque", "Nettoyeur RAM",
                 "Capture & Replay", "Compteur FPS HUD",
                 "Boost FPS", "BIOS & Nettoyage", "Thèmes & UI",
-                "AMD X3D", "Limiteur d'Apps", "Raccourcis Win", "Signaler un Bug", "Paramètres"
+                "CPU & GPU Pro", "Limiteur d'Apps", "Raccourcis Win", "Signaler un Bug", "Paramètres"
             }},
             { "es", new[] {
                 "Temp. y Sensores", "Control de Fans", "Dispositivos",
@@ -215,7 +215,7 @@ namespace SistemMonitoru
                 "Herramientas", "Red y Disco", "Limpiador RAM",
                 "Grabador y Replay", "HUD de FPS",
                 "Centro FPS Boost", "BIOS y Limpieza", "Temas y Diseño",
-                "AMD X3D", "Limitar Apps", "Atajos Windows", "Reportar Error", "Ajustes"
+                "CPU & GPU Pro", "Limitar Apps", "Atajos Windows", "Reportar Error", "Ajustes"
             }},
             { "ru", new[] {
                 "Датчики и Темп.", "Вентиляторы", "Устройства",
@@ -224,7 +224,7 @@ namespace SistemMonitoru
                 "Утилиты", "Сеть и Диск", "Очистка ОЗУ",
                 "Запись и Повтор", "FPS Оверлей HUD",
                 "Ускорение FPS", "BIOS и Очистка", "Темы и Дизайн",
-                "AMD X3D", "Лимит Программ", "Горячие клавиши", "Сообщить об ошибке", "Настройки"
+                "CPU & GPU Pro", "Лимит Программ", "Горячие клавиши", "Сообщить об ошибке", "Настройки"
             }},
             { "pt", new[] {
                 "Temp. & Sensores", "Controle de Fans", "Dispositivos",
@@ -233,7 +233,7 @@ namespace SistemMonitoru
                 "Ferramentas", "Rede & Disco", "Limpador RAM",
                 "Gravação & Replay", "HUD de FPS",
                 "FPS Boost Center", "BIOS & Limpeza", "Temas & Visual",
-                "AMD X3D", "Limitar Apps", "Atalhos Windows", "Reportar Bug", "Configurações"
+                "CPU & GPU Pro", "Limitar Apps", "Atalhos Windows", "Reportar Bug", "Configurações"
             }},
             { "it", new[] {
                 "Temp. & Sensori", "Controllo Ventole", "Dispositivi",
@@ -242,7 +242,7 @@ namespace SistemMonitoru
                 "Strumenti Utili", "Rete & Disco", "Pulizia RAM",
                 "Registra & Replay", "FPS Overlay HUD",
                 "FPS Boost Center", "BIOS & Pulizia", "Temi & Aspetto",
-                "AMD X3D", "Limita App", "Scorciatoie Win", "Segnala Bug", "Impostazioni"
+                "CPU & GPU Pro", "Limita App", "Scorciatoie Win", "Segnala Bug", "Impostazioni"
             }},
             { "pl", new[] {
                 "Temp. i Czujniki", "Wentylatory", "Urządzenia",
@@ -251,7 +251,7 @@ namespace SistemMonitoru
                 "Narzędzia", "Sieć i Dysk", "Czyszczenie RAM",
                 "Nagrywanie", "Licznik FPS HUD",
                 "Centrum FPS Boost", "BIOS i Czyszczenie", "Motywy i UI",
-                "AMD X3D", "Limit Aplikacji", "Skróty Windows", "Zgłoś Błąd", "Ustawienia"
+                "CPU & GPU Pro", "Limit Aplikacji", "Skróty Windows", "Zgłoś Błąd", "Ustawienia"
             }},
             { "uk", new[] {
                 "Датчики й Темп.", "Вентилятори", "Пристрої",
@@ -260,7 +260,7 @@ namespace SistemMonitoru
                 "Утиліти", "Мережа й Диск", "Очищення ОЗП",
                 "Запис і Повтор", "FPS Оверлей HUD",
                 "Прискорення FPS", "BIOS і Очищення", "Теми й Дизайн",
-                "AMD X3D", "Ліміт Програм", "Гарячі клавіші", "Повідомити про баг", "Налаштування"
+                "CPU & GPU Pro", "Ліміт Програм", "Гарячі клавіші", "Повідомити про баг", "Налаштування"
             }},
             { "nl", new[] {
                 "Temp. & Sensoren", "Ventilatoren", "Apparaten",
@@ -269,7 +269,7 @@ namespace SistemMonitoru
                 "Dagelijkse Tools", "Netwerk & Schijf", "RAM Opschoner",
                 "Opname & Replay", "FPS Overlay HUD",
                 "FPS Boost Center", "BIOS & Opschonen", "Thema's & UI",
-                "AMD X3D", "App Begrenzer", "Win Sneltoetsen", "Bug Melden", "Instellingen"
+                "CPU & GPU Pro", "App Begrenzer", "Win Sneltoetsen", "Bug Melden", "Instellingen"
             }},
             { "ja", new[] {
                 "温度・センサー", "ファン制御", "接続デバイス",
@@ -278,7 +278,7 @@ namespace SistemMonitoru
                 "便利ツール", "ネットワーク・ディスク", "RAM クリーナー",
                 "録画 & リプレイ", "FPS HUD 表示",
                 "FPS ブースト", "BIOS & クリーン", "テーマ・外観",
-                "AMD X3D 最適化", "アプリ制限", "ショートカット一覧", "バグ報告", "設定"
+                "CPU & GPU Pro", "アプリ制限", "ショートカット一覧", "バグ報告", "設定"
             }},
             { "ko", new[] {
                 "온도 및 센서", "팬 제어", "연결된 장치",
@@ -287,7 +287,7 @@ namespace SistemMonitoru
                 "편의 도구", "네트워크 및 디스크", "RAM 클리너",
                 "화면 녹화 & 리플레이", "FPS 오버레이 HUD",
                 "FPS 부스트 센터", "BIOS 및 정리", "테마 및 UI",
-                "AMD X3D 최적화", "앱 리소스 제한", "윈도우 단축키", "버그 신고", "설정"
+                "CPU & GPU Pro", "앱 리소스 제한", "윈도우 단축키", "버그 신고", "설정"
             }},
             { "zh", new[] {
                 "温度与传感器", "风扇控制", "所有设备",
@@ -296,7 +296,7 @@ namespace SistemMonitoru
                 "日常工具", "网络与磁盘", "内存清理",
                 "录屏与回放", "FPS 监控 HUD",
                 "FPS 加速中心", "BIOS 与清理", "主题与外观",
-                "AMD X3D 优化", "应用资源限制", "Windows 快捷键", "反馈问题", "设置"
+                "CPU & GPU Pro", "应用资源限制", "Windows 快捷键", "反馈问题", "设置"
             }},
             { "ar", new[] {
                 "الحرارة والمستشعرات", "التحكم بالمراوح", "جميع الأجهزة",
@@ -305,7 +305,7 @@ namespace SistemMonitoru
                 "أدوات يومية", "الشبكة والقرص", "تنظيف الرام",
                 "التسجيل والإعادة", "عداد FPS HUD",
                 "مركز تسريع FPS", "BIOS والتنظيف", "المظاهر والواجهة",
-                "تحسين AMD X3D", "تحديد البرامج", "اختصارات ويندوز", "الإبلاغ عن خطأ", "الإعدادات"
+                "CPU & GPU Pro", "تحديد البرامج", "اختصارات ويندوز", "الإبلاغ عن خطأ", "الإعدادات"
             }},
             { "az", new[] {
                 "İstilik & Sensorlar", "Fan İdarəetməsi", "Bütün Cihazlar",
@@ -314,7 +314,7 @@ namespace SistemMonitoru
                 "Gündəlik Alətlər", "Şəbəkə & Disk", "RAM Təmizləyici",
                 "Ekran Qeydi & SS", "FPS Göstəricisi",
                 "Sürətləndirmə", "BIOS & Təmizlik", "Tema & Görünüş",
-                "AMD X3D", "Tətbiq Limiti", "Windows Qısayolları", "Xəta Bildir", "Ayarlar"
+                "CPU & GPU Pro", "Tətbiq Limiti", "Windows Qısayolları", "Xəta Bildir", "Ayarlar"
             }}
         };
 

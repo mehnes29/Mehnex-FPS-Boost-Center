@@ -1018,7 +1018,7 @@ namespace SistemMonitoru
             "Tek tıkla sistem hızlandırma, canlı performans göstergeleri, sistem puanı ve lag teşhisi",
             "Secure Boot/TPM durumu, Hızlı Başlatma kilidi, derin temizleyici ve format sonrası kurulum",
             "16 hazır aydınlık/karanlık tema veya kendi özel renk temanı oluştur ve kaydet",
-            "AMD Ryzen X3D (Tek/Çift CCD) otomatik algılama, VBS kapatma ve CCD0 oyun sabitleme",
+            "Tüm AMD Ryzen (1000–9000/X3D/AI), Intel (1–14/Core Ultra), Speed Shift EPP, Core Unpark ve Patates PC FPS Modu",
             "Chrome, Discord gibi arka plan uygulamalarına gerçek RAM, CPU, İnternet ve GPU sınırı koy",
             "90+ Windows 10/11 ve tarayıcı kısayolunu kategorilere göre hızlıca ara ve öğren",
             "Çökme ve FPS drop kayıtlarını incele, tek tıkla geliştiriciye hata veya özellik bildirimi gönder",
@@ -8633,6 +8633,87 @@ namespace SistemMonitoru
             loadLogs();
         }
 
+        internal void RunLiveVideoTour(string timingFile, Snapshot snap)
+        {
+            if (!File.Exists(timingFile)) return;
+            string[] lines = File.ReadAllLines(timingFile, Encoding.UTF8);
+            Width = 1440;
+            Height = 860;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            Topmost = true;
+            if (snap != null) Render(snap);
+            UpdateRgbEdgeFrame();
+            Show();
+            Activate();
+            UpdateLayout();
+
+            // Write window rect so FFmpeg gdigrab captures exact live app pixels cleanly!
+            string rectFile = timingFile + ".rect";
+            try
+            {
+                var src = PresentationSource.FromVisual(this);
+                double sx = (src != null && src.CompositionTarget != null) ? src.CompositionTarget.TransformToDevice.M11 : 1.0;
+                double sy = (src != null && src.CompositionTarget != null) ? src.CompositionTarget.TransformToDevice.M22 : 1.0;
+                int rx = (int)Math.Round(Left * sx);
+                int ry = (int)Math.Round(Top * sy);
+                int rw = ((int)Math.Round(ActualWidth * sx)) & ~1;
+                int rh = ((int)Math.Round(ActualHeight * sy)) & ~1;
+                File.WriteAllText(rectFile, rx + "," + ry + "," + rw + "," + rh);
+            }
+            catch { }
+
+            // Wait for FFmpeg ready signal (or 1.5s)
+            Thread.Sleep(1500);
+
+            foreach (string raw in lines)
+            {
+                string line = raw.Trim();
+                if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
+                string[] parts = line.Split(',');
+                int tabIdx; double durSec;
+                if (parts.Length < 2 || !int.TryParse(parts[0].Trim(), out tabIdx) || !double.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out durSec))
+                    continue;
+
+                SelectTab(tabIdx);
+                if (snap != null) Render(snap);
+                UpdateLayout();
+
+                // Locate parent ScrollViewer of active tab
+                ScrollViewer sv = null;
+                DependencyObject cur = TabPages[tabIdx];
+                while (cur != null && sv == null)
+                {
+                    cur = VisualTreeHelper.GetParent(cur);
+                    sv = cur as ScrollViewer;
+                }
+                if (sv != null) sv.ScrollToVerticalOffset(0);
+                Dispatcher.Invoke(DispatcherPriority.Render, new Action(() => { }));
+                UpdateLayout();
+
+                double maxScroll = (sv != null) ? sv.ScrollableHeight : 0;
+                Stopwatch sw = Stopwatch.StartNew();
+                double holdTop = Math.Min(1.6, durSec * 0.22);
+                double holdBot = Math.Min(1.6, durSec * 0.18);
+                double scrollSpan = Math.Max(0.5, durSec - holdTop - holdBot);
+
+                while (sw.Elapsed.TotalSeconds < durSec)
+                {
+                    double t = sw.Elapsed.TotalSeconds;
+                    if (sv != null && maxScroll > 5)
+                    {
+                        double prog = (t <= holdTop) ? 0.0 : ((t >= holdTop + scrollSpan) ? 1.0 : ((t - holdTop) / scrollSpan));
+                        // Smooth ease-in-out curve
+                        double eased = prog < 0.5 ? (2 * prog * prog) : (1 - Math.Pow(-2 * prog + 2, 2) / 2.0);
+                        sv.ScrollToVerticalOffset(maxScroll * eased);
+                    }
+                    UpdateRgbEdgeFrame();
+                    Dispatcher.Invoke(DispatcherPriority.Render, new Action(() => { }));
+                    Thread.Sleep(25);
+                }
+            }
+            Close();
+        }
+
         internal void CaptureShowcaseScreenshots(string outDir, Snapshot snap)
         {
             Directory.CreateDirectory(outDir);
@@ -8702,6 +8783,17 @@ namespace SistemMonitoru
         [STAThread]
         public static void Main(string[] args)
         {
+            if (args.Length > 1 && args[0] == "--live-tour")
+            {
+                HardwareEngine eng = new HardwareEngine();
+                Snapshot snap = eng.Sample(true);
+                Application tourApp = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                MinimalWindow win = new MinimalWindow(false);
+                win.RunLiveVideoTour(args[1], snap);
+                eng.Close();
+                Environment.Exit(0);
+                return;
+            }
             if (args.Length > 1 && args[0] == "--capture-shots")
             {
                 HardwareEngine eng = new HardwareEngine();
