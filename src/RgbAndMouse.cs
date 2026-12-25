@@ -882,6 +882,154 @@ namespace SistemMonitoru
             return category + " (" + effectType + "): " + done + " cihaza canlı animasyon uygulandı ✓";
         }
 
+        // Multi-Zone Per-LED RGB Upload for Mouse, Headset, Case Fans/RAM/Mobo, and Monitor Backlight Strips!
+        public static string ApplyZoneColors(string category, byte[,] zoneRgb, int zoneCount, int brightPct)
+        {
+            if (zoneRgb == null || zoneCount <= 0) return "Geçersiz bölge haritası.";
+            StopAnim();
+            if (!TryStartOpenRgbServer())
+                return category + " bölge RGB için OpenRGB SDK gerekli — 'OpenRGB Otomatik Kur & Bağla' butonuna bas.";
+            double brScale = Math.Max(0.15, Math.Min(1.0, brightPct / 100.0));
+            try
+            {
+                using (TcpClient cli = new TcpClient("127.0.0.1", 6742))
+                {
+                    cli.ReceiveTimeout = 1200; cli.SendTimeout = 1200;
+                    NetworkStream ns = cli.GetStream();
+                    WritePacket(ns, 0, 50, Encoding.ASCII.GetBytes("MehnexFPSBoostCenter\0"));
+                    WritePacket(ns, 0, 0, null);
+                    byte[] cntBuf = ReadPacket(ns);
+                    int devCount = (cntBuf != null && cntBuf.Length >= 4) ? (int)BitConverter.ToUInt32(cntBuf, 0) : 0;
+                    if (devCount == 0) return "OpenRGB açık ama desteklenen RGB cihaz bulunamadı.";
+
+                    int applied = 0;
+                    for (uint d = 0; d < (uint)devCount; d++)
+                    {
+                        WritePacket(ns, d, 1, null);
+                        byte[] ctrl = ReadPacket(ns);
+                        OpenRgbDeviceInfo info = ParseDeviceInfo((int)d, ctrl);
+                        bool match = (category == "Tümü")
+                            || (category == info.Category)
+                            || (category == "Kasa & Fan" && (info.Category == "Fan/LED" || info.Category == "Anakart" || info.Category == "RAM" || info.Category == "GPU"))
+                            || (category == "Monitör Arkası" && (info.Category == "Fan/LED" || info.Category == "RGB Cihaz" || info.Name.ToLowerInvariant().Contains("strip") || info.Name.ToLowerInvariant().Contains("led")));
+                        if (!match) continue;
+
+                        int leds = Math.Max(1, info.LedCount);
+                        byte[] cols = new byte[leds * 3];
+                        for (int i = 0; i < leds; i++)
+                        {
+                            int zIdx = Math.Min(zoneCount - 1, (int)(i * zoneCount / (double)leds));
+                            cols[i * 3]     = (byte)(zoneRgb[zIdx, 0] * brScale);
+                            cols[i * 3 + 1] = (byte)(zoneRgb[zIdx, 1] * brScale);
+                            cols[i * 3 + 2] = (byte)(zoneRgb[zIdx, 2] * brScale);
+                        }
+                        PushLeds(ns, d, cols, leds);
+                        applied++;
+                    }
+                    if (applied == 0) return category + " kategorisinde OpenRGB cihazı bulunamadı (OpenRGB'de cihazın göründüğünden emin ol).";
+                    return category + ": " + applied + " cihaza " + zoneCount + " bölge RGB birebir uygulandı ✓";
+                }
+            }
+            catch { return "OpenRGB SDK bağlantısı kurulamadı."; }
+        }
+
+        private static volatile bool AmbilightRunning = false;
+        private static Thread AmbilightThread = null;
+
+        public static void StopAmbilight()
+        {
+            AmbilightRunning = false;
+        }
+
+        public static string StartAmbilight(int brightPct)
+        {
+            StopAnim();
+            if (!TryStartOpenRgbServer())
+                return "Canlı Ambilight için OpenRGB SDK gerekli — 'OpenRGB Otomatik Kur & Bağla' butonuna bas.";
+            if (AmbilightRunning) return "Canlı Ekran Ambilight zaten aktif ✓";
+            AmbilightRunning = true;
+            double brScale = Math.Max(0.2, Math.Min(1.0, brightPct / 100.0));
+            AmbilightThread = new Thread(() =>
+            {
+                int sw = System.Windows.Forms.Screen.PrimaryScreen.Bounds.Width;
+                int sh = System.Windows.Forms.Screen.PrimaryScreen.Bounds.Height;
+                using (System.Drawing.Bitmap bmp = new System.Drawing.Bitmap(32, 18))
+                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bmp))
+                {
+                    while (AmbilightRunning)
+                    {
+                        try
+                        {
+                            g.CopyFromScreen(0, 0, 0, 0, new System.Drawing.Size(sw, sh), System.Drawing.CopyPixelOperation.SourceCopy);
+                        }
+                        catch
+                        {
+                            try
+                            {
+                                using (System.Drawing.Bitmap full = new System.Drawing.Bitmap(sw, sh))
+                                {
+                                    using (System.Drawing.Graphics fg = System.Drawing.Graphics.FromImage(full))
+                                        fg.CopyFromScreen(0, 0, 0, 0, full.Size);
+                                    g.DrawImage(full, 0, 0, 32, 18);
+                                }
+                            }
+                            catch { Thread.Sleep(400); continue; }
+                        }
+
+                        // Sample 4 screen edges: 0=Top, 1=Right, 2=Bottom, 3=Left
+                        byte[,] edges = new byte[4, 3];
+                        int[] rS = new int[4], gS = new int[4], bS = new int[4], cS = new int[4];
+                        for (int x = 0; x < 32; x++)
+                        {
+                            var pt = bmp.GetPixel(x, 1); rS[0] += pt.R; gS[0] += pt.G; bS[0] += pt.B; cS[0]++;
+                            var pb = bmp.GetPixel(x, 16); rS[2] += pb.R; gS[2] += pb.G; bS[2] += pb.B; cS[2]++;
+                        }
+                        for (int y = 0; y < 18; y++)
+                        {
+                            var pr = bmp.GetPixel(30, y); rS[1] += pr.R; gS[1] += pr.G; bS[1] += pr.B; cS[1]++;
+                            var pl = bmp.GetPixel(1, y); rS[3] += pl.R; gS[3] += pl.G; bS[3] += pl.B; cS[3]++;
+                        }
+                        for (int e = 0; e < 4; e++)
+                        {
+                            edges[e, 0] = (byte)Math.Min(255, (rS[e] / Math.Max(1, cS[e])) * brScale);
+                            edges[e, 1] = (byte)Math.Min(255, (gS[e] / Math.Max(1, cS[e])) * brScale);
+                            edges[e, 2] = (byte)Math.Min(255, (bS[e] / Math.Max(1, cS[e])) * brScale);
+                        }
+
+                        try
+                        {
+                            using (TcpClient cli = new TcpClient("127.0.0.1", 6742))
+                            {
+                                cli.ReceiveTimeout = 600; cli.SendTimeout = 600;
+                                NetworkStream ns = cli.GetStream();
+                                WritePacket(ns, 0, 50, Encoding.ASCII.GetBytes("MehnexAmbilight\0"));
+                                WritePacket(ns, 0, 0, null);
+                                byte[] cntBuf = ReadPacket(ns);
+                                int devCount = (cntBuf != null && cntBuf.Length >= 4) ? (int)BitConverter.ToUInt32(cntBuf, 0) : 0;
+                                for (uint d = 0; d < (uint)devCount; d++)
+                                {
+                                    WritePacket(ns, d, 1, null);
+                                    int leds = ParseLedCount(ReadPacket(ns));
+                                    byte[] cols = new byte[leds * 3];
+                                    for (int i = 0; i < leds; i++)
+                                    {
+                                        int eIdx = (i * 4) / Math.Max(1, leds);
+                                        if (eIdx > 3) eIdx = 3;
+                                        cols[i * 3] = edges[eIdx, 0]; cols[i * 3 + 1] = edges[eIdx, 1]; cols[i * 3 + 2] = edges[eIdx, 2];
+                                    }
+                                    PushLeds(ns, d, cols, leds);
+                                }
+                            }
+                        }
+                        catch { }
+                        Thread.Sleep(85);
+                    }
+                }
+            }) { IsBackground = true };
+            AmbilightThread.Start();
+            return "Canlı Monitör Arkası Ambilight (Ekran Senkron) başlatıldı ✓";
+        }
+
         // True Per-Key OpenRGB SDK UpdateLEDs (maps EVERY single painted key to each LED on ANY 60%-105% keyboard!)
         public static string ApplyPerKeyKeyboardColors(byte[,] rgbKeys, int keyCount, int brightLevel, int targetDevIdx = -1)
         {

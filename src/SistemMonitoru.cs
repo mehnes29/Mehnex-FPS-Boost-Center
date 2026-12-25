@@ -1219,25 +1219,26 @@ namespace SistemMonitoru
                     "<Border MinWidth='{TemplateBinding ActualWidth}' MaxHeight='240' Background='#0E1525' BorderBrush='#2A3B60' BorderThickness='1' CornerRadius='8' Padding='2' Margin='0,3,0,0'>" +
                     "<ScrollViewer VerticalScrollBarVisibility='Auto'><StackPanel IsItemsHost='True'/></ScrollViewer>" +
                     "</Border></Popup></Grid></ControlTemplate></Setter.Value></Setter></Style>" +
-                    // Modern Dark CheckBox (full hit-test Background='Transparent')
+                    // Modern Windows 11 / SignalRGB Pill Toggle Switch (replaces raw checkboxes app-wide!)
                     "<Style TargetType='CheckBox'>" +
                     "<Setter Property='Cursor' Value='Hand'/>" +
                     "<Setter Property='Template'><Setter.Value>" +
                     "<ControlTemplate TargetType='CheckBox'>" +
-                    "<Border Background='Transparent' Padding='1,2'>" +
+                    "<Border Background='Transparent' Padding='0,2'>" +
                     "<StackPanel Orientation='Horizontal' VerticalAlignment='Center'>" +
-                    "<Border x:Name='chkBd' Width='16' Height='16' CornerRadius='4' Background='#131B2E' BorderBrush='#32446B' BorderThickness='1.2' Margin='0,0,7,0' VerticalAlignment='Center'>" +
-                    "<TextBlock x:Name='chkMark' Text='✓' FontSize='11' FontWeight='Bold' Foreground='#081018' HorizontalAlignment='Center' VerticalAlignment='Center' Visibility='Collapsed'/>" +
+                    "<Border x:Name='chkTrack' Width='34' Height='18' CornerRadius='9' Background='#1B253B' BorderBrush='#2F3F61' BorderThickness='1' Margin='0,0,9,0' VerticalAlignment='Center'>" +
+                    "<Ellipse x:Name='chkDot' Width='12' Height='12' Fill='#94A3B8' HorizontalAlignment='Left' VerticalAlignment='Center' Margin='2,0,2,0'/>" +
                     "</Border>" +
                     "<ContentPresenter VerticalAlignment='Center'/>" +
                     "</StackPanel></Border>" +
                     "<ControlTemplate.Triggers>" +
                     "<Trigger Property='IsChecked' Value='True'>" +
-                    "<Setter TargetName='chkBd' Property='Background' Value='#00E5FF'/>" +
-                    "<Setter TargetName='chkBd' Property='BorderBrush' Value='#00E5FF'/>" +
-                    "<Setter TargetName='chkMark' Property='Visibility' Value='Visible'/>" +
+                    "<Setter TargetName='chkTrack' Property='Background' Value='#00D2FF'/>" +
+                    "<Setter TargetName='chkTrack' Property='BorderBrush' Value='#00E5FF'/>" +
+                    "<Setter TargetName='chkDot' Property='Fill' Value='#06101B'/>" +
+                    "<Setter TargetName='chkDot' Property='HorizontalAlignment' Value='Right'/>" +
                     "</Trigger>" +
-                    "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='chkBd' Property='BorderBrush' Value='#00E5FF'/></Trigger>" +
+                    "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='chkTrack' Property='BorderBrush' Value='#38BDF8'/></Trigger>" +
                     "</ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>" +
                     // Modern Neon Slider (full 22px click hit area!)
                     "<Style TargetType='Slider'>" +
@@ -3133,6 +3134,117 @@ namespace SistemMonitoru
             pkActions.Children.Add(bPkNum);
             pkActions.Children.Add(bPkSend);
             spPerKey.Children.Add(pkActions);
+
+            // =========================================================================
+            // MULTI-DEVICE VISUAL ZONE RGB STUDIO (Mouse + Kulaklık + Kasa Fanları & RAM + Monitör Arkası & Canlı Ambilight)
+            // =========================================================================
+            StackPanel spMultiZone;
+            p.Children.Add(MinimalRow(out spMultiZone));
+            spMultiZone.Children.Add(new TextBlock { Text = "Tüm Donanımlar Bölge RGB & Monitör Arkası Ambilight Stüdyosu", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#E6EEFF"), Margin = new Thickness(0, 0, 0, 3) });
+            spMultiZone.Children.Add(new TextBlock { Text = "Mouse, Kulaklık, Kasa Fanları / RAM / Anakart ve Monitör Arkası LED şeritlerinin her bölgesine ayrı renk ata veya canlı ekran Ambilight'ı başlat.", FontSize = 10.6, Foreground = H("#8F9DB8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+
+            string[] mzCats = { "Mouse", "Kulaklık", "Kasa & Fan", "Monitör Arkası" };
+            string[][] mzZones = new string[][] {
+                new[] { "Tekerlek (Scroll)", "Mouse Logo", "Sol Kenar Şerit", "Sağ Kenar Şerit", "Alt Çerçeve", "DPI LED" },
+                new[] { "Sol Kulak Kapağı", "Sağ Kulak Kapağı", "Sol Logo / Halka", "Sağ Logo / Halka", "Mikrofon LED" },
+                new[] { "Ön Fan #1", "Ön Fan #2", "Ön Fan #3", "Üst Fan #1", "Üst Fan #2", "Egzoz Fan", "RAM Slot 1-2", "RAM Slot 3-4", "Anakart / GPU" },
+                new[] { "Monitör Üst Kenar", "Monitör Sağ Kenar", "Monitör Alt Kenar", "Monitör Sol Kenar" }
+            };
+
+            WrapPanel mzTabs = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            Button[] mzTabBtns = new Button[4];
+            int activeMzCat = 0;
+            byte[,] mzColors = new byte[12, 3];
+            for (int zi = 0; zi < 12; zi++) { mzColors[zi, 0] = 0; mzColors[zi, 1] = 229; mzColors[zi, 2] = 255; }
+
+            WrapPanel mzZoneGrid = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            TextBlock lblMzStat = new TextBlock { Text = "Bölgeye tıkla (yukarıdaki fırça rengini uygular), ardından 'Bölgeleri Gönder'e bas.", FontSize = 10.5, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+
+            Action<int> renderMzZones = (catIdx) =>
+            {
+                activeMzCat = catIdx;
+                for (int ti = 0; ti < 4; ti++)
+                {
+                    if (mzTabBtns[ti] == null) continue;
+                    mzTabBtns[ti].Background = (ti == catIdx) ? H("#00D2FF") : H("#162035");
+                    mzTabBtns[ti].Foreground = (ti == catIdx) ? H("#06101B") : H("#CBD5E1");
+                }
+                mzZoneGrid.Children.Clear();
+                string[] zNames = mzZones[catIdx];
+                for (int zi = 0; zi < zNames.Length; zi++)
+                {
+                    int capZ = zi;
+                    byte r0 = mzColors[capZ, 0], g0 = mzColors[capZ, 1], b0 = mzColors[capZ, 2];
+                    int lum0 = (r0 * 299 + g0 * 587 + b0 * 114) / 1000;
+                    Button zb = new Button
+                    {
+                        Content = zNames[zi], Padding = new Thickness(11, 7, 11, 7), Margin = new Thickness(0, 0, 6, 6),
+                        Background = new MediaBrush(MediaColor.FromRgb(r0, g0, b0)), Foreground = lum0 > 130 ? H("#06101B") : MediaBrushes.White,
+                        BorderBrush = H("#334155"), BorderThickness = new Thickness(1), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
+                    };
+                    zb.Click += (snd, ev) =>
+                    {
+                        mzColors[capZ, 0] = brushRgb[0]; mzColors[capZ, 1] = brushRgb[1]; mzColors[capZ, 2] = brushRgb[2];
+                        zb.Background = new MediaBrush(MediaColor.FromRgb(brushRgb[0], brushRgb[1], brushRgb[2]));
+                        int lum = (brushRgb[0] * 299 + brushRgb[1] * 587 + brushRgb[2] * 114) / 1000;
+                        zb.Foreground = lum > 130 ? H("#06101B") : MediaBrushes.White;
+                    };
+                    mzZoneGrid.Children.Add(zb);
+                }
+            };
+
+            for (int ti = 0; ti < 4; ti++)
+            {
+                int capT = ti;
+                Button tb = new Button { Content = mzCats[ti], Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(0, 0, 6, 4), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                tb.Click += (snd, ev) => renderMzZones(capT);
+                mzTabBtns[ti] = tb;
+                mzTabs.Children.Add(tb);
+            }
+            spMultiZone.Children.Add(mzTabs);
+            spMultiZone.Children.Add(mzZoneGrid);
+            renderMzZones(0);
+
+            WrapPanel mzActions = new WrapPanel();
+            Button bMzPaintAll = new Button { Content = "Tüm Bölgeleri Fırçayla Boya", Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1F2A44"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bMzPaintAll.Click += (snd, ev) =>
+            {
+                for (int zi = 0; zi < 12; zi++) { mzColors[zi, 0] = brushRgb[0]; mzColors[zi, 1] = brushRgb[1]; mzColors[zi, 2] = brushRgb[2]; }
+                renderMzZones(activeMzCat);
+            };
+            Button bMzSend = new Button { Content = "Bölgeleri Cihaza Gönder (OpenRGB)", Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bMzSend.Click += (snd, ev) =>
+            {
+                string cat = mzCats[activeMzCat];
+                int zc = mzZones[activeMzCat].Length;
+                int brPct = SlRgbBright != null ? Math.Max(20, (int)SlRgbBright.Value * 25) : 100;
+                byte[,] copy = (byte[,])mzColors.Clone();
+                lblMzStat.Text = cat + " bölgeleri OpenRGB SDK üzerinden gönderiliyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = OpenRgbSdkClient.ApplyZoneColors(cat, copy, zc, brPct);
+                    Dispatcher.BeginInvoke(new Action(() => { lblMzStat.Text = res; ShowQuickToast(cat + " RGB ✓"); }));
+                });
+            };
+            Button bAmbiStart = new Button { Content = "Canlı Ekran Ambilight Başlat", Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#6D28D9"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bAmbiStart.Click += (snd, ev) =>
+            {
+                int brPct = SlRgbBright != null ? Math.Max(25, (int)SlRgbBright.Value * 25) : 100;
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = OpenRgbSdkClient.StartAmbilight(brPct);
+                    Dispatcher.BeginInvoke(new Action(() => { lblMzStat.Text = res; ShowQuickToast("Canlı Ambilight ✓"); }));
+                });
+            };
+            Button bAmbiStop = new Button { Content = "Ambilight Durdur", Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#2A1B2E"), Foreground = H("#FF6B81"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bAmbiStop.Click += (snd, ev) => { OpenRgbSdkClient.StopAmbilight(); lblMzStat.Text = "Canlı Ambilight durduruldu."; };
+
+            mzActions.Children.Add(bMzPaintAll);
+            mzActions.Children.Add(bMzSend);
+            mzActions.Children.Add(bAmbiStart);
+            mzActions.Children.Add(bAmbiStop);
+            spMultiZone.Children.Add(mzActions);
+            spMultiZone.Children.Add(lblMzStat);
 
             StackPanel spSl;
             p.Children.Add(MinimalRow(out spSl));
@@ -8179,19 +8291,35 @@ namespace SistemMonitoru
                 spGuide.Children.Add(new TextBlock { Text = t, FontSize = 11.2, Foreground = H("#CBD5E1"), Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
         }
 
+        private CheckBox AddSettingsToggleRow(StackPanel host, string title, string subtitle, bool initial, bool addDivider = true)
+        {
+            DockPanel row = new DockPanel { Margin = new Thickness(0, 6, 0, 6) };
+            CheckBox sw = new CheckBox { IsChecked = initial, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            DockPanel.SetDock(sw, Dock.Right);
+            row.Children.Add(sw);
+            StackPanel txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            txt.Children.Add(new TextBlock { Text = title, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = H("#EEF4FF") });
+            txt.Children.Add(new TextBlock { Text = subtitle, FontSize = 10.4, Foreground = H("#8B9BB8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 0) });
+            row.Children.Add(txt);
+            host.Children.Add(row);
+            if (addDivider) host.Children.Add(new Border { Height = 1, Background = H("#1A2336"), Margin = new Thickness(0, 2, 0, 2) });
+            return sw;
+        }
+
         private void BuildSettingsTab(StackPanel p)
         {
-            // 1) Startup, Windows Integration & System Tray
+            TextBlock lblSetStatus = new TextBlock { Text = "Tüm değişiklikler anında kaydedilir.", FontSize = 10.8, Foreground = H("#10E88A"), Margin = new Thickness(2, 0, 0, 10), TextWrapping = TextWrapping.Wrap };
+            p.Children.Add(lblSetStatus);
+
+            // 1) System & Startup Card (Clean Bento Settings Rows with Pill Toggle Switches)
             StackPanel spStart;
             p.Children.Add(MinimalRow(out spStart));
-            spStart.Children.Add(new TextBlock { Text = "🚀 Başlangıç, Windows Entegrasyonu & Sistem Tepsisi", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 8) });
+            spStart.Children.Add(new TextBlock { Text = "SİSTEM & BAŞLANGIÇ", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 4) });
 
-            TextBlock lblSetStatus = new TextBlock { Text = "Tüm ayarlar anında kaydedilir.", FontSize = 10.6, Foreground = H("#10E88A"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
-
-            CheckBox chkAutoStart = new CheckBox { Content = "Windows açılışında otomatik başlat (Yönetici Yetkili — Görev Zamanlayıcı)", Foreground = H("#EEF4FF"), FontSize = 11.4, Margin = new Thickness(0, 0, 0, 6) };
-            CheckBox chkStartMin = new CheckBox { Content = "Açılışta sistem tepsisinde gizli başlat (--minimized)", IsChecked = AppSettings.StartMinimized, Foreground = H("#CBD5E1"), FontSize = 11.2, Margin = new Thickness(18, 0, 0, 8) };
-            CheckBox chkMinTray = new CheckBox { Content = "Kapat (—) tuşuna basınca sistem tepsisine küçült (FPS HUD & oyun profili çalışmaya devam etsin)", IsChecked = AppSettings.MinimizeToTray, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 6) };
-            CheckBox chkTopmost = new CheckBox { Content = "Pencereyi her zaman üstte tut (Always on Top)", IsChecked = AppSettings.AlwaysOnTop, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 2) };
+            CheckBox chkAutoStart = AddSettingsToggleRow(spStart, "Windows Açılışında Otomatik Başlat", "Görev Zamanlayıcı ile yönetici yetkili, UAC penceresi çıkmadan otomatik başlar.", false);
+            CheckBox chkStartMin  = AddSettingsToggleRow(spStart, "Sistem Tepsisinde Gizli Başlat", "Açılışta pencere açmadan sağ alt sistem tepsisinde sessizce çalışır.", AppSettings.StartMinimized);
+            CheckBox chkMinTray   = AddSettingsToggleRow(spStart, "Kapatınca Sistem Tepsisine Küçült", "FPS HUD ve otomatik oyun profilleri arka planda %0 GPU yüküyle çalışmaya devam eder.", AppSettings.MinimizeToTray);
+            CheckBox chkTopmost   = AddSettingsToggleRow(spStart, "Pencereyi Her Zaman Üstte Tut", "Diğer pencerelerin önünde sabit kalır.", AppSettings.AlwaysOnTop, false);
 
             ThreadPool.QueueUserWorkItem(_ =>
             {
@@ -8216,98 +8344,110 @@ namespace SistemMonitoru
                 if (chkAutoStart.IsChecked == true)
                     ThreadPool.QueueUserWorkItem(_ => { string r = AppSettings.SetAutoStart(true, AppSettings.StartMinimized); Dispatcher.BeginInvoke(new Action(() => lblSetStatus.Text = r)); });
             };
-            chkMinTray.Click += (s, e) => { AppSettings.MinimizeToTray = chkMinTray.IsChecked == true; AppSettings.Save(); lblSetStatus.Text = "✓ Kapatma davranışı kaydedildi."; };
-            chkTopmost.Click += (s, e) => { AppSettings.AlwaysOnTop = chkTopmost.IsChecked == true; Topmost = AppSettings.AlwaysOnTop; AppSettings.Save(); lblSetStatus.Text = "✓ Her zaman üstte ayarı kaydedildi."; };
+            chkMinTray.Click += (s, e) => { AppSettings.MinimizeToTray = chkMinTray.IsChecked == true; AppSettings.Save(); lblSetStatus.Text = "Kapatma davranışı kaydedildi ✓"; };
+            chkTopmost.Click += (s, e) => { AppSettings.AlwaysOnTop = chkTopmost.IsChecked == true; Topmost = AppSettings.AlwaysOnTop; AppSettings.Save(); lblSetStatus.Text = "Üstte tutma ayarı kaydedildi ✓"; };
 
-            spStart.Children.Add(chkAutoStart);
-            spStart.Children.Add(chkStartMin);
-            spStart.Children.Add(chkMinTray);
-            spStart.Children.Add(chkTopmost);
-            spStart.Children.Add(lblSetStatus);
-
-            // 2) Automation, Updates & Sensor Polling Speed
+            // 2) Telemetry, Updates & Safety Card
             StackPanel spAuto;
             p.Children.Add(MinimalRow(out spAuto));
-            spAuto.Children.Add(new TextBlock { Text = "⚡ Otomasyon, Güncelleme & Sensör Yenileme Hızı", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#C084FC"), Margin = new Thickness(0, 0, 0, 8) });
+            spAuto.Children.Add(new TextBlock { Text = "TELEMETRİ, GÜNCELLEME & GÜVENLİK", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = H("#A855F7"), Margin = new Thickness(0, 0, 0, 4) });
 
-            CheckBox chkAutoUpd = new CheckBox { Content = "Açılışta yeni sürüm otomatik kontrol et (GitHub Releases)", IsChecked = AppSettings.AutoCheckUpdates, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 6) };
+            CheckBox chkAutoUpd = AddSettingsToggleRow(spAuto, "Otomatik Sürüm Kontrolü", "Açılışta GitHub Releases üzerinden yeni sürümü sessizce kontrol eder.", AppSettings.AutoCheckUpdates);
             chkAutoUpd.Click += (s, e) => { AppSettings.AutoCheckUpdates = chkAutoUpd.IsChecked == true; AppSettings.Save(); ShowQuickToast("Güncelleme tercihi kaydedildi ✓"); };
 
-            CheckBox chkAutoRp = new CheckBox { Content = "24 saatte bir otomatik Windows Sistem Geri Yükleme Noktası oluştur (Güvenlik Yedeği)", IsChecked = AppSettings.AutoRestorePoint24h, Foreground = H("#EEF4FF"), FontSize = 11.2, Margin = new Thickness(0, 0, 0, 10) };
+            CheckBox chkAutoRp = AddSettingsToggleRow(spAuto, "24 Saatte Bir Geri Yükleme Noktası", "Sistem güvenliği için günde 1 kez otomatik Windows geri yükleme yedeği alır.", AppSettings.AutoRestorePoint24h);
             chkAutoRp.Click += (s, e) => { AppSettings.AutoRestorePoint24h = chkAutoRp.IsChecked == true; AppSettings.Save(); ShowQuickToast("Geri yükleme tercihi kaydedildi ✓"); };
 
-            spAuto.Children.Add(chkAutoUpd);
-            spAuto.Children.Add(chkAutoRp);
+            // Segmented Control for Sensor Polling Speed
+            DockPanel pollRow = new DockPanel { Margin = new Thickness(0, 8, 0, 2) };
+            Border segHost = new Border { Background = H("#0B101D"), BorderBrush = H("#23304A"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(3) };
+            StackPanel segPanel = new StackPanel { Orientation = Orientation.Horizontal };
+            segHost.Child = segPanel;
+            DockPanel.SetDock(segHost, Dock.Right);
+            pollRow.Children.Add(segHost);
+            StackPanel pollTxt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            pollTxt.Children.Add(new TextBlock { Text = "Sensör Yenileme Hızı", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = H("#EEF4FF") });
+            pollTxt.Children.Add(new TextBlock { Text = "Dengeli (1000 ms) hem akıcı hem minimum CPU kullanımı sunar.", FontSize = 10.4, Foreground = H("#8B9BB8") });
+            pollRow.Children.Add(pollTxt);
 
-            spAuto.Children.Add(new TextBlock { Text = "Sensör & Telemetri Tarama Hızı:", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 0, 0, 5) });
-            WrapPanel wpPoll = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
             int[] pollVals = { 500, 1000, 2000 };
-            string[] pollNames = { "⚡ Hızlı (500 ms)", "⚖️ Dengeli (1000 ms — Önerilen)", "🔋 Tasarruf (2000 ms)" };
+            string[] pollNames = { "500 ms", "1000 ms", "2000 ms" };
+            Button[] pollBtns = new Button[3];
+            Action refreshPollUi = () =>
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    bool act = (AppSettings.PollIntervalMs == pollVals[i]);
+                    pollBtns[i].Background = act ? H("#00D2FF") : MediaBrushes.Transparent;
+                    pollBtns[i].Foreground = act ? H("#06101B") : H("#94A3B8");
+                }
+            };
             for (int pi = 0; pi < 3; pi++)
             {
                 int capMs = pollVals[pi];
-                Button bp = new Button
-                {
-                    Content = pollNames[pi], Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4),
-                    Background = (AppSettings.PollIntervalMs == capMs) ? H("#132A24") : H("#1A2338"),
-                    Foreground = (AppSettings.PollIntervalMs == capMs) ? H("#10E88A") : H("#CBD5E1"),
-                    BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand
-                };
-                bp.Click += (s, e) =>
-                {
-                    AppSettings.PollIntervalMs = capMs;
-                    AppSettings.Save();
-                    ShowQuickToast("Sensör hızı: " + capMs + " ms ✓");
-                };
-                wpPoll.Children.Add(bp);
+                Button bp = new Button { Content = pollNames[pi], Padding = new Thickness(12, 5, 12, 5), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                bp.Click += (s, e) => { AppSettings.PollIntervalMs = capMs; AppSettings.Save(); refreshPollUi(); ShowQuickToast("Sensör hızı: " + capMs + " ms ✓"); };
+                pollBtns[pi] = bp;
+                segPanel.Children.Add(bp);
             }
-            spAuto.Children.Add(wpPoll);
+            refreshPollUi();
+            spAuto.Children.Add(pollRow);
 
-            // 3) Quick Language & Appearance Shortcuts
+            // 3) 2-Column Bento Quick Actions Card
             StackPanel spUiQ;
             p.Children.Add(MinimalRow(out spUiQ));
-            spUiQ.Children.Add(new TextBlock { Text = "🌐 Dil, Görünüm & Hızlı Bakım", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 8) });
-            WrapPanel wpMaint = new WrapPanel();
+            spUiQ.Children.Add(new TextBlock { Text = "YEDEKLEME, GÖRÜNÜM & BAKIM", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = H("#10E88A"), Margin = new Thickness(0, 0, 0, 8) });
 
-            Button bThemeGo = new Button { Content = "🎨 Tema & RGB Çerçeve Stüdyosunu Aç", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#1E293B"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
-            bThemeGo.Click += (s, e) => SelectTab(16);
+            Grid actGrid = new Grid();
+            actGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            actGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            actGrid.RowDefinitions.Add(new RowDefinition());
+            actGrid.RowDefinitions.Add(new RowDefinition());
+            actGrid.RowDefinitions.Add(new RowDefinition());
 
-            Button bOpenDir = new Button { Content = "📂 Ayarlar Klasörünü Aç", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
-            bOpenDir.Click += (s, e) => { try { Process.Start("explorer.exe", AppSettings.SettingsDir); } catch { } };
+            Action<int, int, string, string, string, Action> addActionTile = (r, c, title, desc, accent, onClick) =>
+            {
+                Border tile = new Border { Background = H("#0D1322"), BorderBrush = H("#1F2C47"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(c == 0 ? 0 : 4, 0, c == 1 ? 0 : 4, 7), Cursor = Cursors.Hand };
+                StackPanel tsp = new StackPanel();
+                tsp.Children.Add(new TextBlock { Text = title, FontSize = 11.6, FontWeight = FontWeights.Bold, Foreground = H(accent) });
+                tsp.Children.Add(new TextBlock { Text = desc, FontSize = 10.2, Foreground = H("#8B9BB8"), Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+                tile.Child = tsp;
+                tile.MouseEnter += (s, e) => tile.BorderBrush = H(accent);
+                tile.MouseLeave += (s, e) => tile.BorderBrush = H("#1F2C47");
+                tile.MouseLeftButtonUp += (s, e) => onClick();
+                Grid.SetRow(tile, r); Grid.SetColumn(tile, c);
+                actGrid.Children.Add(tile);
+            };
 
-            Button bExport = new Button { Content = "💾 Ayarları Masaüstüne Yedekle", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#132A24"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
-            bExport.Click += (s, e) => { string r = AppSettings.ExportSettingsToDesktop(); lblSetStatus.Text = r; ShowQuickToast("Ayarlar Masaüstüne Yedeklendi 💾"); };
-
-            Button bClrLog = new Button { Content = "🧹 Hata Günlüklerini Temizle", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#2B2314"), Foreground = H("#FFB800"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
-            bClrLog.Click += (s, e) => { string r = AppSettings.ClearLogs(); lblSetStatus.Text = r; ShowQuickToast("Günlükler temizlendi ✓"); };
-
-            Button bReset = new Button { Content = "🔄 Tüm Ayarları Varsayılana Sıfırla", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#4A1828"), Foreground = H("#FF6B8B"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
-            bReset.Click += (s, e) =>
+            addActionTile(0, 0, "Tema & RGB Çerçeve Stüdyosu", "Renk paleti, saydamlık ve kenar ışığı", "#38BDF8", () => SelectTab(16));
+            addActionTile(0, 1, "Ayarları Masaüstüne Yedekle", "Tüm konfigürasyonları tek tıkla dışa aktar", "#10E88A", () => { lblSetStatus.Text = AppSettings.ExportSettingsToDesktop(); ShowQuickToast("Yedeklendi ✓"); });
+            addActionTile(1, 0, "Ayarlar Klasörünü Aç", "Yerel AppData yapılandırma dosyaları", "#E2E8F0", () => { try { Process.Start("explorer.exe", AppSettings.SettingsDir); } catch { } });
+            addActionTile(1, 1, "Hata Günlüklerini Temizle", "Biriken teşhis loglarını sıfırla", "#FFB800", () => { lblSetStatus.Text = AppSettings.ClearLogs(); ShowQuickToast("Günlükler temizlendi ✓"); });
+            addActionTile(2, 0, "Güncellemeleri Kontrol Et", "Mevcut sürüm: v" + AutoUpdater.CurrentVersion + " (GitHub Releases)", "#00E5FF", () => OnUpdateButtonClicked());
+            addActionTile(2, 1, "Tüm Ayarları Sıfırla", "Tema, HUD ve tercihleri fabrika ayarlarına döndür", "#FF6B8B", () =>
             {
                 if (MessageBox.Show("Tema, HUD ve tüm uygulama ayarları varsayılana sıfırlansın mı?", "Ayarları Sıfırla", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                 {
-                    string r = AppSettings.ResetAllSettings();
-                    lblSetStatus.Text = r;
+                    lblSetStatus.Text = AppSettings.ResetAllSettings();
                     ApplyTheme(0, false);
                     ShowQuickToast("Ayarlar sıfırlandı ✓");
                 }
-            };
+            });
+            spUiQ.Children.Add(actGrid);
 
-            wpMaint.Children.Add(bThemeGo); wpMaint.Children.Add(bOpenDir); wpMaint.Children.Add(bExport); wpMaint.Children.Add(bClrLog); wpMaint.Children.Add(bReset);
-            spUiQ.Children.Add(wpMaint);
-
-            // 4) About & Official Links
+            // 4) Minimal Footer Info
             StackPanel spAbout;
             p.Children.Add(MinimalRow(out spAbout));
-            spAbout.Children.Add(new TextBlock { Text = "ℹ️ Hakkında — Mehnex FPS Boost Center v" + AutoUpdater.CurrentVersion, FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF"), Margin = new Thickness(0, 0, 0, 4) });
-            spAbout.Children.Add(new TextBlock { Text = "Geliştirici: mehnes_2917  •  Lisans: %100 Açık Kaynak (MIT)  •  Sıfır Telemetri  •  Sıfır API Key", FontSize = 10.6, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 0, 0, 8) });
-            WrapPanel wpLinks = new WrapPanel();
-            Button bGh = new Button { Content = "🌐 GitHub Sayfası", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1A2338"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            DockPanel abRow = new DockPanel();
+            Button bGh = new Button { Content = "GitHub Deposu", Padding = new Thickness(12, 5, 12, 5), Background = H("#1A2338"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bGh.Click += (s, e) => { try { Process.Start(new ProcessStartInfo("https://github.com/mehnes29/Mehnex-FPS-Boost-Center") { UseShellExecute = true }); } catch { } };
-            Button bCheckUpd = new Button { Content = "🔄 Güncellemeleri Şimdi Kontrol Et", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#132A24"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
-            bCheckUpd.Click += (s, e) => OnUpdateButtonClicked();
-            wpLinks.Children.Add(bGh); wpLinks.Children.Add(bCheckUpd);
-            spAbout.Children.Add(wpLinks);
+            DockPanel.SetDock(bGh, Dock.Right);
+            abRow.Children.Add(bGh);
+            StackPanel abTxt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            abTxt.Children.Add(new TextBlock { Text = "Mehnex FPS Boost Center  v" + AutoUpdater.CurrentVersion, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF") });
+            abTxt.Children.Add(new TextBlock { Text = "mehnes_2917  •  MIT Açık Kaynak  •  Sıfır Telemetri  •  Sıfır API Key", FontSize = 10.3, Foreground = H("#8B9BB8") });
+            abRow.Children.Add(abTxt);
+            spAbout.Children.Add(abRow);
         }
 
         private void BuildBugReportTab(StackPanel p)
