@@ -733,7 +733,7 @@ namespace SistemMonitoru
             "Günlük Araçlar", "Ağ & Disk", "RAM Temizleyici",
             "Ekran Kaydı & SS", "FPS Göstergesi",
             "Hızlandırma", "BIOS & Temizlik", "Tema & Görünüm",
-            "AMD X3D", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar"
+            "CPU & GPU Pro", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar"
         };
         private static readonly string[] SidebarSectionTitles = {
             "GENEL", "OYUN & PERFORMANS", "ÇEVRE BİRİMLERİ", "ARAÇLAR & SİSTEM"
@@ -991,12 +991,12 @@ namespace SistemMonitoru
         private TextBlock LblPageTitle, LblPageSub, LblSideMiniStats;
         private static readonly string[] PageTitles = {
             "Isı & Sensörler", "Fan Kontrolü", "Tüm Cihazlar & Monitörler",
-            "Klavye & 800 RGB", "Mouse & Tepki Ölçer", "Kulaklık, Mikrofon & EQ",
+            "Klavye & Bölge RGB", "Mouse & Tepki Ölçer", "Kulaklık, Mikrofon & EQ",
             "Sürücü Merkezi", "Oyun & Ping Optimizasyonu", "Donanım Özeti (CPU-Z / GPU-Z)",
             "Günlük Araçlar", "Canlı Ağ & Disk", "RAM Temizleyici",
             "Ekran Kaydı, SS & 20dk Replay", "FPS Göstergesi (HUD)",
             "Hızlandırma Merkezi", "BIOS, Güvenlik & Temizlik",
-            "Tema & Görünüm Stüdyosu", "AMD X3D Performans Merkezi",
+            "Tema & Görünüm Stüdyosu", "Evrensel CPU & GPU Pro Performans Merkezi",
             "Uygulama Kaynak Sınırlayıcı", "Windows Kısayolları Rehberi",
             "Hata Bildir, Çökme & FPS Drop Takibi", "Uygulama Ayarları & Tercihler"
         };
@@ -1004,7 +1004,7 @@ namespace SistemMonitoru
             "İşlemci çekirdekleri, ekran kartı VRAM/HotSpot, RAM, anakart ve disk ısıları",
             "CPU, kasa, egzoz ve GPU fanlarını gecikmesiz yönet — %30 güvenlik sınırı aktif",
             "Bağlı monitörlerin gerçek Hz/çözünürlük değerleri ve kablosuz cihaz pil durumu",
-            "Klavye pil/tepki ölçümü, 800 RGB efekti ve cihaz bazlı OpenRGB kontrolü",
+            "36 doğrulanmış efekt, %60–%105 Per-Key, Mouse/Kulaklık/Kasa/Ambilight RGB",
             "Gerçek mouse Hz/ms tepki ölçer, pil durumu ve hassas sensör ayarları",
             "Tüm kulaklık ve mikrofonlar, 24+ oyun EQ profili ve özel EQ kaydetme",
             "Eksik veya eski sürücüleri tara, Windows Update sürücülerini ve oyun paketlerini kur",
@@ -7233,7 +7233,7 @@ namespace SistemMonitoru
                 wpQ.Children.Add(b);
             };
             addJump("🎮 FPS Göstergesi", 13);
-            addJump("🔥 AMD X3D", 17);
+            addJump("🔥 CPU & GPU Pro", 17);
             addJump("🧠 RAM Temizleyici", 11);
             addJump("🚦 Uygulama Sınırla", 18);
             addJump("🌀 Fan Kontrolü", 1);
@@ -8216,76 +8216,167 @@ namespace SistemMonitoru
         {
             var x3dInfo = X3dOptimizer.Inspect();
 
-            // 1) Hero Detection & Status Card
+            // 1) Universal Auto-Detected CPU & GPU Hero Card
             StackPanel spTop;
             p.Children.Add(MinimalRow(out spTop));
             DockPanel x3dHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            Border tagChip = new Border { Background = x3dInfo.IsX3d ? H("#102822") : H("#2B2314"), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 3, 9, 3) };
-            tagChip.Child = new TextBlock { Text = x3dInfo.IsX3d ? (x3dInfo.IsDualCcd ? "⚡ ÇİFT CCD X3D" : "⚡ TEK CCD X3D") : "STANDART CPU", FontSize = 10.5, FontWeight = FontWeights.ExtraBold, Foreground = x3dInfo.IsX3d ? H("#10E88A") : H("#FFB800") };
+            Border tagChip = new Border { Background = H("#102822"), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 3, 9, 3) };
+            tagChip.Child = new TextBlock { Text = x3dInfo.CpuFamilyBadge, FontSize = 10.2, FontWeight = FontWeights.ExtraBold, Foreground = H("#10E88A") };
             DockPanel.SetDock(tagChip, Dock.Right);
             x3dHdr.Children.Add(tagChip);
-            x3dHdr.Children.Add(new TextBlock { Text = "🔥 " + x3dInfo.CpuName, FontSize = 14.5, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF"), VerticalAlignment = VerticalAlignment.Center });
+            x3dHdr.Children.Add(new TextBlock { Text = x3dInfo.CpuName, FontSize = 14, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             spTop.Children.Add(x3dHdr);
 
-            // 4 Clean Status Tiles
             Grid stGrid = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             for (int i = 0; i < 4; i++) stGrid.ColumnDefinitions.Add(new ColumnDefinition());
             Action<int, string, string, string> addTile = (col, lbl, val, hex) =>
             {
                 Border tb = new Border { Background = H("#0B101C"), BorderBrush = H("#1E293B"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(col == 0 ? 0 : 4, 0, col == 3 ? 0 : 4, 0) };
                 StackPanel tsp = new StackPanel();
-                tsp.Children.Add(new TextBlock { Text = lbl, FontSize = 9.8, Foreground = H("#64748B") });
-                tsp.Children.Add(new TextBlock { Text = val, FontSize = 11.8, FontWeight = FontWeights.Bold, Foreground = H(hex), Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+                tsp.Children.Add(new TextBlock { Text = lbl, FontSize = 9.5, Foreground = H("#64748B") });
+                tsp.Children.Add(new TextBlock { Text = val, FontSize = 11.4, FontWeight = FontWeights.Bold, Foreground = H(hex), Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
                 tb.Child = tsp; Grid.SetColumn(tb, col); stGrid.Children.Add(tb);
             };
-            addTile(0, "GÜÇ PLANI", x3dInfo.ActivePowerPlan, "#38BDF8");
-            addTile(1, "3D V-CACHE SERVİSİ", x3dInfo.VCacheServiceStatus, x3dInfo.VCacheServiceStatus == "Running" ? "#10E88A" : "#94A3B8");
+            addTile(0, "İŞLEMCİ / İZLEK", x3dInfo.CpuVendor + " • " + x3dInfo.LogicalCores + " İzlek", "#00E5FF");
+            addTile(1, "EKRAN KARTI", x3dInfo.GpuVendor + " • " + x3dInfo.GpuName, "#10E88A");
             addTile(2, "VBS / ÇEKİRDEK YALITIMI", x3dInfo.VbsEnabled ? "AÇIK (FPS Düşürür)" : "Kapalı ✓", x3dInfo.VbsEnabled ? "#FFB800" : "#10E88A");
-            addTile(3, "WİNDOWS OYUN MODU", x3dInfo.GameModeEnabled ? "Açık ✓" : "Kapalı!", x3dInfo.GameModeEnabled ? "#10E88A" : "#FF3B5C");
+            addTile(3, "GÜÇ PLANI", x3dInfo.ActivePowerPlan, "#A855F7");
             spTop.Children.Add(stGrid);
 
-            spTop.Children.Add(new TextBlock { Text = x3dInfo.Recommendation, FontSize = 11.2, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+            spTop.Children.Add(new TextBlock { Text = x3dInfo.Recommendation, FontSize = 11, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
 
-            TextBlock lblX3dLog = new TextBlock { Text = "", FontSize = 11.2, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            TextBlock lblX3dLog = new TextBlock { Text = "", FontSize = 11, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
             WrapPanel x3dBtns = new WrapPanel();
 
-            Button bX3dOpt = new Button { Content = "🔥 X3D Optimum Profili Uygula", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 6), Background = H("#B91C1C"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 11.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            Button bX3dOpt = new Button { Content = "Oto Optimum İşlemci Profilini Uygula", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 6), Background = H("#00D2FF"), Foreground = H("#06101B"), BorderThickness = new Thickness(0), FontSize = 11.3, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bX3dOpt.Click += (s, e) =>
             {
-                bX3dOpt.IsEnabled = false; lblX3dLog.Text = "X3D optimizasyonları uygulanıyor...";
+                bX3dOpt.IsEnabled = false; lblX3dLog.Text = "İşlemci mimarisine özel profil uygulanıyor...";
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     string res = X3dOptimizer.ApplyOptimalX3dProfile(x3dInfo);
-                    Dispatcher.BeginInvoke(new Action(() => { bX3dOpt.IsEnabled = true; lblX3dLog.Text = res; ShowQuickToast("X3D Profili Aktif 🔥"); }));
+                    Dispatcher.BeginInvoke(new Action(() => { bX3dOpt.IsEnabled = true; lblX3dLog.Text = res; ShowQuickToast("İşlemci Profili Aktif ✓"); }));
                 });
             };
 
-            Button bX3dVbs = new Button { Content = x3dInfo.VbsEnabled ? "🛡 VBS / Çekirdek Yalıtımını Kapat (+%5-12 FPS)" : "✓ VBS Kapalı (Geri Aç)", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 6), Background = x3dInfo.VbsEnabled ? H("#3B2B14") : H("#102822"), Foreground = x3dInfo.VbsEnabled ? H("#FFB800") : H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 11.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            Button bX3dVbs = new Button { Content = x3dInfo.VbsEnabled ? "VBS / Çekirdek Yalıtımını Kapat (+%5-12 FPS)" : "VBS Kapalı (Geri Aç)", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 6), Background = x3dInfo.VbsEnabled ? H("#3B2B14") : H("#102822"), Foreground = x3dInfo.VbsEnabled ? H("#FFB800") : H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bX3dVbs.Click += (s, e) =>
             {
                 bool next = !x3dInfo.VbsEnabled;
                 lblX3dLog.Text = X3dOptimizer.SetVbsMemoryIntegrity(next);
                 x3dInfo.VbsEnabled = next;
-                bX3dVbs.Content = next ? "🛡 VBS / Çekirdek Yalıtımını Kapat (+%5-12 FPS)" : "✓ VBS Kapalı (Geri Aç)";
+                bX3dVbs.Content = next ? "VBS / Çekirdek Yalıtımını Kapat (+%5-12 FPS)" : "VBS Kapalı (Geri Aç)";
             };
 
-            Button bX3dCcd = new Button { Content = "🎯 Çalışan Oyunu CCD0 (3D V-Cache)'e Sabitle", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 6), Background = H("#1B2844"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 11.2, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            Button bX3dCcd = new Button { Content = "Çalışan Oyunu Performans Çekirdeklerine Sabitle", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 6), Background = H("#1B2844"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
             bX3dCcd.Click += (s, e) => { lblX3dLog.Text = X3dOptimizer.PinRunningGamesToCcd0(); };
 
             x3dBtns.Children.Add(bX3dOpt); x3dBtns.Children.Add(bX3dVbs); x3dBtns.Children.Add(bX3dCcd);
             spTop.Children.Add(x3dBtns);
             spTop.Children.Add(lblX3dLog);
 
-            // 2) Clean BIOS Recommendation Card for X3D
+            // 2) ThrottleStop / Ryzen Pro Direct Tuning Card (Speed Shift EPP, Turbo Boost, Core Unpark, Hybrid P-Core, Hidden Attributes!)
+            StackPanel spTune;
+            p.Children.Add(MinimalRow(out spTune));
+            spTune.Children.Add(new TextBlock { Text = "GİZLİ İŞLEMCİ AYARLARI (THROTTLESTOP / RYZEN PRO MOTORU)", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 8) });
+
+            DockPanel eppRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            TextBlock lblEppVal = new TextBlock { Text = "0 (Maks Hız)", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = H("#10E88A"), Width = 92, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            Slider slEpp = new Slider { Minimum = 0, Maximum = 100, Value = 0, TickFrequency = 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0) };
+            slEpp.ValueChanged += (s, e) => { int v = (int)Math.Round(slEpp.Value); lblEppVal.Text = v == 0 ? "0 (Maks Hız)" : (v <= 30 ? (v + " (Performans)") : (v <= 60 ? (v + " (Dengeli)") : (v + " (Tasarruf)"))); };
+            DockPanel.SetDock(lblEppVal, Dock.Right);
+            eppRow.Children.Add(lblEppVal);
+            eppRow.Children.Add(new TextBlock { Text = "Speed Shift / CPPC EPP:", FontSize = 11.4, Foreground = H("#E2E8F0"), VerticalAlignment = VerticalAlignment.Center });
+            eppRow.Children.Add(slEpp);
+            spTune.Children.Add(eppRow);
+
+            DockPanel bmRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            ComboBox cmbBoost = new ComboBox { Width = 240, Height = 26, FontSize = 11 };
+            cmbBoost.Items.Add("0 — Kapalı (En Serin / Laptop Sessiz)");
+            cmbBoost.Items.Add("1 — Etkin (Standart Turbo)");
+            cmbBoost.Items.Add("2 — Agresif (Maksimum FPS — Önerilen)");
+            cmbBoost.Items.Add("4 — Verimli Agresif (Serin + Yüksek Hız)");
+            cmbBoost.SelectedIndex = 2;
+            DockPanel.SetDock(cmbBoost, Dock.Right);
+            bmRow.Children.Add(cmbBoost);
+            bmRow.Children.Add(new TextBlock { Text = "Turbo Boost Frekans Politikası:", FontSize = 11.4, Foreground = H("#E2E8F0"), VerticalAlignment = VerticalAlignment.Center });
+            spTune.Children.Add(bmRow);
+
+            CheckBox chkUnpark = AddSettingsToggleRow(spTune, "Core Parking %0 (Core Unpark)", "Tüm işlemci çekirdeklerini her an uyanık tutar — oyun içi ani FPS düşüşlerini (micro-stutter) yok eder.", true);
+            CheckBox chkHybrid = AddSettingsToggleRow(spTune, "Hybrid P-Core / V-Cache Oyun Önceliği", "Intel 12–14. Nesil / Core Ultra AI ve AMD Çift-CCD işlemcilerde oyunları performans çekirdeklerine yönlendirir.", x3dInfo.IsHybridIntel || x3dInfo.IsAiCpu || x3dInfo.IsDualCcd, false);
+
+            WrapPanel tuneBtns = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            Button bApplyTune = new Button { Content = "İşlemci Ayarlarını Uygula", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bApplyTune.Click += (s, e) =>
+            {
+                int epp = (int)Math.Round(slEpp.Value);
+                int[] bmMap = { 0, 1, 2, 4 };
+                int bm = bmMap[Math.Max(0, Math.Min(3, cmbBoost.SelectedIndex))];
+                bool unp = chkUnpark.IsChecked == true, hyb = chkHybrid.IsChecked == true;
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string r = X3dOptimizer.SetSpeedShiftAndBoost(epp, bm, unp, hyb);
+                    Dispatcher.BeginInvoke(new Action(() => { lblX3dLog.Text = r; ShowQuickToast("CPU Ayarları Uygulandı ✓"); }));
+                });
+            };
+            Button bUnlockHidden = new Button { Content = "Gizli Windows CPU Ayarlarının Kilidini Aç", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E293B"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            bUnlockHidden.Click += (s, e) => { lblX3dLog.Text = X3dOptimizer.UnlockHiddenPowerCfgAttributes(); ShowQuickToast("Gizli Ayarlar Açıldı ✓"); };
+            Button bOpenVendorTool = new Button { Content = "Önerilen Araç: " + x3dInfo.RecommendedToolName, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#2D1F3D"), Foreground = H("#C084FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bOpenVendorTool.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(x3dInfo.RecommendedToolUrl) { UseShellExecute = true }); } catch { } };
+            tuneBtns.Children.Add(bApplyTune); tuneBtns.Children.Add(bUnlockHidden); tuneBtns.Children.Add(bOpenVendorTool);
+            spTune.Children.Add(tuneBtns);
+
+            // 3) Universal GPU & "Patates PC" Extreme FPS Mode Card
+            StackPanel spGpuPot;
+            p.Children.Add(MinimalRow(out spGpuPot));
+            spGpuPot.Children.Add(new TextBlock { Text = "EVRENSEL EKRAN KARTI & PATATES PC EKSTREM FPS MODU", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = H("#F59E0B"), Margin = new Thickness(0, 0, 0, 4) });
+            spGpuPot.Children.Add(new TextBlock { Text = "NVIDIA (GT/GTX/RTX), AMD (Radeon/RX) ve Intel (HD/UHD/Arc) tüm ekran kartları + eski/düşük sistemler için HAGS, MPO Stutter Fix, PCIe Tam Bant, görsel efekt azaltma ve Shader/RAM temizliği.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+
+            WrapPanel potBtns = new WrapPanel();
+            Button bGpuBoost = new Button { Content = "Evrensel GPU & PCIe Boost (HAGS + MPO Fix)", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bGpuBoost.Click += (s, e) =>
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string r = X3dOptimizer.ApplyUniversalGpuAndPotatoBoost(false);
+                    Dispatcher.BeginInvoke(new Action(() => { lblX3dLog.Text = r; ShowQuickToast("GPU Boost Aktif ✓"); }));
+                });
+            };
+            Button bPotato = new Button { Content = "Patates PC Ekstrem FPS Modu (Düşük Sistem Kurtarıcı)", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#D97706"), Foreground = H("#180C00"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bPotato.Click += (s, e) =>
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string r = X3dOptimizer.ApplyUniversalGpuAndPotatoBoost(true);
+                    Dispatcher.BeginInvoke(new Action(() => { lblX3dLog.Text = r; ShowQuickToast("Patates PC Modu Aktif ✓"); }));
+                });
+            };
+            Button bRestoreCpuGpu = new Button { Content = "Varsayılana Geri Al", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.5, Cursor = Cursors.Hand };
+            bRestoreCpuGpu.Click += (s, e) =>
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string r = X3dOptimizer.RestoreAllCpuGpuDefaults();
+                    Dispatcher.BeginInvoke(new Action(() => { lblX3dLog.Text = r; ShowQuickToast("Varsayılana Döndü ✓"); }));
+                });
+            };
+            potBtns.Children.Add(bGpuBoost); potBtns.Children.Add(bPotato); potBtns.Children.Add(bRestoreCpuGpu);
+            spGpuPot.Children.Add(potBtns);
+
+            // 4) Clean BIOS Recommendation Card (adapts automatically to AMD vs Intel!)
             StackPanel spGuide;
             p.Children.Add(MinimalRow(out spGuide));
-            spGuide.Children.Add(new TextBlock { Text = "🧬 Önerilen AMD X3D BIOS Ayarları (Tek Bakışta Rehber)", FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 8) });
-            string[] tips = {
+            spGuide.Children.Add(new TextBlock { Text = x3dInfo.IsIntel ? "ÖNERİLEN INTEL BIOS & THROTTLESTOP REHBERİ" : "ÖNERİLEN AMD RYZEN / X3D BIOS REHBERİ", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 6) });
+            string[] tips = x3dInfo.IsIntel ? new[] {
+                "•  XMP Profili: AÇIK (RAM'lerin tam MHz ve düşük gecikmede çalışması %1 Low FPS'i doğrudan yükseltir)",
+                "•  Resizable BAR (Above 4G Decoding): Enabled (GPU bellek erişimini tam açar)",
+                "•  Intel Speed Shift Technology (SST): Enabled • C-States: Gaming için isteğe bağlı kapalı/oto",
+                "•  Laptop HX/H işlemcilerde ThrottleStop ile BD PROCHOT & PL1/PL2 termal limitlerini kontrol edebilirsin"
+            } : new[] {
                 "•  EXPO / XMP Profili: AÇIK (RAM'lerin tam frekansında çalışması %1 Low FPS'i doğrudan yükseltir)",
                 "•  PBO + Curve Optimizer: All Core Negative -15 veya -20 (Daha serin çalışma ve daha yüksek Boost frekansı)",
                 "•  Memory Context Restore: Enabled (DDR5 açılış süresini 40 saniyeden 12 saniyeye indirir)",
-                "•  CPPC Dynamic Preferred Cores: Driver (Çift CCD X3D'de oyunları V-Cache çekirdeklerine yönlendirir)",
-                "•  Global C-State Control: Enabled • Resizable BAR (SAM): Enabled"
+                "•  CPPC Dynamic Preferred Cores: Driver • Resizable BAR (SAM): Enabled"
             };
             foreach (string t in tips)
                 spGuide.Children.Add(new TextBlock { Text = t, FontSize = 11.2, Foreground = H("#CBD5E1"), Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
@@ -8558,7 +8649,8 @@ namespace SistemMonitoru
                 new KeyValuePair<int, string>(5,  "06_kulaklik_ve_mikrofon_eq.png"),
                 new KeyValuePair<int, string>(13, "07_fps_hud_studyosu.png"),
                 new KeyValuePair<int, string>(15, "08_bios_ve_pro_araclar.png"),
-                new KeyValuePair<int, string>(21, "09_ayarlar_studyosu.png")
+                new KeyValuePair<int, string>(21, "09_ayarlar_studyosu.png"),
+                new KeyValuePair<int, string>(17, "10_cpu_ve_gpu_pro.png")
             };
             foreach (var kv in pages)
             {
