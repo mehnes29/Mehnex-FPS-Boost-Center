@@ -21,17 +21,17 @@
 <!-- VT_END -->
 
 <!-- VIDEO_START -->
-## Resmi Tanıtım & Kurulum Videoları (Doğrudan Sayfadan İzle — Sesli + TR/EN Altyazılı)
+## Resmi Tanıtım, 21 Menü Ayarlar & Gerçek Kurulum Videoları (Doğrudan Sayfadan İzle — Sesli + TR/EN Altyazılı)
 
-### 1) Canlı Uygulama Tanıtımı (3 dk 42 sn — Tüm Özellikler)
+### 1) 21 Menünün Tamamında Detaylı Canlı Ayarlar Rehberi (4 dk 43 sn — Adım Adım Güvenli FPS Ayarları)
 
-https://github.com/user-attachments/assets/29b87a2c-082f-4c28-9dbc-73ab849b3ab1
+https://github.com/user-attachments/assets/af1666fb-6aa0-4188-b2ac-d665e6d30fb9
 
-### 2) Kurulum, Güncelleme & Kalıntısız Kaldırma Rehberi (1 dk 37 sn)
+### 2) Gerçek Setup.exe Üzerinden Sıfırdan Kurulum & Tek Tık Güncelleme Rehberi (1 dk 07 sn)
 
-https://github.com/user-attachments/assets/1a5862eb-5d4c-40ed-849d-4ef13ccbbb5f
+https://github.com/user-attachments/assets/f3da8f8e-7bd6-453a-acd2-774b3fc31c0b
 
-> *1080p indirme bağlantıları: [Canlı Tanıtım (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Canli_Tanitim_TR_EN.mp4) | [Kurulum Rehberi (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.1/Mehnex_FPS_Boost_Center_v3.4.1_Kurulum_Guncelleme_Kaldirma_TR_EN.mp4)*
+> *Yüksek kaliteli indirme bağlantıları (v3.4.4): [21 Menü Ayarlar Rehberi (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.4/Mehnex_FPS_Boost_Center_v3.4.4_Tum_21_Menu_Ayarlar_Rehberi_TR_EN.mp4) | [Gerçek Kurulum & Güncelleme Rehberi (MP4)](https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/download/v3.4.4/Mehnex_FPS_Boost_Center_v3.4.4_Gercek_Kurulum_Guncelleme_TR_EN.mp4)*
 <!-- VIDEO_END -->
 
 
