@@ -112,11 +112,11 @@ namespace SistemMonitoru
                 string userId = Environment.UserDomainName + "\\" + Environment.UserName;
                 string argXml = minimized ? "<Arguments>--minimized</Arguments>" : "";
 
-                // Official Task Scheduler XML: works on Laptop Battery, never stops on battery, 4s logon delay for Explorer Tray, Admin HighestAvailable, WorkingDirectory set!
+                // Official Task Scheduler XML: works on Laptop Battery, never stops on battery, 10s logon delay for Explorer Tray + PawnIO/GPU drivers, Admin HighestAvailable, WorkingDirectory set!
                 string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
                     "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
                     "  <RegistrationInfo><Description>Mehnex FPS Boost Center Otomatik Baslatma</Description></RegistrationInfo>\r\n" +
-                    "  <Triggers><LogonTrigger><Enabled>true</Enabled><Delay>PT4S</Delay></LogonTrigger></Triggers>\r\n" +
+                    "  <Triggers><LogonTrigger><Enabled>true</Enabled><Delay>PT10S</Delay></LogonTrigger></Triggers>\r\n" +
                     "  <Principals><Principal id=\"Author\"><UserId>" + System.Security.SecurityElement.Escape(userId) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\r\n" +
                     "  <Settings>\r\n" +
                     "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n" +
@@ -151,7 +151,7 @@ namespace SistemMonitoru
                 try { File.Delete(tmpXml); } catch { }
 
                 if (exitCode == 0)
-                    return "✓ Windows açılışında otomatik başlatma AÇILDI (Pil uyumlu + 4sn gecikmeli • " + (minimized ? "Sistem Tepsisi" : "Normal Pencere") + ").";
+                    return "✓ Windows açılışında otomatik başlatma AÇILDI (Pil uyumlu + 10sn gecikmeli • " + (minimized ? "Sistem Tepsisi" : "Normal Pencere") + ").";
                 return "Görev Zamanlayıcı hatası (Kod " + exitCode + ") — Yönetici yetkisi gerekir.";
             }
             catch (Exception ex) { return "Hata: " + ex.Message; }

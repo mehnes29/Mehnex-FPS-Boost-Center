@@ -150,7 +150,7 @@ namespace SistemMonitoru
 
     internal class HardwareEngine
     {
-        private readonly Computer Comp;
+        private Computer Comp;
         private readonly object LockObj = new object();
         private readonly object FanStateLock = new object();
         private readonly Dictionary<string, IControl> ControlMap = new Dictionary<string, IControl>();
@@ -161,9 +161,19 @@ namespace SistemMonitoru
         private List<BatteryEntry> CachedBatts = new List<BatteryEntry>();
         private List<MonitorDisplayInfo> CachedMonitors = new List<MonitorDisplayInfo>();
         private int CachedKbHz = 0, CachedMsHz = 0;
+        private int MissingSensorStreak = 0;
+        private int ReopenAttempts = 0;
+        private DateTime LastReopenUtc = DateTime.MinValue;
 
         public HardwareEngine()
         {
+            OpenComputerInternal();
+        }
+
+        private void OpenComputerInternal()
+        {
+            try { if (Comp != null) Comp.Close(); } catch { }
+            ControlMap.Clear();
             Comp = new Computer
             {
                 IsCpuEnabled = true,
@@ -174,6 +184,16 @@ namespace SistemMonitoru
                 IsControllerEnabled = true
             };
             try { Comp.Open(); } catch { }
+        }
+
+        public void TriggerBootRetryIfNeeded()
+        {
+            lock (LockObj)
+            {
+                ReopenAttempts = 0;
+                MissingSensorStreak = 2;
+                LastReopenUtc = DateTime.MinValue;
+            }
         }
 
         public void Close()
@@ -358,6 +378,41 @@ namespace SistemMonitoru
 
                 // Universal WMI Fallback if LibreHardwareMonitor couldn't read CPU temp
                 if (s.CpuTemp < 0) s.CpuTemp = ReadWmiCpuTempFallback();
+
+                // Auto-healing boot sensor recovery: if Windows auto-started the app before PawnIO / GPU / SuperIO drivers finished loading,
+                // automatically reopen LibreHardwareMonitor so CPU/GPU/RAM/Fan readings NEVER stay stuck at --° / 0° / 0W!
+                bool coreMissing = (s.CpuTemp <= 0 && s.GpuTemp <= 0)
+                    || (s.CpuTemp <= 0 && (string.IsNullOrEmpty(s.CpuName) || s.CpuName == "İşlemci"))
+                    || (!s.HasSuperIo && s.Fans.Count == 0 && ReopenAttempts < 4);
+                if (coreMissing)
+                {
+                    MissingSensorStreak++;
+                    if (MissingSensorStreak >= 2 && ReopenAttempts < 8 && (DateTime.UtcNow - LastReopenUtc).TotalSeconds >= 6.0)
+                    {
+                        ReopenAttempts++;
+                        LastReopenUtc = DateTime.UtcNow;
+                        MissingSensorStreak = 0;
+                        OpenComputerInternal();
+                        // Re-read immediately on fresh handles
+                        foreach (IHardware hw in Comp.Hardware)
+                        {
+                            if (hw.HardwareType == HardwareType.Storage) continue;
+                            try { hw.Update(); } catch { continue; }
+                            ProcessHardware(hw, s, rpmMap, rpmNameMap, ctrlSensors);
+                            foreach (IHardware sub in hw.SubHardware)
+                            {
+                                try { sub.Update(); } catch { continue; }
+                                if (hw.HardwareType == HardwareType.Motherboard) s.HasSuperIo = true;
+                                ProcessHardware(sub, s, rpmMap, rpmNameMap, ctrlSensors);
+                            }
+                        }
+                        if (s.CpuTemp < 0) s.CpuTemp = ReadWmiCpuTempFallback();
+                    }
+                }
+                else
+                {
+                    MissingSensorStreak = 0;
+                }
 
                 // Optional HWiNFO64 Shared Memory Sync (if HWiNFO64 is running with Shared Memory enabled, pull exact calibrated values!)
                 var hwReadings = HwInfoReader.ReadAll();
@@ -1385,8 +1440,13 @@ namespace SistemMonitoru
             }
         }
 
+        private bool UpdatingLangUi = false;
+        private DispatcherTimer QuickToastTimer;
+
         private void ApplyLanguage(string langCode, bool save)
         {
+            if (UpdatingLangUi) return;
+            UpdatingLangUi = true;
             if (save) Localization.SaveLanguage(langCode);
             else Localization.CurrentLang = Localization.NormalizeCode(langCode);
 
@@ -1428,6 +1488,7 @@ namespace SistemMonitoru
                 }
             }
             catch { }
+            finally { UpdatingLangUi = false; }
         }
 
         private void RotateBrandSlogan()
@@ -1455,6 +1516,13 @@ namespace SistemMonitoru
             if (LblQuickToast == null) return;
             LblQuickToast.Text = msg;
             LblQuickToast.Visibility = Visibility.Visible;
+            if (QuickToastTimer == null)
+            {
+                QuickToastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
+                QuickToastTimer.Tick += (s, e) => { QuickToastTimer.Stop(); if (LblQuickToast != null) LblQuickToast.Visibility = Visibility.Collapsed; };
+            }
+            QuickToastTimer.Stop();
+            QuickToastTimer.Start();
         }
 
         private void BuildMinimalUi()
@@ -1628,9 +1696,9 @@ namespace SistemMonitoru
 
             LblQuickToast = new TextBlock
             {
-                Text = "", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = H("#10E88A"),
+                Text = "", FontSize = 10.2, FontWeight = FontWeights.SemiBold, Foreground = H("#10E88A"),
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
-                MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed
+                MaxWidth = 175, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed
             };
             rightControls.Children.Add(LblQuickToast);
 
@@ -1729,7 +1797,7 @@ namespace SistemMonitoru
             heroTitleRow.Children.Add(PageIconBadge);
 
             StackPanel pgTitleSp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            LblPageTitle = new TextBlock { Text = PageTitles[14], FontSize = 18, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF") };
+            LblPageTitle = new TextBlock { Text = PageTitles[14], FontSize = 18, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 10, 0) };
             LblPageSub = new TextBlock { Text = PageSubs[14], FontSize = 11.2, Foreground = H("#8A9AB8"), Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             pgTitleSp.Children.Add(LblPageTitle); pgTitleSp.Children.Add(LblPageSub);
             heroTitleRow.Children.Add(pgTitleSp);
