@@ -6073,42 +6073,144 @@ namespace SistemMonitoru
             Border bShut = MinimalRow(out spShut); bShut.Margin = new Thickness(5, 0, 0, 10);
             Grid.SetColumn(bShut, 1); topGrid.Children.Add(bShut);
             DockPanel hdrS = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            Button biS = MakeInfoBtn("Otomatik Kapatma Zamanlayıcı", "Belirlediğin süre sonunda bilgisayarı otomatik kapatır veya yeniden başlatır.", "Resmi Windows 'shutdown.exe /s /t' komutunu kullanır. İstediğin an 'İptal Et' ile durdurabilirsin.", "Gece oyun/dosya indirirken bilgisayarın sabaha kadar açık kalmasını önler.");
+            Button biS = MakeInfoBtn("Otomatik Kapatma Zamanlayıcı (Saat/Dk/Sn + Oto Yedek)", "Saat, dakika ve saniye girerek bilgisayarı otomatik kapatır veya yeniden başlatır.", "Süre dolduğunda 'Kapatmadan önce Geri Yükleme Noktası al' açıksa önce taze Windows Geri Yükleme Noktası oluşturur, hemen ardından güvenle kapatır.", "İstediğin an 'İptal Et' tuşuyla geri sayımı anında durdurabilirsin.");
             DockPanel.SetDock(biS, Dock.Right); hdrS.Children.Add(biS);
-            hdrS.Children.Add(new TextBlock { Text = "⏱ Otomatik Kapatma Zamanlayıcı", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF") });
+            hdrS.Children.Add(new TextBlock { Text = "⏱ Otomatik Kapatma (Saat • Dk • Sn)", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF") });
             spShut.Children.Add(hdrS);
-            LblShutdownStatus = new TextBlock { Text = "Aktif zamanlayıcı yok", FontSize = 11.5, Foreground = H("#FFB800"), Margin = new Thickness(0, 0, 0, 8) };
+            LblShutdownStatus = new TextBlock { Text = "Aktif zamanlayıcı yok", FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = H("#FFB800"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
             spShut.Children.Add(LblShutdownStatus);
 
-            WrapPanel quickMins = new WrapPanel { Margin = new Thickness(0, 0, 0, 7) };
+            CheckBox chkShutRestore = new CheckBox
+            {
+                Content = "🛡 Kapatmadan önce otomatik Geri Yükleme Noktası al",
+                IsChecked = true, Foreground = H("#10E88A"), FontSize = 10.8, FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            spShut.Children.Add(chkShutRestore);
+
+            // Live Countdown Timer with Auto Restore Point before Shutdown/Restart
+            DispatcherTimer shutTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            DateTime shutTargetUtc = DateTime.MinValue;
+            string shutPendingMode = "shutdown";
+            bool shutExecuting = false;
+
+            Action cancelCountdown = () =>
+            {
+                shutTimer.Stop();
+                shutExecuting = false;
+                DailyTools.CancelPowerAction();
+                LblShutdownStatus.Foreground = H("#FFB800");
+                LblShutdownStatus.Text = "Zamanlayıcı iptal edildi.";
+                ShowQuickToast("Kapatma iptal edildi ✓");
+            };
+
+            Action<int, string> startCountdown = (totalSecs, mode) =>
+            {
+                if (totalSecs < 1) totalSecs = 10;
+                shutTimer.Stop();
+                shutExecuting = false;
+                shutPendingMode = mode;
+                shutTargetUtc = DateTime.UtcNow.AddSeconds(totalSecs);
+                TimeSpan ts0 = TimeSpan.FromSeconds(totalSecs);
+                string actName = mode == "restart" ? "Yeniden Başlatma" : "Kapatma";
+                LblShutdownStatus.Foreground = H("#00E5FF");
+                LblShutdownStatus.Text = string.Format("⏱ Kalan: {0:D2}:{1:D2}:{2:D2}  •  {3}{4}", (int)ts0.TotalHours, ts0.Minutes, ts0.Seconds, actName, chkShutRestore.IsChecked == true ? " (+ Oto Yedek)" : "");
+                shutTimer.Start();
+                ShowQuickToast(actName + " zamanlandı ✓");
+            };
+
+            shutTimer.Tick += (s, e) =>
+            {
+                if (shutExecuting) return;
+                TimeSpan rem = shutTargetUtc - DateTime.UtcNow;
+                if (rem.TotalSeconds <= 0)
+                {
+                    shutTimer.Stop();
+                    shutExecuting = true;
+                    bool takeRp = chkShutRestore.IsChecked == true;
+                    string modeNow = shutPendingMode;
+                    LblShutdownStatus.Foreground = H("#10E88A");
+                    LblShutdownStatus.Text = takeRp ? "🛡 Kapatmadan önce Geri Yükleme Noktası alınıyor..." : "Bilgisayar kapatılıyor...";
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        if (takeRp)
+                        {
+                            try
+                            {
+                                ProcessStartInfo rpPsi = new ProcessStartInfo("powershell.exe",
+                                    "-NoProfile -ExecutionPolicy Bypass -Command \"Enable-ComputerRestore -Drive 'C:\\' -ErrorAction SilentlyContinue; Set-ItemProperty -LiteralPath 'HKLM:\\Software\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore' -Name 'SystemRestorePointCreationFrequency' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue; Checkpoint-Computer -Description 'Mehnex_Kapatma_Oncesi_Yedek' -RestorePointType MODIFY_SETTINGS\"")
+                                { UseShellExecute = false, CreateNoWindow = true };
+                                using (Process rp = Process.Start(rpPsi)) { if (rp != null) rp.WaitForExit(90000); }
+                            }
+                            catch { }
+                        }
+                        if (!shutExecuting) return; // user cancelled during restore point creation
+                        try
+                        {
+                            string flag = modeNow == "restart" ? "/r /t 3 /f" : "/s /t 3 /f";
+                            Process.Start(new ProcessStartInfo("shutdown.exe", flag) { UseShellExecute = false, CreateNoWindow = true });
+                        }
+                        catch { }
+                    });
+                }
+                else
+                {
+                    string actName = shutPendingMode == "restart" ? "Yeniden Başlatma" : "Kapatma";
+                    LblShutdownStatus.Text = string.Format("⏱ Kalan: {0:D2}:{1:D2}:{2:D2}  •  {3}{4}", (int)rem.TotalHours, rem.Minutes, rem.Seconds, actName, chkShutRestore.IsChecked == true ? " (+ Oto Yedek)" : "");
+                }
+            };
+
+            // Saat / Dakika / Saniye Inputs
+            WrapPanel hmsRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            TextBox txtHr = new TextBox { Text = "0", Width = 44, Height = 28, VerticalContentAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
+            TxtShutdownMins = new TextBox { Text = "30", Width = 44, Height = 28, VerticalContentAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
+            TextBox txtSec = new TextBox { Text = "0", Width = 44, Height = 28, VerticalContentAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
+            hmsRow.Children.Add(txtHr);
+            hmsRow.Children.Add(new TextBlock { Text = " saat  ", FontSize = 11, Foreground = H("#9AA8C4"), VerticalAlignment = VerticalAlignment.Center });
+            hmsRow.Children.Add(TxtShutdownMins);
+            hmsRow.Children.Add(new TextBlock { Text = " dk  ", FontSize = 11, Foreground = H("#9AA8C4"), VerticalAlignment = VerticalAlignment.Center });
+            hmsRow.Children.Add(txtSec);
+            hmsRow.Children.Add(new TextBlock { Text = " sn", FontSize = 11, Foreground = H("#9AA8C4"), VerticalAlignment = VerticalAlignment.Center });
+            spShut.Children.Add(hmsRow);
+
+            // Quick presets
+            WrapPanel quickMins = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             int[] presets = { 15, 30, 60, 120 };
             foreach (int pm in presets)
             {
                 int capM = pm;
-                Button bp = new Button { Content = capM >= 60 ? ((capM / 60) + " sa") : (capM + " dk"), Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1A2236"), Foreground = H("#CBD5E1"), BorderThickness = new Thickness(0), FontSize = 11, Cursor = Cursors.Hand };
-                bp.Click += (s, e) => { LblShutdownStatus.Text = DailyTools.SchedulePowerAction("shutdown", capM); };
+                Button bp = new Button { Content = capM >= 60 ? ((capM / 60) + " sa") : (capM + " dk"), Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(0, 0, 5, 4), Background = H("#1A2236"), Foreground = H("#CBD5E1"), BorderThickness = new Thickness(0), FontSize = 10.6, Cursor = Cursors.Hand };
+                bp.Click += (s, e) => { txtHr.Text = (capM / 60).ToString(); TxtShutdownMins.Text = (capM % 60).ToString(); txtSec.Text = "0"; startCountdown(capM * 60, "shutdown"); };
                 quickMins.Children.Add(bp);
             }
             spShut.Children.Add(quickMins);
 
-            DockPanel customShut = new DockPanel();
-            Button bCancelShut = new Button { Content = "İptal Et", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(5, 0, 0, 0), Background = H("#6B1830"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
-            bCancelShut.Click += (s, e) => { LblShutdownStatus.Text = DailyTools.CancelPowerAction(); };
-            Button bStartShut = new Button { Content = "Kapat", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(5, 0, 0, 0), Background = H("#0082B3"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
-            TxtShutdownMins = new TextBox { Text = "45", Width = 54, Height = 28, VerticalContentAlignment = VerticalAlignment.Center };
+            // Action buttons
+            WrapPanel shutBtns = new WrapPanel();
+            Button bStartShut = new Button { Content = "⏻ Kapatmayı Başlat", Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#0095CC"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bStartShut.Click += (s, e) =>
             {
-                int m;
-                if (!int.TryParse(TxtShutdownMins.Text.Trim(), out m) || m < 1) m = 30;
-                LblShutdownStatus.Text = DailyTools.SchedulePowerAction("shutdown", m);
+                int h = 0, m = 0, sc = 0;
+                int.TryParse(txtHr.Text.Trim(), out h);
+                int.TryParse(TxtShutdownMins.Text.Trim(), out m);
+                int.TryParse(txtSec.Text.Trim(), out sc);
+                int total = Math.Max(0, h) * 3600 + Math.Max(0, m) * 60 + Math.Max(0, sc);
+                startCountdown(total > 0 ? total : 60, "shutdown");
             };
-            DockPanel.SetDock(bCancelShut, Dock.Right);
-            DockPanel.SetDock(bStartShut, Dock.Right);
-            customShut.Children.Add(bCancelShut);
-            customShut.Children.Add(bStartShut);
-            customShut.Children.Add(TxtShutdownMins);
-            customShut.Children.Add(new TextBlock { Text = " dk özel süre", FontSize = 11, Foreground = H("#8F9DB8"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
-            spShut.Children.Add(customShut);
+            Button bStartRest = new Button { Content = "🔄 Yeniden Başlat", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            bStartRest.Click += (s, e) =>
+            {
+                int h = 0, m = 0, sc = 0;
+                int.TryParse(txtHr.Text.Trim(), out h);
+                int.TryParse(TxtShutdownMins.Text.Trim(), out m);
+                int.TryParse(txtSec.Text.Trim(), out sc);
+                int total = Math.Max(0, h) * 3600 + Math.Max(0, m) * 60 + Math.Max(0, sc);
+                startCountdown(total > 0 ? total : 60, "restart");
+            };
+            Button bCancelShut = new Button { Content = "İptal Et", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 0, 4), Background = H("#6B1830"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            bCancelShut.Click += (s, e) => cancelCountdown();
+            shutBtns.Children.Add(bStartShut); shutBtns.Children.Add(bStartRest); shutBtns.Children.Add(bCancelShut);
+            spShut.Children.Add(shutBtns);
             p.Children.Add(topGrid);
 
             // 2. Quick System Shortcuts + Screen Color Picker
