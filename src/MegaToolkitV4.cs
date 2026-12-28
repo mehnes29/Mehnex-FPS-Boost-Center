@@ -298,9 +298,37 @@ namespace SistemMonitoru
                 }
                 catch { }
 
-                return "✓ PC Sağlık Onarımı Bitti! (" + log.ToString() + "). Yeni çökme olmadıkça puanın her gün 10/10'a doğru otomatik yükselir.";
+                return "✓ PC Sağlık Onarımı Bitti! (" + log.ToString() + "). Not: Windows puanı son 14 günün ortalamasıdır; hemen temiz başlangıç yapmak için 'Eski Geçmişi Sıfırla'ya basabilirsin.";
             }
             catch (Exception ex) { return "Onarım hatası: " + ex.Message; }
+        }
+
+        public static string ResetReliabilityHistory()
+        {
+            try
+            {
+                string[] racDirs = {
+                    @"C:\ProgramData\Microsoft\RAC\PublishedData",
+                    @"C:\ProgramData\Microsoft\RAC\StateData"
+                };
+                int cleared = 0;
+                foreach (string d in racDirs)
+                {
+                    if (!Directory.Exists(d)) continue;
+                    foreach (string f in Directory.GetFiles(d))
+                    {
+                        try { File.Delete(f); cleared++; } catch { }
+                    }
+                }
+                try
+                {
+                    ProcessStartInfo rac = new ProcessStartInfo("schtasks.exe", "/Run /TN \"\\Microsoft\\Windows\\RAC\\RacTask\"") { UseShellExecute = false, CreateNoWindow = true };
+                    using (Process p = Process.Start(rac)) { if (p != null) p.WaitForExit(8000); }
+                }
+                catch { }
+                return "✓ Eski 14 günlük çökme geçmişi sıfırlandı (" + cleared + " RAC verisi temizlendi) ve Windows Güvenilirlik İzleyicisi temiz sayfadan başlatıldı! Bir sonraki Windows ölçümünde puanın 10/10'dan başlayacak.";
+            }
+            catch (Exception ex) { return "Sıfırlama hatası (Yönetici yetkisi gerekir): " + ex.Message; }
         }
 
         public static void OpenReliabilityMonitor()
@@ -425,10 +453,11 @@ namespace SistemMonitoru
     }
     #endregion
 
-    #region 5) Live Screen Color Picker (PixelPerch Style Eyedropper)
+    #region 5) Live Screen Color Picker (PixelPerch Style Eyedropper — Global Click/ESC Close!)
     internal class LiveColorPickerWindow : Window
     {
         [DllImport("user32.dll")] private static extern bool GetCursorPos(out PT pt);
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
         [StructLayout(LayoutKind.Sequential)] private struct PT { public int X, Y; }
 
         private readonly DispatcherTimer Tmr;
@@ -436,6 +465,8 @@ namespace SistemMonitoru
         private readonly TextBlock LblInfo;
         private readonly Action<string> OnPicked;
         private string LastHex = "#00E5FF";
+        private int WarmupTicks = 0;
+        private bool IsClosing = false;
 
         public LiveColorPickerWindow(Action<string> onPicked)
         {
@@ -444,13 +475,13 @@ namespace SistemMonitoru
             AllowsTransparency = true;
             Topmost = true;
             ShowInTaskbar = false;
-            Width = 220; Height = 72;
+            Width = 248; Height = 76;
             Background = System.Windows.Media.Brushes.Transparent;
             Cursor = Cursors.Cross;
 
             Border root = new Border
             {
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(240, 11, 16, 29)),
+                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(242, 11, 16, 29)),
                 BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 229, 255)),
                 BorderThickness = new Thickness(1.5),
                 CornerRadius = new CornerRadius(10),
@@ -460,28 +491,49 @@ namespace SistemMonitoru
             Swatch = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 10, 0), BorderBrush = System.Windows.Media.Brushes.White, BorderThickness = new Thickness(1) };
             DockPanel.SetDock(Swatch, Dock.Left);
             dp.Children.Add(Swatch);
-            LblInfo = new TextBlock { Text = "#00E5FF\nTıkla = Kopyala • ESC = İptal", Foreground = System.Windows.Media.Brushes.White, FontSize = 11, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+            LblInfo = new TextBlock { Text = "#00E5FF\nSol Tık = Kopyala • Sağ Tık/ESC = Kapat", Foreground = System.Windows.Media.Brushes.White, FontSize = 10.6, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
             dp.Children.Add(LblInfo);
             root.Child = dp;
             Content = root;
 
-            MouseLeftButtonDown += (s, e) => { PickAndClose(); };
-            KeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); else if (e.Key == Key.Enter || e.Key == Key.Space) PickAndClose(); };
-
-            Tmr = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+            Tmr = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(35) };
             Tmr.Tick += (s, e) => SampleCursor();
             Tmr.Start();
-            Closed += (s, e) => Tmr.Stop();
+            Closed += (s, e) => { IsClosing = true; Tmr.Stop(); };
         }
 
         private void SampleCursor()
         {
+            if (IsClosing) return;
             try
             {
+                WarmupTicks++;
+                // After 10 ticks (~350ms so the launch button click is released), listen globally for Left-Click (pick), Right-Click or ESC (cancel)!
+                if (WarmupTicks > 10)
+                {
+                    bool escDown = (GetAsyncKeyState(0x1B) & 0x8000) != 0;   // VK_ESCAPE
+                    bool rbtnDown = (GetAsyncKeyState(0x02) & 0x8000) != 0;  // VK_RBUTTON
+                    bool lbtnDown = (GetAsyncKeyState(0x01) & 0x8000) != 0;  // VK_LBUTTON
+                    if (escDown || rbtnDown)
+                    {
+                        IsClosing = true;
+                        Tmr.Stop();
+                        Close();
+                        return;
+                    }
+                    if (lbtnDown)
+                    {
+                        PickAndClose();
+                        return;
+                    }
+                }
+
                 PT pt;
                 GetCursorPos(out pt);
-                Left = pt.X + 18;
-                Top = pt.Y + 18;
+                double sx = SystemParameters.PrimaryScreenWidth;
+                double sy = SystemParameters.PrimaryScreenHeight;
+                Left = (pt.X + 270 > sx) ? (pt.X - 266) : (pt.X + 18);
+                Top = (pt.Y + 95 > sy) ? (pt.Y - 92) : (pt.Y + 18);
                 using (Bitmap bmp = new Bitmap(1, 1))
                 using (Graphics g = Graphics.FromImage(bmp))
                 {
@@ -489,7 +541,7 @@ namespace SistemMonitoru
                     System.Drawing.Color c = bmp.GetPixel(0, 0);
                     LastHex = string.Format("#{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B);
                     Swatch.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(c.R, c.G, c.B));
-                    LblInfo.Text = LastHex + "  RGB(" + c.R + "," + c.G + "," + c.B + ")\nSpace/Enter = Kopyala • ESC";
+                    LblInfo.Text = LastHex + "  RGB(" + c.R + "," + c.G + "," + c.B + ")\nSol Tık = Kopyala • Sağ Tık/ESC = Kapat";
                 }
             }
             catch { }
@@ -497,6 +549,9 @@ namespace SistemMonitoru
 
         private void PickAndClose()
         {
+            if (IsClosing) return;
+            IsClosing = true;
+            Tmr.Stop();
             try { Clipboard.SetText(LastHex); } catch { }
             if (OnPicked != null) OnPicked(LastHex);
             Close();

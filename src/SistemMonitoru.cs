@@ -5863,9 +5863,27 @@ namespace SistemMonitoru
                     }));
                 });
             };
+            Button bResetRel = new Button { Content = "♻ Eski Geçmişi Sıfırla", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#2A1B3D"), Foreground = H("#C084FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, ToolTip = "14 günlük eski çökme geçmişini temizler ve puanı temiz sayfadan başlatır" };
+            bResetRel.Click += (s, e) =>
+            {
+                bResetRel.IsEnabled = false;
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string r = WindowsHealthAndBatteryEngine.ResetReliabilityHistory();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        bResetRel.IsEnabled = true;
+                        lblRelScore.Foreground = H("#10E88A");
+                        lblRelScore.Text = r;
+                        lblRelBadge.Text = "Sıfırlandı ✓";
+                        lblRelBadge.Foreground = H("#10E88A");
+                        ShowQuickToast("Çökme geçmişi sıfırlandı ✓");
+                    }));
+                });
+            };
             Button bOpenRel = new Button { Content = "📈 Tam Grafik", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 4), Background = H("#18233A"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.8, Cursor = Cursors.Hand };
             bOpenRel.Click += (s, e) => WindowsHealthAndBatteryEngine.OpenReliabilityMonitor();
-            relBtns.Children.Add(bScanRel); relBtns.Children.Add(bRepairRel); relBtns.Children.Add(bOpenRel);
+            relBtns.Children.Add(bScanRel); relBtns.Children.Add(bRepairRel); relBtns.Children.Add(bResetRel); relBtns.Children.Add(bOpenRel);
             spRel.Children.Add(relBtns);
 
             StackPanel spBatH;
@@ -5938,23 +5956,46 @@ namespace SistemMonitoru
             convAct.Children.Add(cmbConvFmt); convAct.Children.Add(bPickFile);
             spConv.Children.Add(convAct);
 
-            // Col 1: Live Screen Color Picker
+            // Col 1: Live Screen Color Picker (with dedicated Close button + Global Left-Click / Right-Click / ESC!)
             StackPanel spEye;
             Border bEye = MinimalRow(out spEye); bEye.Margin = new Thickness(5, 0, 5, 10);
             Grid.SetColumn(bEye, 1); v4TriGrid.Children.Add(bEye);
             spEye.Children.Add(new TextBlock { Text = "🎨 Canlı Renk Seçici", FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
-            TextBlock lblEyeStat = new TextBlock { Text = "Ekranda farenin olduğu yerin HEX / RGB kodunu görüp kopyala.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+            TextBlock lblEyeStat = new TextBlock { Text = "Sol tıkla kopyala • Sağ tık veya ESC ile hemen kapat.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
             spEye.Children.Add(lblEyeStat);
+            LiveColorPickerWindow activePicker = null;
             Button bLiveEye = new Button { Content = "🎨 Renk Seçiciyi Başlat", Height = 28, Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bLiveEye.Click += (s, e) =>
             {
-                LiveColorPickerWindow picker = new LiveColorPickerWindow(hex =>
+                if (activePicker != null)
                 {
-                    lblEyeStat.Text = "✓ Kopyalandı: " + hex;
-                    lblEyeStat.Foreground = H("#10E88A");
-                    ShowQuickToast("Renk: " + hex);
+                    try { activePicker.Close(); } catch { }
+                    activePicker = null;
+                    bLiveEye.Content = "🎨 Renk Seçiciyi Başlat";
+                    bLiveEye.Background = H("#1E3A5F");
+                    bLiveEye.Foreground = H("#7DD3FC");
+                    return;
+                }
+                activePicker = new LiveColorPickerWindow(hex =>
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        lblEyeStat.Text = "✓ Kopyalandı: " + hex;
+                        lblEyeStat.Foreground = H("#10E88A");
+                        ShowQuickToast("Renk: " + hex);
+                    }));
                 });
-                picker.Show(); picker.Activate();
+                activePicker.Closed += (snd, ev) =>
+                {
+                    activePicker = null;
+                    bLiveEye.Content = "🎨 Renk Seçiciyi Başlat";
+                    bLiveEye.Background = H("#1E3A5F");
+                    bLiveEye.Foreground = H("#7DD3FC");
+                };
+                bLiveEye.Content = "✖ Renk Seçiciyi Kapat";
+                bLiveEye.Background = H("#6B1830");
+                bLiveEye.Foreground = MediaBrushes.White;
+                activePicker.Show();
             };
             spEye.Children.Add(bLiveEye);
 
