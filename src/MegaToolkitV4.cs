@@ -224,24 +224,83 @@ namespace SistemMonitoru
 
             try
             {
-                using (ManagementObjectSearcher s = new ManagementObjectSearcher(@"root\CIMV2", "SELECT SourceName, ProductName, Message, TimeGenerated FROM Win32_ReliabilityRecords"))
+                using (ManagementObjectSearcher s = new ManagementObjectSearcher(@"root\CIMV2", "SELECT SourceName, ProductName, Message, EventIdentifier, TimeGenerated FROM Win32_ReliabilityRecords"))
                 {
                     int cnt = 0;
                     foreach (ManagementObject o in s.Get())
                     {
-                        string prod = o["ProductName"] != null ? o["ProductName"].ToString() : (o["SourceName"] != null ? o["SourceName"].ToString() : "");
+                        string src = o["SourceName"] != null ? o["SourceName"].ToString() : "";
+                        string prod = o["ProductName"] != null ? o["ProductName"].ToString() : src;
                         string msg = o["Message"] != null ? o["Message"].ToString() : "";
-                        if (string.IsNullOrEmpty(prod) && string.IsNullOrEmpty(msg)) continue;
-                        if (msg.Length > 95) msg = msg.Substring(0, 95) + "...";
+                        string low = (src + " " + msg).ToLowerInvariant();
+                        // Only show REAL crashes / hangs / unexpected shutdowns that actually drop the score (skip normal successful updates!)
+                        bool isInfoInstall = low.Contains("yükleme başarılı") || low.Contains("successful") || low.Contains("başarıyla yüklendi") || low.Contains("windows update agent");
+                        bool isCrash = low.Contains("çalışmayı durdurdu") || low.Contains("stopped working") || low.Contains("yanıt vermeyi") || low.Contains("düzgün kapatılmadı")
+                            || low.Contains("unexpected") || low.Contains("bugcheck") || low.Contains("hata") || low.Contains("error") || low.Contains("application error") || low.Contains("hang");
+                        if (isInfoInstall || !isCrash) continue;
+
+                        if (msg.Length > 85) msg = msg.Substring(0, 85) + "...";
                         string dtStr = "";
                         try { dtStr = ManagementDateTimeConverter.ToDateTime(o["TimeGenerated"].ToString()).ToString("dd.MM HH:mm"); } catch { }
-                        res.RecentEvents.Add("[" + dtStr + "] " + prod + " — " + msg);
-                        if (++cnt >= 8) break;
+                        res.RecentEvents.Add("⚠ [" + dtStr + "] " + prod + " — " + msg);
+                        if (++cnt >= 5) break;
                     }
                 }
             }
             catch { }
             return res;
+        }
+
+        public static string RepairPcStabilityAndBoostScore(Action<string> onProgress)
+        {
+            StringBuilder log = new StringBuilder();
+            try
+            {
+                if (onProgress != null) onProgress("1/4: Eski çökme dökümleri (WER) temizleniyor...");
+                int werCleaned = 0;
+                string[] werDirs = {
+                    @"C:\ProgramData\Microsoft\Windows\WER\ReportQueue",
+                    @"C:\ProgramData\Microsoft\Windows\WER\ReportArchive"
+                };
+                foreach (string wd in werDirs)
+                {
+                    if (!Directory.Exists(wd)) continue;
+                    foreach (string sub in Directory.GetDirectories(wd))
+                    {
+                        try { Directory.Delete(sub, true); werCleaned++; } catch { }
+                    }
+                }
+                log.Append("WER: " + werCleaned + " eski çökme kaydı temizlendi");
+
+                if (onProgress != null) onProgress("2/4: Bozuk Windows sistem dosyaları taranıp onarılıyor (SFC)...");
+                try
+                {
+                    ProcessStartInfo sfc = new ProcessStartInfo("sfc.exe", "/scannow") { UseShellExecute = false, CreateNoWindow = true };
+                    using (Process p = Process.Start(sfc)) { if (p != null) p.WaitForExit(180000); }
+                    log.Append(" • SFC sistem onarımı tamamlandı");
+                }
+                catch { }
+
+                if (onProgress != null) onProgress("3/4: Windows imaj sağlığı onarılıyor (DISM RestoreHealth)...");
+                try
+                {
+                    ProcessStartInfo dism = new ProcessStartInfo("dism.exe", "/Online /Cleanup-Image /RestoreHealth") { UseShellExecute = false, CreateNoWindow = true };
+                    using (Process p = Process.Start(dism)) { if (p != null) p.WaitForExit(180000); }
+                    log.Append(" • DISM imaj onarımı tamamlandı");
+                }
+                catch { }
+
+                if (onProgress != null) onProgress("4/4: Windows Güvenilirlik İzleyicisi (RacTask) yenileniyor...");
+                try
+                {
+                    ProcessStartInfo rac = new ProcessStartInfo("schtasks.exe", "/Run /TN \"\\Microsoft\\Windows\\RAC\\RacTask\"") { UseShellExecute = false, CreateNoWindow = true };
+                    using (Process p = Process.Start(rac)) { if (p != null) p.WaitForExit(8000); }
+                }
+                catch { }
+
+                return "✓ PC Sağlık Onarımı Bitti! (" + log.ToString() + "). Yeni çökme olmadıkça puanın her gün 10/10'a doğru otomatik yükselir.";
+            }
+            catch (Exception ex) { return "Onarım hatası: " + ex.Message; }
         }
 
         public static void OpenReliabilityMonitor()

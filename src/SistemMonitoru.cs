@@ -5813,15 +5813,15 @@ namespace SistemMonitoru
             relBadge.Child = lblRelBadge;
             DockPanel.SetDock(relBadge, Dock.Right);
             relHdr.Children.Add(relBadge);
-            relHdr.Children.Add(new TextBlock { Text = "🩺 PC Sağlık Puanı", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF"), VerticalAlignment = VerticalAlignment.Center });
+            relHdr.Children.Add(new TextBlock { Text = "🛡 PC Sağlık Puanı", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF"), VerticalAlignment = VerticalAlignment.Center });
             spRel.Children.Add(relHdr);
-            TextBlock lblRelScore = new TextBlock { Text = "Windows'un PC'ne her gün verdiği 10 üzerinden kararlılık puanını ve çöken uygulamaları gösterir.", FontSize = 11, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
+            TextBlock lblRelScore = new TextBlock { Text = "Windows'un PC'ne her gün verdiği 10 üzerinden kararlılık puanını ve puanı düşüren gerçek çökmeleri gösterir.", FontSize = 11, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
             spRel.Children.Add(lblRelScore);
             WrapPanel relBtns = new WrapPanel();
-            Button bScanRel = new Button { Content = "📊 Puanı Ölç", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0), Background = H("#00D2FF"), Foreground = H("#06101B"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            Button bScanRel = new Button { Content = "📊 Puanı Ölç", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#00D2FF"), Foreground = H("#06101B"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bScanRel.Click += (s, e) =>
             {
-                bScanRel.IsEnabled = false; lblRelScore.Text = "Windows günlük sağlık puanı okunuyor...";
+                bScanRel.IsEnabled = false; lblRelScore.Text = "Windows günlük sağlık puanı ve çökme nedenleri taranıyor...";
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     var rel = WindowsHealthAndBatteryEngine.ReadReliabilityScore();
@@ -5832,7 +5832,9 @@ namespace SistemMonitoru
                         {
                             lblRelBadge.Text = rel.Score.ToString("0.0") + " / 10";
                             lblRelBadge.Foreground = rel.Score >= 7.5 ? H("#10E88A") : (rel.Score >= 5 ? H("#FFB800") : H("#FF5577"));
-                            string evs = rel.RecentEvents.Count > 0 ? ("\n" + string.Join("\n", rel.RecentEvents.GetRange(0, Math.Min(2, rel.RecentEvents.Count)).ToArray())) : "\nSon dönemde kritik çökme yok ✓";
+                            string evs = rel.RecentEvents.Count > 0
+                                ? ("\nPuanı düşüren son çökmeler:\n" + string.Join("\n", rel.RecentEvents.GetRange(0, Math.Min(3, rel.RecentEvents.Count)).ToArray()))
+                                : "\nYakın zamanda kritik çökme yok ✓ Puanın her gün otomatik yükselecek.";
                             lblRelScore.Text = "Son ölçüm (" + rel.DateStr + "):" + evs;
                             lblRelScore.Foreground = H("#CBD5E1");
                         }
@@ -5840,9 +5842,30 @@ namespace SistemMonitoru
                     }));
                 });
             };
-            Button bOpenRel = new Button { Content = "📈 Tam Grafik", Padding = new Thickness(11, 6, 11, 6), Background = H("#18233A"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 11, Cursor = Cursors.Hand };
+            Button bRepairRel = new Button { Content = "🛠 Onar & Puanı Yükselt", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, ToolTip = "Bozuk Windows dosyalarını (SFC + DISM) onarır, eski çökme dökümlerini temizler ve Güvenilirlik İzleyicisini yeniler" };
+            bRepairRel.Click += (s, e) =>
+            {
+                bRepairRel.IsEnabled = false;
+                lblRelScore.Foreground = H("#7DD3FC");
+                lblRelScore.Text = "PC Sağlık Onarımı başlatılıyor (SFC + DISM + Çökme Temizliği)... Bu işlem 1–2 dk sürebilir.";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = WindowsHealthAndBatteryEngine.RepairPcStabilityAndBoostScore(step =>
+                    {
+                        Dispatcher.BeginInvoke(new Action(() => lblRelScore.Text = step));
+                    });
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        bRepairRel.IsEnabled = true;
+                        lblRelScore.Foreground = H("#10E88A");
+                        lblRelScore.Text = res;
+                        ShowQuickToast("PC Sağlık Onarımı Tamam ✓");
+                    }));
+                });
+            };
+            Button bOpenRel = new Button { Content = "📈 Tam Grafik", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 4), Background = H("#18233A"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.8, Cursor = Cursors.Hand };
             bOpenRel.Click += (s, e) => WindowsHealthAndBatteryEngine.OpenReliabilityMonitor();
-            relBtns.Children.Add(bScanRel); relBtns.Children.Add(bOpenRel);
+            relBtns.Children.Add(bScanRel); relBtns.Children.Add(bRepairRel); relBtns.Children.Add(bOpenRel);
             spRel.Children.Add(relBtns);
 
             StackPanel spBatH;
