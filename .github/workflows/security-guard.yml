@@ -1,0 +1,111 @@
+name: 7-24 GitHub Security Guard
+
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scan and Delete Malicious Comments / Issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const safeUsers = new Set(['mehnes29', 'github-actions[bot]', 'dependabot[bot]']);
+
+            const rules = [
+              { name: 'PowerShell IEX/IRM Malware Dropper', re: /\biex\s*\(?\s*(irm|iwr|invoke-restmethod|invoke-webrequest|new-object\s+net\.webclient)/i },
+              { name: 'Obfuscated PowerShell Format Dropper', re: /\biex\b[\s\S]{0,60}-f\s*["']/i },
+              { name: 'Encoded PowerShell Command', re: /powershell[\s\S]{0,40}-(enc|encodedcommand|e)\s+[A-Za-z0-9+/=]{16,}/i },
+              { name: 'Curl/Wget Pipe Shell Dropper', re: /\b(curl|wget)\s+[^\n]{5,200}\|\s*(sh|bash|zsh|python3?)/i },
+              { name: 'Windows LOLBin Remote Exec', re: /\b(mshta\s+https?:|certutil\s+-urlcache|bitsadmin\s+\/transfer|regsvr32[^\n]{0,60}https?:)/i },
+              { name: 'Suspicious Archive Password Lure', re: /(password|pass|pw|sifre)\s*[:=]\s*[a-z0-9]{3,12}[\s\S]{0,160}https?:\/\/[^\s]*(zip|rar|7z|exe|msi)/i }
+            ];
+
+            function detectThreat(text) {
+              if (!text) return null;
+              for (const r of rules) {
+                if (r.re.test(text)) return r.name;
+              }
+              return null;
+            }
+
+            async function reportToOwner(entry) {
+              const title = '🛡️ 7/24 GitHub Güvenlik Raporu (Otomatik Koruma)';
+              const existing = await github.rest.issues.listForRepo({ owner, repo, state: 'open', per_page: 50 });
+              let reportIssue = existing.data.find(i => i.title === title);
+              if (!reportIssue) {
+                const created = await github.rest.issues.create({
+                  owner, repo, title,
+                  body: 'Bu kayıt **7/24 GitHub Güvenlik Bekçisi** tarafından otomatik yönetilir. Zararlı/spam yorum veya issue tespit edildiğinde anında silinir ve aşağıya @mehnes29 için raporlanır.'
+                });
+                reportIssue = created.data;
+              }
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: reportIssue.number,
+                body: `@mehnes29 **ZARARLI İÇERİK ENGELLENDİ VE SİLİNDİ!**\n\n${entry}`
+              });
+            }
+
+            const deletedReports = [];
+
+            if (context.eventName === 'issue_comment') {
+              const c = context.payload.comment;
+              if (c && !safeUsers.has(c.user.login)) {
+                const hit = detectThreat(c.body);
+                if (hit) {
+                  await github.rest.issues.deleteComment({ owner, repo, comment_id: c.id });
+                  deletedReports.push(`- **Tür:** Issue #${context.payload.issue.number} Yorumu\n- **Saldırgan Hesap:** \`${c.user.login}\`\n- **Tespit:** ${hit}\n- **Durum:** Anında kalıcı olarak silindi ✓`);
+                }
+              }
+            } else if (context.eventName === 'issues') {
+              const iss = context.payload.issue;
+              if (iss && !safeUsers.has(iss.user.login)) {
+                const hit = detectThreat((iss.title || '') + '\n' + (iss.body || ''));
+                if (hit) {
+                  await github.rest.issues.update({ owner, repo, issue_number: iss.number, state: 'closed', title: '[SPAM/ZARARLI ENGELLENDI]', body: 'Otomatik güvenlik sistemi tarafından zararlı içerik tespit edilerek temizlendi ve kilitlendi.' });
+                  try { await github.rest.issues.lock({ owner, repo, issue_number: iss.number, lock_reason: 'spam' }); } catch {}
+                  deletedReports.push(`- **Tür:** Issue #${iss.number}\n- **Saldırgan Hesap:** \`${iss.user.login}\`\n- **Tespit:** ${hit}\n- **Durum:** İçerik temizlendi, kapatıldı ve kilitlendi ✓`);
+                }
+              }
+            } else {
+              // 24/7 Scheduled / Manual full sweep of recent comments & open issues
+              const comments = await github.rest.issues.listCommentsForRepo({ owner, repo, sort: 'created', direction: 'desc', per_page: 100 });
+              for (const c of comments.data) {
+                if (safeUsers.has(c.user.login)) continue;
+                const hit = detectThreat(c.body);
+                if (hit) {
+                  await github.rest.issues.deleteComment({ owner, repo, comment_id: c.id });
+                  deletedReports.push(`- **Tür:** Periyodik Tarama — Yorum #${c.id}\n- **Saldırgan Hesap:** \`${c.user.login}\`\n- **Tespit:** ${hit}\n- **Durum:** Kalıcı olarak silindi ✓`);
+                }
+              }
+              const issues = await github.rest.issues.listForRepo({ owner, repo, state: 'open', per_page: 50 });
+              for (const iss of issues.data) {
+                if (safeUsers.has(iss.user.login)) continue;
+                const hit = detectThreat((iss.title || '') + '\n' + (iss.body || ''));
+                if (hit) {
+                  await github.rest.issues.update({ owner, repo, issue_number: iss.number, state: 'closed', title: '[SPAM/ZARARLI ENGELLENDI]', body: 'Otomatik güvenlik sistemi tarafından temizlendi ve kilitlendi.' });
+                  try { await github.rest.issues.lock({ owner, repo, issue_number: iss.number, lock_reason: 'spam' }); } catch {}
+                  deletedReports.push(`- **Tür:** Periyodik Tarama — Issue #${iss.number}\n- **Saldırgan Hesap:** \`${iss.user.login}\`\n- **Tespit:** ${hit}\n- **Durum:** Temizlendi, kapatıldı ve kilitlendi ✓`);
+                }
+              }
+            }
+
+            if (deletedReports.length > 0) {
+              await reportToOwner(deletedReports.join('\n\n'));
+              core.warning(`Deleted ${deletedReports.length} malicious item(s) and notified @mehnes29.`);
+            } else {
+              core.info('7/24 Tarama tamamlandi: Zararli icerik bulunmadi (TEMIZ).');
+            }
