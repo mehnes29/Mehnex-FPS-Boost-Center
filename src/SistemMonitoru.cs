@@ -5946,6 +5946,182 @@ namespace SistemMonitoru
             TxtQuickNotes.TextChanged += (s, e) => DailyTools.SaveNotes(TxtQuickNotes.Text);
             spNote.Children.Add(TxtQuickNotes);
             p.Children.Add(botGrid);
+
+            // =========================================================================
+            // v4.0.0 MEGA GÜNCELLEME: PC Sağlık Puanı (10 Üzerinden) & Laptop Pil Sağlığı
+            // =========================================================================
+            Grid v4HealthGrid = new Grid();
+            v4HealthGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            v4HealthGrid.ColumnDefinitions.Add(new ColumnDefinition());
+
+            StackPanel spRel;
+            Border bRel = MinimalRow(out spRel); bRel.Margin = new Thickness(0, 0, 5, 10);
+            Grid.SetColumn(bRel, 0); v4HealthGrid.Children.Add(bRel);
+            spRel.Children.Add(new TextBlock { Text = "🩺 Windows Güvenilirlik Puanı (10 Üzerinden)", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
+            TextBlock lblRelScore = new TextBlock { Text = "Ölçmek için 'Puanı Tara'ya bas (WMI + perfmon /rel).", FontSize = 11.2, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+            spRel.Children.Add(lblRelScore);
+            WrapPanel relBtns = new WrapPanel();
+            Button bScanRel = new Button { Content = "📊 10 Üzerinden Puanı Tara", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bScanRel.Click += (s, e) =>
+            {
+                bScanRel.IsEnabled = false; lblRelScore.Text = "Windows günlük kararlılık puanı ve çökme geçmişi okunuyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    var rel = WindowsHealthAndBatteryEngine.ReadReliabilityScore();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        bScanRel.IsEnabled = true;
+                        if (rel.Score >= 0)
+                        {
+                            string evs = rel.RecentEvents.Count > 0 ? ("\nSon olaylar:\n" + string.Join("\n", rel.RecentEvents.GetRange(0, Math.Min(3, rel.RecentEvents.Count)).ToArray())) : "\nSon dönemde kritik çökme kaydı yok ✓";
+                            lblRelScore.Text = "Windows Kararlılık Puanın: " + rel.Score.ToString("0.0") + " / 10  (" + rel.DateStr + ")" + evs;
+                            lblRelScore.Foreground = rel.Score >= 7.5 ? H("#10E88A") : (rel.Score >= 5 ? H("#FFB800") : H("#FF5577"));
+                        }
+                        else lblRelScore.Text = "Güvenilirlik puanı henüz oluşmamış — sağdaki butondan tam grafiği açabilirsin.";
+                    }));
+                });
+            };
+            Button bOpenRel = new Button { Content = "📈 Tam Grafik (perfmon /rel)", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#182136"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.6, Cursor = Cursors.Hand };
+            bOpenRel.Click += (s, e) => WindowsHealthAndBatteryEngine.OpenReliabilityMonitor();
+            relBtns.Children.Add(bScanRel); relBtns.Children.Add(bOpenRel);
+            spRel.Children.Add(relBtns);
+
+            StackPanel spBatH;
+            Border bBatH = MinimalRow(out spBatH); bBatH.Margin = new Thickness(5, 0, 0, 10);
+            Grid.SetColumn(bBatH, 1); v4HealthGrid.Children.Add(bBatH);
+            spBatH.Children.Add(new TextBlock { Text = "🔋 Laptop Pil Sağlığı & Yıpranma Analizörü", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#10E88A"), Margin = new Thickness(0, 0, 0, 4) });
+            TextBlock lblBatH = new TextBlock { Text = "Tasarım kapasitesi vs. tam şarj kapasitesi, döngü sayısı ve HTML rapor (powercfg /batteryreport).", FontSize = 11.2, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+            spBatH.Children.Add(lblBatH);
+            WrapPanel batBtns = new WrapPanel();
+            Button bScanBat = new Button { Content = "🔋 Pil Sağlığını Ölç", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#102822"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bScanBat.Click += (s, e) =>
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    var bh = WindowsHealthAndBatteryEngine.ReadLaptopBatteryHealth();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!bh.HasBattery) { lblBatH.Text = "Masaüstü bilgisayar algılandı (dahili laptop bataryası yok)."; lblBatH.Foreground = H("#9AA8C4"); }
+                        else
+                        {
+                            lblBatH.Text = string.Format("Pil Sağlığı: %{0}  •  Yıpranma: %{1}\nTasarım: {2} mWh  |  Tam Şarj: {3} mWh  |  Şarj Döngüsü: {4}", bh.HealthPct, bh.WearPct, bh.DesignCapacityMwh, bh.FullChargeCapacityMwh, bh.CycleCount);
+                            lblBatH.Foreground = bh.HealthPct >= 80 ? H("#10E88A") : (bh.HealthPct >= 60 ? H("#FFB800") : H("#FF5577"));
+                        }
+                    }));
+                });
+            };
+            Button bRepBat = new Button { Content = "📄 Detaylı HTML Pil Raporu", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#182136"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.6, Cursor = Cursors.Hand };
+            bRepBat.Click += (s, e) => { lblBatH.Text = WindowsHealthAndBatteryEngine.GenerateAndOpenBatteryReport(); };
+            batBtns.Children.Add(bScanBat); batBtns.Children.Add(bRepBat);
+            spBatH.Children.Add(batBtns);
+            p.Children.Add(v4HealthGrid);
+
+            // =========================================================================
+            // v4.0.0: İnternetsiz Dosya Dönüştürücü (FILEE) + Canlı Renk Seçici (PixelPerch) + Kar Yağışı
+            // =========================================================================
+            StackPanel spConv;
+            p.Children.Add(MinimalRow(out spConv));
+            spConv.Children.Add(new TextBlock { Text = "🔄 İnternetsiz Görsel Dönüştürücü (FILEE) • 🎨 Canlı Renk Seçici (PixelPerch) • ❄ Masaüstü Kar", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#C084FC"), Margin = new Thickness(0, 0, 0, 6) });
+            WrapPanel convRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            string selectedConvFile = "";
+            ComboBox cmbConvFmt = new ComboBox { ItemsSource = new string[] { "PNG", "JPG", "BMP", "GIF", "ICO" }, SelectedIndex = 0, Width = 86, Height = 26, Margin = new Thickness(0, 0, 6, 4) };
+            TextBlock lblConvStat = new TextBlock { Text = "Hiçbir siteye dosya yüklemeden bilgisayarında anında dönüştür.", FontSize = 10.8, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            Button bPickFile = new Button { Content = "📂 Görsel Seç & Dönüştür", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#6D28D9"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bPickFile.Click += (s, e) =>
+            {
+                Microsoft.Win32.OpenFileDialog ofd = new Microsoft.Win32.OpenFileDialog { Filter = "Görseller|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff" };
+                if (ofd.ShowDialog() == true)
+                {
+                    selectedConvFile = ofd.FileName;
+                    string fmt = cmbConvFmt.SelectedItem != null ? cmbConvFmt.SelectedItem.ToString() : "PNG";
+                    lblConvStat.Text = OfflineFileConverter.ConvertImage(selectedConvFile, fmt, 0);
+                    ShowQuickToast("Dönüştürüldü ✓");
+                }
+            };
+            Button bLiveEye = new Button { Content = "🎨 Canlı Ekran Renk Seçici (HEX/RGB)", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#00E5FF"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bLiveEye.Click += (s, e) =>
+            {
+                LiveColorPickerWindow picker = new LiveColorPickerWindow(hex =>
+                {
+                    lblConvStat.Text = "✓ Seçilen renk panoya kopyalandı: " + hex;
+                    ShowQuickToast("Renk: " + hex);
+                });
+                picker.Show();
+                picker.Activate();
+            };
+            DesktopSnowOverlay snowWin = null;
+            Button bSnow = new Button { Content = "❄ Masaüstü Kar Yağışı: KAPALI", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 4), Background = H("#182136"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            bSnow.Click += (s, e) =>
+            {
+                if (snowWin == null) { snowWin = new DesktopSnowOverlay(); snowWin.Show(); bSnow.Content = "❄ Masaüstü Kar Yağışı: AÇIK"; bSnow.Background = H("#0F2D3A"); ShowQuickToast("Kar Yağışı AÇIK ❄"); }
+                else { try { snowWin.Close(); } catch { } snowWin = null; bSnow.Content = "❄ Masaüstü Kar Yağışı: KAPALI"; bSnow.Background = H("#182136"); ShowQuickToast("Kar Yağışı KAPALI"); }
+            };
+            convRow.Children.Add(cmbConvFmt); convRow.Children.Add(bPickFile); convRow.Children.Add(bLiveEye); convRow.Children.Add(bSnow);
+            spConv.Children.Add(convRow); spConv.Children.Add(lblConvStat);
+
+            // =========================================================================
+            // v4.0.0: Argus Tarzı Hızlı İşlem Denetleyici + Toplu Winget Program Yükleyici & Pro Ekosistem
+            // =========================================================================
+            StackPanel spArgus;
+            p.Children.Add(MinimalRow(out spArgus));
+            DockPanel argHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            StackPanel argList = new StackPanel();
+            Button bArgRefresh = new Button { Content = "⚡ Anlık Tara (<50ms)", Padding = new Thickness(10, 4, 10, 4), Background = H("#1E3A5F"), Foreground = H("#00E5FF"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            Action loadFastProcs = () =>
+            {
+                argList.Children.Clear();
+                var top = FastProcessInspector.GetTopProcesses(8);
+                foreach (var fp in top)
+                {
+                    var capFp = fp;
+                    DockPanel r = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+                    Button bKill = new Button { Content = "Sonlandır", Padding = new Thickness(8, 2, 8, 2), Background = H("#3B1520"), Foreground = H("#FF6B81"), BorderThickness = new Thickness(0), FontSize = 10, Cursor = Cursors.Hand };
+                    bKill.Click += (snd, ev) => { try { Process.GetProcessById(capFp.Pid).Kill(); ShowQuickToast(capFp.Name + " kapatıldı"); } catch { } };
+                    DockPanel.SetDock(bKill, Dock.Right);
+                    r.Children.Add(bKill);
+                    r.Children.Add(new TextBlock { Text = string.Format("•  {0}  (PID: {1})  —  {2} MB RAM  [{3}]", capFp.Name, capFp.Pid, capFp.RamMb, capFp.Priority), FontSize = 11, Foreground = H("#CBD5E1"), VerticalAlignment = VerticalAlignment.Center });
+                    argList.Children.Add(r);
+                }
+            };
+            bArgRefresh.Click += (s, e) => loadFastProcs();
+            DockPanel.SetDock(bArgRefresh, Dock.Right);
+            argHdr.Children.Add(bArgRefresh);
+            argHdr.Children.Add(new TextBlock { Text = "⚡ Argus Tarzı Hızlı İşlem Denetleyici (En Çok RAM Kullananlar)", FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = H("#EEF4FF"), VerticalAlignment = VerticalAlignment.Center });
+            spArgus.Children.Add(argHdr);
+            spArgus.Children.Add(argList);
+
+            StackPanel spBulk;
+            p.Children.Add(MinimalRow(out spBulk));
+            spBulk.Children.Add(new TextBlock { Text = "📦 Formattan Sonra Tek Tık Toplu Program Yükleyici (Winget) & Pro Windows Ekosistemi", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8"), Margin = new Thickness(0, 0, 0, 6) });
+            WrapPanel wpBulk = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            List<KeyValuePair<CheckBox, string>> bulkChecks = new List<KeyValuePair<CheckBox, string>>();
+            foreach (var app in BulkAppInstallerEngine.EssentialApps)
+            {
+                CheckBox cb = new CheckBox { Content = app.Name, Foreground = H("#DCE6FA"), FontSize = 10.8, Margin = new Thickness(0, 0, 12, 6), ToolTip = app.Desc };
+                bulkChecks.Add(new KeyValuePair<CheckBox, string>(cb, app.WingetId));
+                wpBulk.Children.Add(cb);
+            }
+            spBulk.Children.Add(wpBulk);
+            TextBlock lblBulkStat = new TextBlock { Text = "İstediğin programları seçip 'Seçilenleri Sessizce Kur'a bas (resmi Microsoft Winget deposundan indirir).", FontSize = 10.5, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+            Button bInstBulk = new Button { Content = "🚀 Seçilenleri Sessizce Kur (Winget)", Padding = new Thickness(12, 6, 12, 6), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Left };
+            bInstBulk.Click += (s, e) =>
+            {
+                List<string> ids = new List<string>();
+                foreach (var kv in bulkChecks) if (kv.Key.IsChecked == true) ids.Add(kv.Value);
+                lblBulkStat.Text = BulkAppInstallerEngine.InstallSelectedWinget(ids);
+            };
+            spBulk.Children.Add(bInstBulk);
+            spBulk.Children.Add(lblBulkStat);
+
+            WrapPanel wpEco = new WrapPanel();
+            foreach (var eco in BulkAppInstallerEngine.ProEcosystemApps)
+            {
+                var capEco = eco;
+                Button eb = new Button { Content = "🌐 " + capEco.Name, Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(0, 0, 6, 4), Background = H("#162035"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.4, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, ToolTip = capEco.Desc };
+                eb.Click += (s, e) => { try { Process.Start(capEco.Url); } catch { } };
+                wpEco.Children.Add(eb);
+            }
+            spBulk.Children.Add(wpEco);
         }
 
         private void RenderClipboardHistory()
@@ -8502,6 +8678,39 @@ namespace SistemMonitoru
             };
             foreach (string t in tips)
                 spGuide.Children.Add(new TextBlock { Text = t, FontSize = 11.2, Foreground = H("#CBD5E1"), Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
+
+            // 5) v4.0.0 MEGA: Windows %20 CPU Reserve Unlocker (SystemResponsiveness) + Win11Debloat (100% Reversible!)
+            StackPanel spV4Sys;
+            p.Children.Add(MinimalRow(out spV4Sys));
+            int curResp = SystemResponsivenessEngine.GetCurrentResponsiveness();
+            spV4Sys.Children.Add(new TextBlock { Text = "⚡ WINDOWS %20 CPU KİLİDİ AÇICI (SystemResponsiveness) & WIN11 REKLAM/BLOATWARE KAPATICI", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = H("#10E88A"), Margin = new Thickness(0, 0, 0, 4) });
+            spV4Sys.Children.Add(new TextBlock { Text = "Windows varsayılan olarak işlemcinin %20'sini arka plan işlerine ayırır (Mevcut değer: " + curResp + "). Ayrıca Windows 11 reklam, öneri, Bing arama ve widget yüklerini tek tıkla güvenle kapatabilirsin.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            TextBlock lblV4Log = new TextBlock { Text = "", FontSize = 10.6, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+
+            WrapPanel wpResp = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            Button bUnlock20 = new Button { Content = "🔓 %20 CPU Kilidini Aç (SystemResponsiveness=0 + MMCSS)", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bUnlock20.Click += (s, e) => { lblV4Log.Text = SystemResponsivenessEngine.ApplyUnlock(0); ShowQuickToast("%20 CPU Kilidi Açıldı ✓"); };
+            Button bRest20 = new Button { Content = "Varsayılana Dön (20)", Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bRest20.Click += (s, e) => { lblV4Log.Text = SystemResponsivenessEngine.RestoreDefault(); ShowQuickToast("Varsayılana Döndü ✓"); };
+            wpResp.Children.Add(bUnlock20); wpResp.Children.Add(bRest20);
+            spV4Sys.Children.Add(wpResp);
+
+            WrapPanel wpDebChk = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            CheckBox chkAds = new CheckBox { Content = "Win11 Reklam & İpuçları Kapat", IsChecked = true, Foreground = H("#DCE6FA"), FontSize = 10.6, Margin = new Thickness(0, 0, 12, 4) };
+            CheckBox chkBing = new CheckBox { Content = "Başlat Bing Web Araması Kapat", IsChecked = true, Foreground = H("#DCE6FA"), FontSize = 10.6, Margin = new Thickness(0, 0, 12, 4) };
+            CheckBox chkWid = new CheckBox { Content = "Görev Çubuğu Widget Kapat", IsChecked = true, Foreground = H("#DCE6FA"), FontSize = 10.6, Margin = new Thickness(0, 0, 12, 4) };
+            CheckBox chkCtx = new CheckBox { Content = "Klasik Win10 Sağ Tık Menüsü", IsChecked = false, Foreground = H("#DCE6FA"), FontSize = 10.6, Margin = new Thickness(0, 0, 12, 4) };
+            wpDebChk.Children.Add(chkAds); wpDebChk.Children.Add(chkBing); wpDebChk.Children.Add(chkWid); wpDebChk.Children.Add(chkCtx);
+            spV4Sys.Children.Add(wpDebChk);
+
+            WrapPanel wpDebBtn = new WrapPanel();
+            Button bDebApply = new Button { Content = "🧹 Win11 Sadeleştir (Güvenli Debloat)", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bDebApply.Click += (s, e) => { lblV4Log.Text = Win11DebloatEngine.ApplySafeDebloat(chkAds.IsChecked == true, chkBing.IsChecked == true, chkWid.IsChecked == true, chkCtx.IsChecked == true); ShowQuickToast("Win11 Sadeleştirildi ✓"); };
+            Button bDebRest = new Button { Content = "Win11 Varsayılanına Dön", Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E293B"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.4, Cursor = Cursors.Hand };
+            bDebRest.Click += (s, e) => { lblV4Log.Text = Win11DebloatEngine.RestoreDefaults(); ShowQuickToast("Win11 Varsayılanına Döndü ✓"); };
+            wpDebBtn.Children.Add(bDebApply); wpDebBtn.Children.Add(bDebRest);
+            spV4Sys.Children.Add(wpDebBtn);
+            spV4Sys.Children.Add(lblV4Log);
         }
 
         private CheckBox AddSettingsToggleRow(StackPanel host, string title, string subtitle, bool initial, bool addDivider = true)

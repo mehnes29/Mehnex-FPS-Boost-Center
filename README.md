@@ -4,20 +4,20 @@
 
 <!-- VT_START -->
 <p align="center">
-  <a href="https://www.virustotal.com/gui/file/bb517d2c6d9bb16d50d074153aa467b8b05caef832512aa5e38dbace4309a7c3">
-    <img src="https://img.shields.io/badge/VirusTotal-Setup%20Tarama%20(v3.4.5)-394eff?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal Setup" />
+  <a href="https://www.virustotal.com/gui/file/3e612e14860256a685345583cbde49bb2a19385ce11ed36a3b4bfd42ea0b61bc">
+    <img src="https://img.shields.io/badge/VirusTotal-Setup%20Tarama%20(v4.0.0)-394eff?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal Setup" />
   </a>
-  <a href="https://www.virustotal.com/gui/file/3bb4014d1a7c7afe81c2ff834bf4f8c38424708820308489eb0ce12693918c23">
-    <img src="https://img.shields.io/badge/VirusTotal-EXE%20Tarama%20(v3.4.5)-10b981?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal EXE" />
+  <a href="https://www.virustotal.com/gui/file/cfa852ae9272eba5bf8bedacada90f6529f369193f48c660064e84232e3eb881">
+    <img src="https://img.shields.io/badge/VirusTotal-EXE%20Tarama%20(v4.0.0)-10b981?style=for-the-badge&logo=virustotal&logoColor=white" alt="VirusTotal EXE" />
   </a>
   <a href="https://github.com/mehnes29/Mehnex-FPS-Boost-Center/releases/latest">
     <img src="https://img.shields.io/github/v/release/mehnes29/Mehnex-FPS-Boost-Center?label=Son%20S%C3%BCr%C3%BCm%C3%BC%20%C4%B0ndir&style=for-the-badge&color=00d2ff" alt="Latest Release" />
   </a>
 </p>
 
-> **Son Sürüm (v3.4.5) SHA-256 & VirusTotal Doğrulaması:**
-> - **Mehnex_FPS_Boost_Center_Setup.exe:** `BB517D2C6D9BB16D50D074153AA467B8B05CAEF832512AA5E38DBACE4309A7C3` — [VirusTotal'da Gör](https://www.virustotal.com/gui/file/bb517d2c6d9bb16d50d074153aa467b8b05caef832512aa5e38dbace4309a7c3)
-> - **MehnexFPSBoostCenter.exe:** `3BB4014D1A7C7AFE81C2FF834BF4F8C38424708820308489EB0CE12693918C23` — [VirusTotal'da Gör](https://www.virustotal.com/gui/file/3bb4014d1a7c7afe81c2ff834bf4f8c38424708820308489eb0ce12693918c23)
+> **Son Sürüm (v4.0.0 MEGA GÜNCELLEME) SHA-256 & VirusTotal Doğrulaması:**
+> - **Mehnex_FPS_Boost_Center_Setup.exe:** `3E612E14860256A685345583CBDE49BB2A19385CE11ED36A3B4BFD42EA0B61BC` — [VirusTotal'da Gör](https://www.virustotal.com/gui/file/3e612e14860256a685345583cbde49bb2a19385ce11ed36a3b4bfd42ea0b61bc)
+> - **MehnexFPSBoostCenter.exe:** `CFA852AE9272EBA5BF8BEDACADA90F6529F369193F48C660064E84232E3EB881` — [VirusTotal'da Gör](https://www.virustotal.com/gui/file/cfa852ae9272eba5bf8bedacada90f6529f369193f48c660064e84232e3eb881)
 <!-- VT_END -->
 
 <!-- VIDEO_START -->
