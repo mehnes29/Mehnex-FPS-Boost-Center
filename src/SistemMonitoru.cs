@@ -828,19 +828,19 @@ namespace SistemMonitoru
         private bool UserDraggingSlider = false;
         private bool UpdatingFanSliders = false;
 
-        private const int TotalPageCount = 23;
-        private Button[] TabBtns = new Button[23];
-        private StackPanel[] TabPages = new StackPanel[23];
-        private Border[] TabIndicators = new Border[23];
+        private const int TotalPageCount = 24;
+        private Button[] TabBtns = new Button[24];
+        private StackPanel[] TabPages = new StackPanel[24];
+        private Border[] TabIndicators = new Border[24];
         private readonly Dictionary<int, FrameworkElement> SidebarRowMap = new Dictionary<int, FrameworkElement>();
         private readonly List<TextBlock> SidebarSectionHeaders = new List<TextBlock>();
         private TextBox TxtSidebarSearch;
         private ColumnDefinition SidebarColDef;
-        private Border PageIconBadge, HeaderDivider;
-        private TextBlock LblPageIcon;
+        private Border PageIconBadge, HeaderDivider, PageGuideBanner;
+        private TextBlock LblPageIcon, LblPageGuide;
         private static readonly string[] PageIcons = {
             "🌡", "🌀", "🖥", "⌨", "🖱", "🎧", "🔧", "🚀", "📊", "🧰",
-            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖", "🐛", "⚙", "🎞"
+            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖", "🐛", "⚙", "🎞", "🏆"
         };
         private static readonly string[] ShortPageNames = {
             "Isı & Sensörler", "Fan Kontrolü", "Tüm Cihazlar",
@@ -850,16 +850,16 @@ namespace SistemMonitoru
             "Ekran Kaydı & SS", "FPS Göstergesi",
             "Hızlandırma", "BIOS & Temizlik", "Tema & Görünüm",
             "CPU & GPU Pro", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar",
-            "Frame Gen"
+            "Frame Gen", "Pro FPS Kasası"
         };
         private static readonly string[] SidebarSectionTitles = {
             "GENEL", "OYUN & PERFORMANS", "ÇEVRE BİRİMLERİ", "ARAÇLAR & SİSTEM"
         };
         private static readonly int[][] SidebarSectionPages = {
-            new[] { 14, 0, 1, 8 },
-            new[] { 22, 13, 7, 17, 11, 18 },
+            new[] { 14, 23, 22, 0, 1, 8 },
+            new[] { 13, 7, 17, 11, 18 },
             new[] { 2, 3, 4, 5 },
-            new[] { 12, 10, 6, 15, 9, 19, 16, 20, 21 }
+            new[] { 15, 6, 9, 10, 12, 19, 16, 21, 20 }
         };
 
         // UI Studio Customization State
@@ -1119,7 +1119,8 @@ namespace SistemMonitoru
             "Tema & Görünüm Stüdyosu", "Evrensel CPU & GPU Pro Performans Merkezi",
             "Uygulama Kaynak Sınırlayıcı", "Windows Kısayolları Rehberi",
             "Hata Bildir, Çökme & FPS Drop Takibi", "Uygulama Ayarları & Tercihler",
-            "Frame Generation & Upscaler Merkezi"
+            "Frame Generation & Upscaler Merkezi",
+            "Pro FPS Kasası, Anti-Cheat & Format Stüdyosu"
         };
         private static readonly string[] PageSubs = {
             "İşlemci çekirdekleri, ekran kartı VRAM/HotSpot, RAM, anakart ve disk ısıları",
@@ -1144,7 +1145,34 @@ namespace SistemMonitoru
             "90+ Windows 10/11 ve tarayıcı kısayolunu kategorilere göre hızlıca ara ve öğren",
             "Çökme ve FPS drop kayıtlarını incele, tek tıkla geliştiriciye hata veya özellik bildirimi gönder",
             "Açılışta otomatik başlatma, sistem tepsisi, sensör yenileme hızı, otomatik güncelleme, yedekleme ve sıfırlama",
-            "Tek oyunculu oyunlara tek tıkla OptiScaler, FSR3 ve MFG (version.dll) kurulumu — Anti-Cheat ban kalkanı aktif"
+            "Tek oyunculu oyunlara tek tıkla OptiScaler, FSR3 ve MFG (version.dll) kurulumu — Anti-Cheat ban kalkanı aktif",
+            "MSI Mode, Dynamic Tick, Siyah Ekran 4101/153, Windows Update GPU Engeli, FACEIT/Valorant 4'lü Kontrol, Bloatware Silici ve Format Paketleri"
+        };
+        private static readonly string[] PageGuides = {
+            "💡 Burada ne görürsün? İşlemci, ekran kartı, RAM ve SSD sıcaklıklarını canlı izlersin — 85°C üzeri kırmızı uyarır.",
+            "💡 Nasıl kullanılır? İstediğin fanın kaydırıcısını çekip hızını sabitleyebilir veya tek tıkla Otomatik'e dönebilirsin.",
+            "💡 Burada ne görürsün? Monitörünün gerçek Hz değerini ve kablosuz fare/kulaklık pil yüzdesini tek ekranda görürsün.",
+            "💡 Nasıl kullanılır? 160 efektten birini seç veya aşağıdan tuşlara tıklayarak kendi klavye renk düzenini boya.",
+            "💡 Nasıl kullanılır? Fareni bu pencerede hızlıca hareket ettirerek gerçek 1000–8000 Hz değerini canlı test edebilirsin.",
+            "💡 Nasıl kullanılır? Oynadığın oyunun EQ profilini seç (ayak sesleri netleşir) ve mikrofon dip sesini kes.",
+            "💡 Nasıl kullanılır? 'Sürücüleri Tara'ya bas; eksik/hatalı aygıtları gör ve tek tıkla Windows Update'ten kur.",
+            "💡 Nasıl kullanılır? Ping & Jitter optimizasyonunu aç, DNS testiyle en hızlı DNS'i bul ve oyunlara anında geç.",
+            "💡 Burada ne görürsün? CPU-Z ve GPU-Z açmadan tüm donanım parçalarını ve RAM çip üreticisini görürsün.",
+            "💡 Nasıl kullanılır? Kapatma zamanlayıcı kur, PC sağlık puanını onar, renk seçici veya ekran karı efektini aç.",
+            "💡 Nasıl kullanılır? İnternet hızını canlı izle, en çok RAM yiyen uygulamayı gör ve diskindeki dev dosyaları temizle.",
+            "💡 Nasıl kullanılır? Oyun takılmaya başladığında 'RAM Boşalt'a bas — oyun dokularına dokunmadan gereksiz belleği siler.",
+            "💡 Nasıl kullanılır? Tek tıkla ekran görüntüsü al, canlı MP4 kaydet veya son 20 dakikayı Replay ile sakla.",
+            "💡 Nasıl kullanılır? 'FPS Göstergesini Aç'a bas — anti-cheat ban riski olmadan oyun içinde canlı FPS & Watt izle.",
+            "💡 Yeni başladıysan: Ortadaki büyük BOOST çarkına tıkla — tüm güvenli performans ayarları otomatik uygulanır ve geri alınabilir!",
+            "💡 Nasıl kullanılır? Format sonrası temizlik yap, önbellekleri boşalt ve BIOS güvenlik durumunu kontrol et.",
+            "💡 Nasıl kullanılır? 16 hazır temadan birini seç, pencere saydamlığını ve kenar RGB ışığını zevkine göre ayarla.",
+            "💡 Nasıl kullanılır? İşlemcini otomatik tanır — Speed Shift EPP, Core Unpark veya Patates PC Modu ile FPS'i uçur.",
+            "💡 Nasıl kullanılır? Oyun oynarken Chrome veya Discord'un RAM/CPU yemesini buradan sınırlayabilirsin.",
+            "💡 Nasıl kullanılır? Aradığın Windows kısayolunu yazarak saniyeler içinde öğren.",
+            "💡 Nasıl kullanılır? Bir sorun yaşarsan buradan tek tıkla geliştiriciye bildir — sonraki sürümde otomatik düzeltilsin.",
+            "💡 Nasıl kullanılır? PC açılışında otomatik başlatma, tepsiye küçültme ve yedekleme tercihlerini yönet.",
+            "💡 Önemli: Tek oyunculu oyunlarda OptiScaler ile 2X FPS alabilirsin. FiveM/Valorant için aşağıdaki 0-Ban Smooth Motion rehberini kullan!",
+            "💡 En Hızlı Başlangıç: Önce 'Tüm Önerilen Pro Ayarları Uygula'ya bas — sistem yedeği otomatik alınır, tüm ayarlar %100 geri alınabilir!"
         };
 
         private static MediaBrush H(string hex) { return new MediaBrush((MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(hex)); }
@@ -1152,8 +1180,8 @@ namespace SistemMonitoru
         public MinimalWindow(bool startMinimized)
         {
             Title = "Mehnex FPS Boost Center";
-            Width = 1120; Height = 760;
-            MinWidth = 880; MinHeight = 600;
+            Width = 1180; Height = 780;
+            MinWidth = 920; MinHeight = 620;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
@@ -1869,11 +1897,22 @@ namespace SistemMonitoru
             DockPanel.SetDock(header, Dock.Top);
             mainArea.Children.Add(header);
 
-            HeaderDivider = new Border { Height = 1, Background = H("#1E293B"), Margin = new Thickness(0, 0, 0, 12) };
+            HeaderDivider = new Border { Height = 1, Background = H("#1E293B"), Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(HeaderDivider, Dock.Top);
             mainArea.Children.Add(HeaderDivider);
 
-            // Scrollable Page Host (20 Dedicated, Clean, Single-Purpose Pages!)
+            // Clean Plain-Turkish "What does this page do?" Guide Strip on EVERY page!
+            PageGuideBanner = new Border
+            {
+                Background = H("#0F182A"), BorderBrush = H("#1E3252"), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 0, 12)
+            };
+            LblPageGuide = new TextBlock { Text = PageGuides[14], FontSize = 11.2, Foreground = H("#93C5FD"), TextWrapping = TextWrapping.Wrap };
+            PageGuideBanner.Child = LblPageGuide;
+            DockPanel.SetDock(PageGuideBanner, Dock.Top);
+            mainArea.Children.Add(PageGuideBanner);
+
+            // Scrollable Page Host (24 Dedicated, Clean, Single-Purpose Pages!)
             ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 6, 0) };
             Grid contentGrid = new Grid();
             for (int i = 0; i < TotalPageCount; i++)
@@ -1905,6 +1944,7 @@ namespace SistemMonitoru
             BuildBugReportTab(TabPages[20]);
             BuildSettingsTab(TabPages[21]);
             BuildFrameGenTab(TabPages[22]);
+            BuildProFpsVaultTab(TabPages[23]);
 
             sv.Content = contentGrid;
             mainArea.Children.Add(sv);
@@ -2012,6 +2052,7 @@ namespace SistemMonitoru
             if (LblPageIcon != null && idx < PageIcons.Length) LblPageIcon.Text = PageIcons[idx];
             if (LblPageTitle != null && idx < PageTitles.Length) LblPageTitle.Text = Localization.GetPageTitle(idx, PageTitles[idx]);
             if (LblPageSub != null && idx < PageSubs.Length) LblPageSub.Text = Localization.GetPageSub(idx, PageSubs[idx]);
+            if (LblPageGuide != null && idx < PageGuides.Length) LblPageGuide.Text = PageGuides[idx];
             if (idx == 3 && !RgbDevicesScannedOnce) { RgbDevicesScannedOnce = true; ScanRgbDevicesUi(); }
             if (idx == 5) RefreshAudioEndpoints();
             if (idx == 6 && !DriverTabScannedOnce) { DriverTabScannedOnce = true; RunHardwareDriverScan(); }
@@ -2023,7 +2064,7 @@ namespace SistemMonitoru
 
         private Border MinimalRow(out StackPanel inner)
         {
-            Border b = new Border { Background = H(ThemeCardBgs[CurrentThemeIdx]), BorderBrush = H(ThemeCardBorders[CurrentThemeIdx]), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 0, 10) };
+            Border b = new Border { Background = H(ThemeCardBgs[CurrentThemeIdx]), BorderBrush = H(ThemeCardBorders[CurrentThemeIdx]), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 13, 16, 13), Margin = new Thickness(0, 0, 0, 11) };
             AllCardBorders.Add(b);
             inner = new StackPanel();
             b.Child = inner;
@@ -7815,11 +7856,12 @@ namespace SistemMonitoru
                 b.Click += (s, e) => SelectTab(tabIdx);
                 wpQ.Children.Add(b);
             };
+            addJump("🏆 Pro FPS Kasası (14+ Yeni)", 23);
+            addJump("🎞 Frame Gen (2X/4X)", 22);
             addJump("🎮 FPS Göstergesi", 13);
             addJump("🔥 CPU & GPU Pro", 17);
             addJump("🧠 RAM Temizleyici", 11);
             addJump("🚦 Uygulama Sınırla", 18);
-            addJump("🎞 Frame Gen (2X/4X)", 22);
             addJump("🌀 Fan Kontrolü", 1);
             addJump("⌨ 160 RGB", 3);
             addJump("🛡 PC Sağlık & Araçlar", 9);
@@ -9354,6 +9396,275 @@ namespace SistemMonitoru
             abTxt.Children.Add(new TextBlock { Text = "mehnes_2917  •  MIT Açık Kaynak  •  Sıfır Telemetri  •  Sıfır API Key", FontSize = 10.3, Foreground = H("#8B9BB8") });
             abRow.Children.Add(abTxt);
             spAbout.Children.Add(abRow);
+        }
+
+        private void BuildProFpsVaultTab(StackPanel p)
+        {
+            // 1) HERO ACTION BAR — One-Click Safe Pro FPS Pack + Backup + Bloatware + Format Runtimes
+            StackPanel spHero;
+            p.Children.Add(MinimalRow(out spHero));
+            spHero.Children.Add(new TextBlock
+            {
+                Text = "🏆 PRO FPS KASASI — Piyasadaki Tüm Gerçek FPS & Gecikme Ayarları (%100 Ücretsiz & Açık Kaynak)",
+                FontSize = 13.8, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4)
+            });
+            spHero.Children.Add(new TextBlock
+            {
+                Text = "Her ayarın ne işe yaradığı altında sade Türkçe ile yazar. 'Tüm Önerilenleri Uygula' butonuna bastığında önce otomatik Sistem Geri Yükleme Noktası alınır — istediğin an tek tıkla eski haline dönebilirsin.",
+                FontSize = 11.2, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10)
+            });
+
+            TextBlock lblVaultStatus = new TextBlock
+            {
+                Text = "Durum: Hazır — Yukarıdaki butonlarla tek tıkla uygula veya aşağıdan tek tek seç.",
+                FontSize = 11.2, FontWeight = FontWeights.SemiBold, Foreground = H("#10E88A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0)
+            };
+
+            Dictionary<string, TextBlock> statusBadges = new Dictionary<string, TextBlock>();
+            Action refreshAllStatuses = () =>
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    Dictionary<string, bool> states = new Dictionary<string, bool>();
+                    foreach (var t in ProFpsVaultV6.AllTweaks) states[t.Id] = ProFpsVaultV6.IsTweakApplied(t.Id);
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        foreach (var kv in states)
+                        {
+                            TextBlock tb;
+                            if (statusBadges.TryGetValue(kv.Key, out tb))
+                            {
+                                tb.Text = kv.Value ? "🟢 AKTİF" : "⚪ KAPALI";
+                                tb.Foreground = kv.Value ? H("#10E88A") : H("#94A3B8");
+                            }
+                        }
+                    }));
+                });
+            };
+
+            WrapPanel heroBtns = new WrapPanel();
+            Button btnApplyAll = new Button { Content = "🚀 Tüm Önerilen Pro Ayarları Uygula (Yedekli)", Padding = new Thickness(14, 9, 14, 9), Margin = new Thickness(0, 0, 8, 6), Background = H("#00A86B"), Foreground = MediaBrushes.White, BorderThickness = new Thickness(0), FontSize = 11.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnApplyAll.Click += (s, e) =>
+            {
+                btnApplyAll.IsEnabled = false;
+                lblVaultStatus.Text = "⏳ 1/2: Güvenlik için Sistem Geri Yükleme Noktası alınıyor ve Pro FPS ayarları uygulanıyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    try { SystemOptimizer.CreateSystemRestorePoint("Mehnex Pro FPS Kasası Yedeği"); } catch { }
+                    string res = ProFpsVaultV6.ApplyAllRecommended(true);
+                    Dispatcher.BeginInvoke(new Action(() => { btnApplyAll.IsEnabled = true; lblVaultStatus.Text = res; refreshAllStatuses(); ShowQuickToast("Pro FPS Ayarları Aktif 🚀"); }));
+                });
+            };
+
+            Button btnRevertAll = new Button { Content = "↩ Tümünü Varsayılana Geri Al", Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 8, 6), Background = H("#2B1A24"), Foreground = H("#FF6B8B"), BorderThickness = new Thickness(0), FontSize = 11.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnRevertAll.Click += (s, e) =>
+            {
+                btnRevertAll.IsEnabled = false;
+                lblVaultStatus.Text = "⏳ Tüm Pro FPS ayarları Windows varsayılanına döndürülüyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = ProFpsVaultV6.ApplyAllRecommended(false);
+                    Dispatcher.BeginInvoke(new Action(() => { btnRevertAll.IsEnabled = true; lblVaultStatus.Text = res; refreshAllStatuses(); ShowQuickToast("Varsayılana dönüldü ✓"); }));
+                });
+            };
+
+            Button btnBloat = new Button { Content = "🧹 Gereksiz Windows Uygulamalarını Sil", Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 8, 6), Background = H("#1B2844"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 11.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnBloat.Click += (s, e) =>
+            {
+                btnBloat.IsEnabled = false;
+                lblVaultStatus.Text = "⏳ Clipchamp, Haberler, Hava Durumu, Solitaire gibi gereksiz bloatware temizleniyor (Store & Defender korunur)...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = ProFpsVaultV6.RemoveSafeBloatwareApps();
+                    Dispatcher.BeginInvoke(new Action(() => { btnBloat.IsEnabled = true; lblVaultStatus.Text = res; ShowQuickToast("Bloatware temizlendi ✓"); }));
+                });
+            };
+
+            Button btnRuntimes = new Button { Content = "📦 Format Sonrası Oyun Kütüphaneleri (VC++/DX/.NET)", Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 6), Background = H("#231D3B"), Foreground = H("#C48BFF"), BorderThickness = new Thickness(0), FontSize = 11.2, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnRuntimes.Click += (s, e) =>
+            {
+                btnRuntimes.IsEnabled = false;
+                lblVaultStatus.Text = "⏳ Resmi Microsoft kaynaklarından Visual C++ 2015-2022, DirectX ve .NET 8 kontrol ediliyor / kuruluyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = ProFpsVaultV6.InstallAllInOneGameRuntimes();
+                    Dispatcher.BeginInvoke(new Action(() => { btnRuntimes.IsEnabled = true; lblVaultStatus.Text = res; ShowQuickToast("Oyun paketleri hazır ✓"); }));
+                });
+            };
+
+            heroBtns.Children.Add(btnApplyAll);
+            heroBtns.Children.Add(btnRevertAll);
+            heroBtns.Children.Add(btnBloat);
+            heroBtns.Children.Add(btnRuntimes);
+            spHero.Children.Add(heroBtns);
+            spHero.Children.Add(lblVaultStatus);
+
+            // 2) 3-CARD LIVE DIAGNOSTICS BENTO (FACEIT/Valorant 4-Check + Post-Format 4 Mistakes + Black Screen/Bufferbloat)
+            Grid diagGrid = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            diagGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            diagGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            diagGrid.ColumnDefinitions.Add(new ColumnDefinition());
+
+            StackPanel spAc, spFmt, spTdr;
+            Border bAc = MinimalRow(out spAc); bAc.Margin = new Thickness(0, 0, 6, 0); Grid.SetColumn(bAc, 0);
+            Border bFmt = MinimalRow(out spFmt); bFmt.Margin = new Thickness(4, 0, 4, 0); Grid.SetColumn(bFmt, 1);
+            Border bTdr = MinimalRow(out spTdr); bTdr.Margin = new Thickness(6, 0, 0, 0); Grid.SetColumn(bTdr, 2);
+
+            spAc.Children.Add(new TextBlock { Text = "🛡 FACEIT & VALORANT 4'LÜ KONTROL", FontSize = 11.4, FontWeight = FontWeights.Bold, Foreground = H("#10E88A") });
+            spAc.Children.Add(new TextBlock { Text = "TPM 2.0, Secure Boot, SVM/VT-x ve Bellek Bütünlüğü hazır mı?", FontSize = 10.3, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 8) });
+            StackPanel acResults = new StackPanel();
+            Button btnAcCheck = new Button { Content = "🔍 4 Ayarı Denetle", Height = 28, Background = H("#152A26"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 0, 6) };
+            btnAcCheck.Click += (s, e) =>
+            {
+                acResults.Children.Clear();
+                acResults.Children.Add(new TextBlock { Text = "Denetleniyor...", FontSize = 10.5, Foreground = H("#94A3B8") });
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    var items = ProFpsVaultV6.CheckAntiCheatReadiness();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        acResults.Children.Clear();
+                        foreach (var it in items)
+                        {
+                            acResults.Children.Add(new TextBlock { Text = it.Name + ": " + it.StatusText, FontSize = 10.4, FontWeight = FontWeights.SemiBold, Foreground = it.Passed ? H("#10E88A") : H("#FFB800"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+                            if (!it.Passed) acResults.Children.Add(new TextBlock { Text = "  → " + it.HowToFix, FontSize = 9.8, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap });
+                        }
+                    }));
+                });
+            };
+            spAc.Children.Add(btnAcCheck); spAc.Children.Add(acResults);
+
+            spFmt.Children.Add(new TextBlock { Text = "⚠ FORMAT SONRASI 4 KRİTİK HATA", FontSize = 11.4, FontWeight = FontWeights.Bold, Foreground = H("#FFB800") });
+            spFmt.Children.Add(new TextBlock { Text = "GPU sürücü tarihi, 60 Hz monitör tuzağı, Güç planı ve VC++ kontrolü.", FontSize = 10.3, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 8) });
+            StackPanel fmtResults = new StackPanel();
+            Button btnFmtCheck = new Button { Content = "🔍 Hataları Tara", Height = 28, Background = H("#2B2314"), Foreground = H("#FFB800"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 0, 6) };
+            btnFmtCheck.Click += (s, e) =>
+            {
+                fmtResults.Children.Clear();
+                fmtResults.Children.Add(new TextBlock { Text = "Taranıyor...", FontSize = 10.5, Foreground = H("#94A3B8") });
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    var items = ProFpsVaultV6.CheckPostFormatMistakes();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        fmtResults.Children.Clear();
+                        foreach (var it in items)
+                        {
+                            fmtResults.Children.Add(new TextBlock { Text = it.Name + ": " + it.StatusText, FontSize = 10.4, FontWeight = FontWeights.SemiBold, Foreground = it.Passed ? H("#10E88A") : H("#FF6B8B"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+                            if (!it.Passed) fmtResults.Children.Add(new TextBlock { Text = "  → " + it.HowToFix, FontSize = 9.8, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap });
+                        }
+                    }));
+                });
+            };
+            spFmt.Children.Add(btnFmtCheck); spFmt.Children.Add(fmtResults);
+
+            spTdr.Children.Add(new TextBlock { Text = "🖥 SİYAH EKRAN & BUFFERBLOAT", FontSize = 11.4, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8") });
+            spTdr.Children.Add(new TextBlock { Text = "4101/153 GPU çökme olaylarını tara ve yük altında ping artışını ölç.", FontSize = 10.3, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 8) });
+            TextBlock lblTdrOut = new TextBlock { Text = "", FontSize = 10.2, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            WrapPanel tdrBtns = new WrapPanel();
+            Button btnTdrScan = new Button { Content = "🔍 4101/153 Tara", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 5, 4), Background = H("#16253D"), Foreground = H("#38BDF8"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnTdrScan.Click += (s, e) => { lblTdrOut.Text = "Olay günlüğü taranıyor..."; ThreadPool.QueueUserWorkItem(_ => { string r = ProFpsVaultV6.DiagnoseBlackScreenTdrEvents(); Dispatcher.BeginInvoke(new Action(() => lblTdrOut.Text = r)); }); };
+            Button btnBbloat = new Button { Content = "📡 Bufferbloat Ölç", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 0, 4), Background = H("#16253D"), Foreground = H("#00E5FF"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnBbloat.Click += (s, e) => { lblTdrOut.Text = "Boşta & yük altında ping ölçülüyor (~4 sn)..."; ThreadPool.QueueUserWorkItem(_ => { string r = ProFpsVaultV6.RunBufferbloatPingTest(); Dispatcher.BeginInvoke(new Action(() => lblTdrOut.Text = r)); }); };
+            tdrBtns.Children.Add(btnTdrScan); tdrBtns.Children.Add(btnBbloat);
+            spTdr.Children.Add(tdrBtns); spTdr.Children.Add(lblTdrOut);
+
+            diagGrid.Children.Add(bAc); diagGrid.Children.Add(bFmt); diagGrid.Children.Add(bTdr);
+            p.Children.Add(diagGrid);
+
+            // 3) SMART GPU SERIES DRIVER & PANEL GUIDE (AUTO-DETECTED!)
+            StackPanel spGpuG;
+            p.Children.Add(MinimalRow(out spGpuG));
+            string detGpu = (LastSnapshot != null && !string.IsNullOrEmpty(LastSnapshot.GpuName)) ? LastSnapshot.GpuName : "NVIDIA / AMD Ekran Kartı";
+            GpuGuideInfo gInfo = ProFpsVaultV6.GetSmartGpuDriverRecommendation(detGpu);
+            DockPanel gpuHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            Button btnGpuSite = new Button { Content = "📥 Resmi Sürücü Sayfası", Padding = new Thickness(10, 4, 10, 4), Background = H("#162A3E"), Foreground = H("#00E5FF"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            btnGpuSite.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(gInfo.DownloadUrl) { UseShellExecute = true }); } catch { } };
+            DockPanel.SetDock(btnGpuSite, Dock.Right);
+            gpuHdr.Children.Add(btnGpuSite);
+            gpuHdr.Children.Add(new TextBlock { Text = "🎮 Akıllı Ekran Kartı Sürücü & Panel Rehberi (" + gInfo.Vendor + ")", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#10E88A"), VerticalAlignment = VerticalAlignment.Center });
+            spGpuG.Children.Add(gpuHdr);
+            spGpuG.Children.Add(new TextBlock { Text = "Önerilen En Stabil WHQL Sürücü: " + gInfo.RecommendedDriver, FontSize = 11.2, FontWeight = FontWeights.SemiBold, Foreground = H("#F8FAFC"), Margin = new Thickness(0, 0, 0, 4) });
+            foreach (string line in gInfo.MustDoSettings)
+                spGpuG.Children.Add(new TextBlock { Text = line, FontSize = 10.6, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 1) });
+
+            // 4) ALL 14 INDIVIDUAL PRO FPS & LATENCY TWEAKS WITH PLAIN-TURKISH EXPLANATIONS
+            StackPanel spListHdr;
+            p.Children.Add(MinimalRow(out spListHdr));
+            spListHdr.Children.Add(new TextBlock { Text = "⚡ 14 ADET DOĞRULANMIŞ PRO FPS & GECİKME AYARI (TEK TEK SEÇ & GERİ AL)", FontSize = 12.4, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 8) });
+
+            foreach (ProTweakDef tw in ProFpsVaultV6.AllTweaks)
+            {
+                ProTweakDef capTw = tw;
+                Border rowCard = new Border { Background = H("#0C1220"), BorderBrush = H("#1D2A44"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 7) };
+                DockPanel rowDp = new DockPanel();
+
+                StackPanel rightBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+                TextBlock tbState = new TextBlock { Text = "⚪ KAPALI", FontSize = 10.4, FontWeight = FontWeights.Bold, Foreground = H("#94A3B8"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), MinWidth = 64 };
+                statusBadges[capTw.Id] = tbState;
+
+                Button bOn = new Button { Content = "Uygula", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 5, 0), Background = H("#0E3A2B"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+                bOn.Click += (s, e) =>
+                {
+                    bOn.IsEnabled = false;
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        string res = ProFpsVaultV6.ApplyTweak(capTw.Id, true);
+                        Dispatcher.BeginInvoke(new Action(() => { bOn.IsEnabled = true; lblVaultStatus.Text = res; refreshAllStatuses(); ShowQuickToast(capTw.ImpactBadge + " Uygulandı ✓"); }));
+                    });
+                };
+
+                Button bOff = new Button { Content = "Geri Al", Padding = new Thickness(9, 5, 9, 5), Background = H("#231924"), Foreground = H("#FDA4AF"), BorderThickness = new Thickness(0), FontSize = 10.4, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+                bOff.Click += (s, e) =>
+                {
+                    bOff.IsEnabled = false;
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        string res = ProFpsVaultV6.ApplyTweak(capTw.Id, false);
+                        Dispatcher.BeginInvoke(new Action(() => { bOff.IsEnabled = true; lblVaultStatus.Text = res; refreshAllStatuses(); ShowQuickToast("Geri alındı ✓"); }));
+                    });
+                };
+
+                rightBtns.Children.Add(tbState); rightBtns.Children.Add(bOn); rightBtns.Children.Add(bOff);
+                DockPanel.SetDock(rightBtns, Dock.Right);
+                rowDp.Children.Add(rightBtns);
+
+                StackPanel leftTxt = new StackPanel();
+                WrapPanel titleLine = new WrapPanel { Margin = new Thickness(0, 0, 0, 3) };
+                titleLine.Children.Add(new TextBlock { Text = capTw.Title, FontSize = 11.8, FontWeight = FontWeights.Bold, Foreground = H("#F1F5F9"), Margin = new Thickness(0, 0, 8, 0) });
+                Border bImp = new Border { Background = H("#122B3A"), CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(0, 0, 5, 0) };
+                bImp.Child = new TextBlock { Text = capTw.ImpactBadge, FontSize = 9.6, FontWeight = FontWeights.Bold, Foreground = H("#38BDF8") };
+                Border bSaf = new Border { Background = H("#112922"), CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 1, 6, 1) };
+                bSaf.Child = new TextBlock { Text = capTw.SafetyBadge, FontSize = 9.6, FontWeight = FontWeights.SemiBold, Foreground = H("#10E88A") };
+                titleLine.Children.Add(bImp); titleLine.Children.Add(bSaf);
+                leftTxt.Children.Add(titleLine);
+                leftTxt.Children.Add(new TextBlock { Text = capTw.SimpleDesc, FontSize = 10.6, Foreground = H("#94A3B8"), TextWrapping = TextWrapping.Wrap });
+                rowDp.Children.Add(leftTxt);
+
+                rowCard.Child = rowDp;
+                spListHdr.Children.Add(rowCard);
+            }
+
+            // 5) HIDDEN WINDOWS SYSTEM TOOLS QUICK BAR (resmon, shell:startup, perfmon /rel, mrt, osk)
+            StackPanel spHid;
+            p.Children.Add(MinimalRow(out spHid));
+            spHid.Children.Add(new TextBlock { Text = "🧰 Windows Gizli Sistem & Güvenlik Araçları (Tek Tıkla Aç)", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = H("#C48BFF"), Margin = new Thickness(0, 0, 0, 6) });
+            WrapPanel wpHid = new WrapPanel();
+            Action<string, string, string, string> addWinTool = (label, tip, exe, args) =>
+            {
+                Button bt = new Button { Content = label, ToolTip = tip, Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 5), Background = H("#162035"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+                bt.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true }); } catch (Exception ex) { lblVaultStatus.Text = "Açılamadı: " + ex.Message; } };
+                wpHid.Children.Add(bt);
+            };
+            addWinTool("📊 Kaynak İzleyici (resmon)", "İnterneti ve diski hangi programın yediğini canlı gör", "resmon.exe", "");
+            addWinTool("🚀 Başlangıç Klasörü", "Windows ile birlikte açılan program kısayollarını yönet", "explorer.exe", "shell:startup");
+            addWinTool("📈 Güvenilirlik İzleyici", "Hangi gün hangi oyun veya uygulama çökmüş grafikle gör", "perfmon.exe", "/rel");
+            addWinTool("🛡 Microsoft Virüs Temizleyici (MRT)", "Windows'un gizli kötü amaçlı yazılım temizleme aracını başlat", "mrt.exe", "");
+            addWinTool("⌨ Ekran Klavyesi (osk)", "Acil durum ekran klavyesini aç", "osk.exe", "");
+            addWinTool("⚙ Gelişmiş Sistem (sysdm.cpl)", "Donanım aygıt yükleme ayarlarını aç", "sysdm.cpl", "");
+            spHid.Children.Add(wpHid);
+
+            refreshAllStatuses();
         }
 
         private void BuildBugReportTab(StackPanel p)

@@ -321,6 +321,7 @@ namespace SistemMonitoru
         public static string GetShortPageName(int pid)
         {
             if (pid == 22) return "Frame Gen";
+            if (pid == 23) return CurrentLang == "tr" ? "Pro FPS Kasası" : "Pro FPS Vault";
             string[] arr;
             if (!ShortNamesMap.TryGetValue(CurrentLang, out arr)) arr = ShortNamesMap["en"];
             return (pid >= 0 && pid < arr.Length) ? arr[pid] : "";
@@ -338,7 +339,8 @@ namespace SistemMonitoru
             "Per-App Resource Limiter", "Windows 10/11 Shortcuts Guide",
             "Bug Report, Crash & FPS Drop Tracker",
             "Application Settings & Preferences",
-            "Frame Generation & Upscaler Studio"
+            "Frame Generation & Upscaler Studio",
+            "Pro FPS Vault, Anti-Cheat & Post-Format Studio"
         };
 
         private static readonly string[] PageSubsEn = {
