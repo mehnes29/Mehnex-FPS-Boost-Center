@@ -8945,6 +8945,140 @@ namespace SistemMonitoru
             spV4Right.Children.Add(wpDebBtn); spV4Right.Children.Add(lblV4RightLog);
 
             p.Children.Add(v4SysGrid);
+
+            // =========================================================================
+            // 6) v4.2.0: FRAME GENERATION & UPSCALER MOD YÖNETİCİSİ (OptiScaler • FSR3 • MFG — Anti-Cheat Korumalı!)
+            // =========================================================================
+            StackPanel spFg;
+            p.Children.Add(MinimalRow(out spFg));
+            DockPanel fgHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            Border fgBadge = new Border { Background = H("#102822"), CornerRadius = new CornerRadius(7), Padding = new Thickness(9, 2, 9, 2) };
+            fgBadge.Child = new TextBlock { Text = "🛡 Anti-Cheat Ban Kalkanı AKTİF", FontSize = 10.2, FontWeight = FontWeights.Bold, Foreground = H("#10E88A") };
+            DockPanel.SetDock(fgBadge, Dock.Right);
+            fgHdr.Children.Add(fgBadge);
+            fgHdr.Children.Add(new TextBlock { Text = "🎮 Frame Generation & Upscaler Mod Yöneticisi (OptiScaler • FSR3 • MFG)", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), VerticalAlignment = VerticalAlignment.Center });
+            spFg.Children.Add(fgHdr);
+            spFg.Children.Add(new TextBlock
+            {
+                Text = "Tek oyunculu (hikayeli) oyunlarına (Cyberpunk 2077, RDR2, Witcher 3, Alan Wake 2 vb.) tek tıkla resmi OptiScaler / FSR3 Frame Gen veya kendi MFG mod klasörünü (version.dll / dlssg) yedekli olarak kurar ve tek tıkla kaldırır. Online / Anti-Cheat oyunlarda ban riskini önlemek için otomatik engeller.",
+                FontSize = 10.8, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+            });
+
+            List<DetectedGameEntry> fgGames = new List<DetectedGameEntry>();
+            DetectedGameEntry selectedFgGame = null;
+            ComboBox cmbFgGames = new ComboBox { Height = 28, FontSize = 11 };
+            TextBlock lblFgInfo = new TextBlock { Text = "Önce 'Oyunları Tara' veya 'Oyun .exe Seç' ile tek oyunculu bir oyun seç.", FontSize = 10.8, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
+
+            DockPanel fgPickRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            Button bFgExe = new Button { Content = "📂 Oyun .exe Seç", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 0, 0, 0), Background = H("#18233A"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            Button bFgScan = new Button { Content = "🔍 Oyunları Tara", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 0, 0, 0), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            DockPanel.SetDock(bFgExe, Dock.Right);
+            DockPanel.SetDock(bFgScan, Dock.Right);
+            fgPickRow.Children.Add(bFgExe);
+            fgPickRow.Children.Add(bFgScan);
+            fgPickRow.Children.Add(cmbFgGames);
+            spFg.Children.Add(fgPickRow);
+
+            Action updateFgSelectionLabel = () =>
+            {
+                if (selectedFgGame == null) return;
+                if (selectedFgGame.HasAntiCheat)
+                {
+                    lblFgInfo.Foreground = H("#FF6B81");
+                    lblFgInfo.Text = "🚫 " + selectedFgGame.Name + " — ANTİ-CHEAT TESPİT EDİLDİ (" + selectedFgGame.AntiCheatReason + "). Ban yememen için bu oyuna DLL enjeksiyonu kilitlidir!";
+                }
+                else
+                {
+                    lblFgInfo.Foreground = selectedFgGame.HasInstalledMod ? H("#10E88A") : H("#7DD3FC");
+                    lblFgInfo.Text = (selectedFgGame.HasInstalledMod ? "✓ Mod Kurulu: " : "✓ Güvenli Hedef: ") + selectedFgGame.Name + "  →  " + selectedFgGame.BinDir;
+                }
+            };
+
+            cmbFgGames.SelectionChanged += (s, e) =>
+            {
+                int idx = cmbFgGames.SelectedIndex;
+                if (idx >= 0 && idx < fgGames.Count) { selectedFgGame = fgGames[idx]; updateFgSelectionLabel(); }
+            };
+
+            bFgScan.Click += (s, e) =>
+            {
+                bFgScan.IsEnabled = false; lblFgInfo.Text = "Steam, Epic, GOG ve disklerdeki oyunlar taranıyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    var found = FrameGenModManager.ScanInstalledSinglePlayerAndAllGames();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        bFgScan.IsEnabled = true;
+                        fgGames = found;
+                        cmbFgGames.Items.Clear();
+                        foreach (var g in fgGames) cmbFgGames.Items.Add(g.ToString());
+                        if (fgGames.Count > 0) { cmbFgGames.SelectedIndex = 0; }
+                        else lblFgInfo.Text = "Otomatik oyun bulunamadı — sağdaki '📂 Oyun .exe Seç' ile oyunun .exe dosyasını doğrudan gösterebilirsin.";
+                    }));
+                });
+            };
+
+            bFgExe.Click += (s, e) =>
+            {
+                Microsoft.Win32.OpenFileDialog ofd = new Microsoft.Win32.OpenFileDialog { Filter = "Oyun Çalıştırılabilir Dosyası (*.exe)|*.exe", Title = "Tek Oyunculu Oyunun .exe Dosyasını Seç" };
+                if (ofd.ShowDialog() == true)
+                {
+                    var ent = FrameGenModManager.InspectFromExePath(ofd.FileName);
+                    if (ent != null)
+                    {
+                        fgGames.Insert(0, ent);
+                        cmbFgGames.Items.Insert(0, ent.ToString());
+                        cmbFgGames.SelectedIndex = 0;
+                    }
+                }
+            };
+
+            WrapPanel fgBtns = new WrapPanel();
+            Button bFgOpti = new Button { Content = "🚀 Resmi OptiScaler Kur (Tüm GPU'lar)", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#00D2FF"), Foreground = H("#06101B"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bFgOpti.Click += (s, e) =>
+            {
+                var target = selectedFgGame;
+                if (target == null) { lblFgInfo.Text = "Önce yukarıdan bir oyun seç!"; return; }
+                bFgOpti.IsEnabled = false; lblFgInfo.Text = "Resmi OptiScaler GitHub'dan indiriliyor ve yedekli kuruluyor...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string res = FrameGenModManager.DownloadOfficialOptiScalerAndInstall(target);
+                    Dispatcher.BeginInvoke(new Action(() => { bFgOpti.IsEnabled = true; lblFgInfo.Foreground = res.StartsWith("🚫") ? H("#FF6B81") : H("#10E88A"); lblFgInfo.Text = res; ShowQuickToast("Frame Gen ✓"); }));
+                });
+            };
+
+            Button bFgLocal = new Button { Content = "📁 Kendi MFG / Mod Klasöründen Kur (version.dll)", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bFgLocal.Click += (s, e) =>
+            {
+                var target = selectedFgGame;
+                if (target == null) { lblFgInfo.Text = "Önce yukarıdan bir oyun seç!"; return; }
+                using (var fbd = new System.Windows.Forms.FolderBrowserDialog { Description = "İçinde version.dll / dlssg / OptiScaler dosyaları olan mod klasörünü seç" })
+                {
+                    if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                    {
+                        string res = FrameGenModManager.InstallModFolderIntoGame(target, fbd.SelectedPath);
+                        lblFgInfo.Foreground = res.StartsWith("🚫") ? H("#FF6B81") : H("#10E88A");
+                        lblFgInfo.Text = res;
+                        ShowQuickToast(res.StartsWith("✓") ? "Mod Kuruldu ✓" : "Engellendi");
+                    }
+                }
+            };
+
+            Button bFgNukem = new Button { Content = "🌐 Nukem9 dlssg-to-fsr3 (RTX 20/30)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            bFgNukem.Click += (s, e) => { try { Process.Start("https://github.com/Nukem9/dlssg-to-fsr3/releases"); } catch { } };
+
+            Button bFgUninst = new Button { Content = "🗑 Modu Kaldır & Orijinale Dön", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 4), Background = H("#3B1520"), Foreground = H("#FF6B81"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bFgUninst.Click += (s, e) =>
+            {
+                string res = FrameGenModManager.UninstallModFromGame(selectedFgGame);
+                lblFgInfo.Foreground = H("#FFB800");
+                lblFgInfo.Text = res;
+                ShowQuickToast("Mod Kaldırıldı ✓");
+            };
+
+            fgBtns.Children.Add(bFgOpti); fgBtns.Children.Add(bFgLocal); fgBtns.Children.Add(bFgNukem); fgBtns.Children.Add(bFgUninst);
+            spFg.Children.Add(fgBtns);
+            spFg.Children.Add(lblFgInfo);
         }
 
         private CheckBox AddSettingsToggleRow(StackPanel host, string title, string subtitle, bool initial, bool addDivider = true)
