@@ -238,16 +238,18 @@ namespace SistemMonitoru
 
                     string fn = Path.GetFileName(src);
                     if (fn.Equals("README.txt", StringComparison.OrdinalIgnoreCase)) continue;
-                    string dst = Path.Combine(game.BinDir, fn);
+                    // CRITICAL FIX: OptiScaler ships as "OptiScaler.dll" and MUST be renamed to "dxgi.dll" for games to load it!
+                    string targetName = fn.Equals("OptiScaler.dll", StringComparison.OrdinalIgnoreCase) ? "dxgi.dll" : fn;
+                    string dst = Path.Combine(game.BinDir, targetName);
 
                     // Backup any original file before overwriting
-                    if (File.Exists(dst) && !installedFiles.Contains(fn))
+                    if (File.Exists(dst) && !installedFiles.Contains(targetName))
                     {
-                        string bk = Path.Combine(backupDir, fn);
+                        string bk = Path.Combine(backupDir, targetName);
                         if (!File.Exists(bk)) File.Copy(dst, bk, false);
                     }
                     File.Copy(src, dst, true);
-                    if (!installedFiles.Contains(fn)) installedFiles.Add(fn);
+                    if (!installedFiles.Contains(targetName)) installedFiles.Add(targetName);
                     copied++;
                 }
 
@@ -256,7 +258,9 @@ namespace SistemMonitoru
 
                 File.WriteAllLines(manifestPath, installedFiles.ToArray(), Encoding.UTF8);
                 game.HasInstalledMod = true;
-                return "✓ " + game.Name + " içine " + copied + " mod dosyası güvenle kuruldu! (Hedef: " + game.BinDir + " — Orijinal dosyalar yedeklendi.)";
+                bool hasOpti = installedFiles.Contains("dxgi.dll");
+                string hint = hasOpti ? " (Oyun içinde 'Insert' tuşuna basarak OptiScaler Frame Gen menüsünü açabilirsin!)" : "";
+                return "✓ " + game.Name + " içine " + copied + " mod dosyası güvenle kuruldu!" + hint + " [Hedef: " + game.BinDir + "]";
             }
             catch (Exception ex) { return "Mod kurulum hatası: " + ex.Message; }
         }

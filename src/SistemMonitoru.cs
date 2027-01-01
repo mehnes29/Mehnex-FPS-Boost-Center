@@ -9176,6 +9176,25 @@ namespace SistemMonitoru
             s3Txt.Children.Add(new TextBlock { Text = "Kurulan tüm mod dosyalarını siler ve otomatik yedeklenen orijinal oyun dosyalarını geri yükler.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap });
             s3Row.Children.Add(s3Txt);
             spStep3.Children.Add(s3Row);
+
+            // STEP 4 CARD: ONLINE / FIVEM ANTI-CHEAT-SAFE FRAME GEN (ZERO DLL INJECTION!)
+            StackPanel spOnlineFg;
+            p.Children.Add(MinimalRow(out spOnlineFg));
+            spOnlineFg.Children.Add(new TextBlock { Text = "🛡 FiveM & Online Oyunlar İçin Anti-Cheat'siz Frame Generation (0 Ban Riski!)", FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = H("#FFB800"), Margin = new Thickness(0, 0, 0, 4) });
+            spOnlineFg.Children.Add(new TextBlock
+            {
+                Text = "FiveM (Cfx.re), Valorant, CS2, GTA Online gibi Anti-Cheat kullanan oyunlar klasör içine atılan DLL (version.dll / dxgi.dll) dosyalarını anında engeller. Online oyunlarda 0 ban riskiyle 2X–4X FPS için aşağıdakilerden birini kullan (oyun penceresi Çerçevesiz / Borderless olmalı):",
+                FontSize = 10.6, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+            });
+            WrapPanel onFgBtns = new WrapPanel();
+            Button bNvSmooth = new Button { Content = "🟢 NVIDIA App (Smooth Motion 2X — RTX 40/50)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#102822"), Foreground = H("#10E88A"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bNvSmooth.Click += (s, e) => { try { Process.Start("https://www.nvidia.com/tr-tr/software/nvidia-app/"); } catch { } };
+            Button bLsfg = new Button { Content = "🚀 Lossless Scaling (LSFG 3.0 — 2X/3X/4X Tüm GPU'lar)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bLsfg.Click += (s, e) => { try { Process.Start("https://store.steampowered.com/app/993090/Lossless_Scaling/"); } catch { } };
+            Button bAmdAfmf = new Button { Content = "🔴 AMD Adrenalin (AFMF 2 — RX 6000/7000/9000)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 4), Background = H("#3B1520"), Foreground = H("#FF6B81"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            bAmdAfmf.Click += (s, e) => { try { Process.Start("https://www.amd.com/en/products/software/adrenalin.html"); } catch { } };
+            onFgBtns.Children.Add(bNvSmooth); onFgBtns.Children.Add(bLsfg); onFgBtns.Children.Add(bAmdAfmf);
+            spOnlineFg.Children.Add(onFgBtns);
         }
 
         private CheckBox AddSettingsToggleRow(StackPanel host, string title, string subtitle, bool initial, bool addDivider = true)
