@@ -320,6 +320,7 @@ namespace SistemMonitoru
 
         public static string GetShortPageName(int pid)
         {
+            if (pid == 22) return "Frame Gen";
             string[] arr;
             if (!ShortNamesMap.TryGetValue(CurrentLang, out arr)) arr = ShortNamesMap["en"];
             return (pid >= 0 && pid < arr.Length) ? arr[pid] : "";
@@ -333,10 +334,11 @@ namespace SistemMonitoru
             "Daily Utility Tools", "Live Network & Disk", "Kernel RAM Cleaner",
             "Screen Recorder, Screenshot & 20m Replay", "In-Game FPS Overlay (DXGI HUD)",
             "Mehnex FPS Boost Center", "BIOS, Security & Deep Cleanup",
-            "Theme & UI Customization Studio", "AMD Ryzen X3D Performance Center",
+            "Theme & UI Customization Studio", "Universal CPU & GPU Pro Center",
             "Per-App Resource Limiter", "Windows 10/11 Shortcuts Guide",
             "Bug Report, Crash & FPS Drop Tracker",
-            "Application Settings & Preferences"
+            "Application Settings & Preferences",
+            "Frame Generation & Upscaler Studio"
         };
 
         private static readonly string[] PageSubsEn = {

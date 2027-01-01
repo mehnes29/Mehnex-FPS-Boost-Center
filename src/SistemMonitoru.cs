@@ -164,9 +164,25 @@ namespace SistemMonitoru
         private int MissingSensorStreak = 0;
         private int ReopenAttempts = 0;
         private DateTime LastReopenUtc = DateTime.MinValue;
+        private PerformanceCounter CpuPerfFallback;
+        private string CachedRegistryCpuName = "";
+        private int NvSmiTick = 0;
 
         public HardwareEngine()
         {
+            try
+            {
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0", false))
+                    if (k != null && k.GetValue("ProcessorNameString") != null)
+                        CachedRegistryCpuName = k.GetValue("ProcessorNameString").ToString().Trim();
+            }
+            catch { }
+            try
+            {
+                CpuPerfFallback = new PerformanceCounter("Processor", "% Processor Time", "_Total");
+                CpuPerfFallback.NextValue();
+            }
+            catch { CpuPerfFallback = null; }
             OpenComputerInternal();
         }
 
@@ -379,6 +395,20 @@ namespace SistemMonitoru
                 // Universal WMI Fallback if LibreHardwareMonitor couldn't read CPU temp
                 if (s.CpuTemp < 0) s.CpuTemp = ReadWmiCpuTempFallback();
 
+                // Universal CPU Name & Load fallback (guarantees NO user on ANY PC ever sees "0% • İşlemci"!)
+                if ((string.IsNullOrEmpty(s.CpuName) || s.CpuName == "İşlemci") && !string.IsNullOrEmpty(CachedRegistryCpuName))
+                    s.CpuName = CachedRegistryCpuName;
+                if (s.CpuLoad <= 0 && CpuPerfFallback != null)
+                {
+                    try { double lv = Math.Round(CpuPerfFallback.NextValue(), 1); if (lv >= 0 && lv <= 100) s.CpuLoad = lv; } catch { }
+                }
+
+                // Universal NVIDIA nvidia-smi fallback (guarantees RTX 20/30/40/50 GPU readings work even if LHM driver misses a new GPU!)
+                if (s.GpuTemp <= 0 && s.GpuLoad <= 0 && (++NvSmiTick % 3 == 1))
+                {
+                    TryReadNvidiaSmiFallback(s);
+                }
+
                 // Auto-healing boot sensor recovery: if Windows auto-started the app before PawnIO / GPU / SuperIO drivers finished loading,
                 // automatically reopen LibreHardwareMonitor so CPU/GPU/RAM/Fan readings NEVER stay stuck at --° / 0° / 0W!
                 bool coreMissing = (s.CpuTemp <= 0 && s.GpuTemp <= 0)
@@ -529,6 +559,37 @@ namespace SistemMonitoru
             }
             catch { }
             return -1;
+        }
+
+        private static void TryReadNvidiaSmiFallback(Snapshot s)
+        {
+            try
+            {
+                string smi = @"C:\Windows\System32\nvidia-smi.exe";
+                if (!File.Exists(smi)) smi = @"C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe";
+                if (!File.Exists(smi)) return;
+                ProcessStartInfo psi = new ProcessStartInfo(smi, "--query-gpu=name,temperature.gpu,utilization.gpu,power.draw,memory.used,memory.total --format=csv,noheader,nounits")
+                { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
+                using (Process p = Process.Start(psi))
+                {
+                    if (p == null) return;
+                    string line = p.StandardOutput.ReadLine();
+                    p.WaitForExit(1500);
+                    if (string.IsNullOrEmpty(line)) return;
+                    string[] parts = line.Split(',');
+                    if (parts.Length >= 6)
+                    {
+                        if (string.IsNullOrEmpty(s.GpuName) || s.GpuName == "Ekran Kartı") s.GpuName = parts[0].Trim();
+                        double v;
+                        if (double.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v) && v > 0) s.GpuTemp = Math.Round(v, 1);
+                        if (double.TryParse(parts[2].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v) && v >= 0) s.GpuLoad = Math.Round(v, 1);
+                        if (double.TryParse(parts[3].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v) && v > 0) s.GpuPower = Math.Round(v, 1);
+                        if (double.TryParse(parts[4].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v) && v > 0) s.GpuVramUsedMb = Math.Round(v, 0);
+                        if (double.TryParse(parts[5].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v) && v > 0) s.GpuVramTotalMb = Math.Round(v, 0);
+                    }
+                }
+            }
+            catch { }
         }
 
         private static void ReadWmiDiskTempsFallback(List<TempEntry> list)
@@ -767,10 +828,10 @@ namespace SistemMonitoru
         private bool UserDraggingSlider = false;
         private bool UpdatingFanSliders = false;
 
-        private const int TotalPageCount = 22;
-        private Button[] TabBtns = new Button[22];
-        private StackPanel[] TabPages = new StackPanel[22];
-        private Border[] TabIndicators = new Border[22];
+        private const int TotalPageCount = 23;
+        private Button[] TabBtns = new Button[23];
+        private StackPanel[] TabPages = new StackPanel[23];
+        private Border[] TabIndicators = new Border[23];
         private readonly Dictionary<int, FrameworkElement> SidebarRowMap = new Dictionary<int, FrameworkElement>();
         private readonly List<TextBlock> SidebarSectionHeaders = new List<TextBlock>();
         private TextBox TxtSidebarSearch;
@@ -779,7 +840,7 @@ namespace SistemMonitoru
         private TextBlock LblPageIcon;
         private static readonly string[] PageIcons = {
             "🌡", "🌀", "🖥", "⌨", "🖱", "🎧", "🔧", "🚀", "📊", "🧰",
-            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖", "🐛", "⚙"
+            "🌐", "🧠", "🎬", "🎮", "⚡", "🧬", "🎨", "🔥", "🚦", "📖", "🐛", "⚙", "🎞"
         };
         private static readonly string[] ShortPageNames = {
             "Isı & Sensörler", "Fan Kontrolü", "Tüm Cihazlar",
@@ -788,14 +849,15 @@ namespace SistemMonitoru
             "Günlük Araçlar", "Ağ & Disk", "RAM Temizleyici",
             "Ekran Kaydı & SS", "FPS Göstergesi",
             "Hızlandırma", "BIOS & Temizlik", "Tema & Görünüm",
-            "CPU & GPU Pro", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar"
+            "CPU & GPU Pro", "Uygulama Sınırla", "Windows Kısayolları", "Hata Bildir", "Ayarlar",
+            "Frame Gen"
         };
         private static readonly string[] SidebarSectionTitles = {
             "GENEL", "OYUN & PERFORMANS", "ÇEVRE BİRİMLERİ", "ARAÇLAR & SİSTEM"
         };
         private static readonly int[][] SidebarSectionPages = {
             new[] { 14, 0, 1, 8 },
-            new[] { 13, 7, 17, 11, 18 },
+            new[] { 22, 13, 7, 17, 11, 18 },
             new[] { 2, 3, 4, 5 },
             new[] { 12, 10, 6, 15, 9, 19, 16, 20, 21 }
         };
@@ -1056,7 +1118,8 @@ namespace SistemMonitoru
             "Hızlandırma Merkezi", "BIOS, Güvenlik & Temizlik",
             "Tema & Görünüm Stüdyosu", "Evrensel CPU & GPU Pro Performans Merkezi",
             "Uygulama Kaynak Sınırlayıcı", "Windows Kısayolları Rehberi",
-            "Hata Bildir, Çökme & FPS Drop Takibi", "Uygulama Ayarları & Tercihler"
+            "Hata Bildir, Çökme & FPS Drop Takibi", "Uygulama Ayarları & Tercihler",
+            "Frame Generation & Upscaler Merkezi"
         };
         private static readonly string[] PageSubs = {
             "İşlemci çekirdekleri, ekran kartı VRAM/HotSpot, RAM, anakart ve disk ısıları",
@@ -1080,7 +1143,8 @@ namespace SistemMonitoru
             "Chrome, Discord gibi arka plan uygulamalarına gerçek RAM, CPU, İnternet ve GPU sınırı koy",
             "90+ Windows 10/11 ve tarayıcı kısayolunu kategorilere göre hızlıca ara ve öğren",
             "Çökme ve FPS drop kayıtlarını incele, tek tıkla geliştiriciye hata veya özellik bildirimi gönder",
-            "Açılışta otomatik başlatma, sistem tepsisi, sensör yenileme hızı, otomatik güncelleme, yedekleme ve sıfırlama"
+            "Açılışta otomatik başlatma, sistem tepsisi, sensör yenileme hızı, otomatik güncelleme, yedekleme ve sıfırlama",
+            "Tek oyunculu oyunlara tek tıkla OptiScaler, FSR3 ve MFG (version.dll) kurulumu — Anti-Cheat ban kalkanı aktif"
         };
 
         private static MediaBrush H(string hex) { return new MediaBrush((MediaColor)System.Windows.Media.ColorConverter.ConvertFromString(hex)); }
@@ -1840,6 +1904,7 @@ namespace SistemMonitoru
             BuildShortcutsTab(TabPages[19]);
             BuildBugReportTab(TabPages[20]);
             BuildSettingsTab(TabPages[21]);
+            BuildFrameGenTab(TabPages[22]);
 
             sv.Content = contentGrid;
             mainArea.Children.Add(sv);
@@ -7754,7 +7819,10 @@ namespace SistemMonitoru
             addJump("🔥 CPU & GPU Pro", 17);
             addJump("🧠 RAM Temizleyici", 11);
             addJump("🚦 Uygulama Sınırla", 18);
+            addJump("🎞 Frame Gen (2X/4X)", 22);
             addJump("🌀 Fan Kontrolü", 1);
+            addJump("⌨ 160 RGB", 3);
+            addJump("🛡 PC Sağlık & Araçlar", 9);
             addJump("🎬 Ekran Kaydı & SS", 12);
             addJump("🧬 BIOS & Temizlik", 15);
             spShort.Children.Add(wpQ);
@@ -8945,39 +9013,45 @@ namespace SistemMonitoru
             spV4Right.Children.Add(wpDebBtn); spV4Right.Children.Add(lblV4RightLog);
 
             p.Children.Add(v4SysGrid);
+        }
 
-            // =========================================================================
-            // 6) v4.2.0: FRAME GENERATION & UPSCALER MOD YÖNETİCİSİ (OptiScaler • FSR3 • MFG — Anti-Cheat Korumalı!)
-            // =========================================================================
-            StackPanel spFg;
-            p.Children.Add(MinimalRow(out spFg));
-            DockPanel fgHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-            Border fgBadge = new Border { Background = H("#102822"), CornerRadius = new CornerRadius(7), Padding = new Thickness(9, 2, 9, 2) };
-            fgBadge.Child = new TextBlock { Text = "🛡 Anti-Cheat Ban Kalkanı AKTİF", FontSize = 10.2, FontWeight = FontWeights.Bold, Foreground = H("#10E88A") };
+        private void BuildFrameGenTab(StackPanel p)
+        {
+            // Dedicated, super-easy 3-Step Frame Generation & Upscaler Studio!
+            StackPanel spHero;
+            p.Children.Add(MinimalRow(out spHero));
+            DockPanel fgHdr = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            Border fgBadge = new Border { Background = H("#102822"), CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 3, 10, 3) };
+            fgBadge.Child = new TextBlock { Text = "🛡 Anti-Cheat Ban Kalkanı AKTİF", FontSize = 10.6, FontWeight = FontWeights.Bold, Foreground = H("#10E88A") };
             DockPanel.SetDock(fgBadge, Dock.Right);
             fgHdr.Children.Add(fgBadge);
-            fgHdr.Children.Add(new TextBlock { Text = "🎮 Frame Generation & Upscaler Mod Yöneticisi (OptiScaler • FSR3 • MFG)", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), VerticalAlignment = VerticalAlignment.Center });
-            spFg.Children.Add(fgHdr);
-            spFg.Children.Add(new TextBlock
+            fgHdr.Children.Add(new TextBlock { Text = "🎞 Frame Generation & Upscaler Merkezi (OptiScaler • FSR3 • MFG)", FontSize = 14.5, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), VerticalAlignment = VerticalAlignment.Center });
+            spHero.Children.Add(fgHdr);
+            spHero.Children.Add(new TextBlock
             {
-                Text = "Tek oyunculu (hikayeli) oyunlarına (Cyberpunk 2077, RDR2, Witcher 3, Alan Wake 2 vb.) tek tıkla resmi OptiScaler / FSR3 Frame Gen veya kendi MFG mod klasörünü (version.dll / dlssg) yedekli olarak kurar ve tek tıkla kaldırır. Online / Anti-Cheat oyunlarda ban riskini önlemek için otomatik engeller.",
-                FontSize = 10.8, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+                Text = "Tek oyunculu (hikayeli) oyunlarda (Cyberpunk 2077, RDR2, Witcher 3, Alan Wake 2, God of War vb.) FPS'i 2x–4x artıran Frame Generation modlarını tek tıkla yedekli kurar ve tek tıkla kaldırır. Online / Anti-Cheat oyunlarda ban riskini önlemek için otomatik kilitlidir.",
+                FontSize = 11.2, Foreground = H("#CBD5E1"), TextWrapping = TextWrapping.Wrap
             });
 
             List<DetectedGameEntry> fgGames = new List<DetectedGameEntry>();
             DetectedGameEntry selectedFgGame = null;
-            ComboBox cmbFgGames = new ComboBox { Height = 28, FontSize = 11 };
-            TextBlock lblFgInfo = new TextBlock { Text = "Önce 'Oyunları Tara' veya 'Oyun .exe Seç' ile tek oyunculu bir oyun seç.", FontSize = 10.8, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
+            ComboBox cmbFgGames = new ComboBox { Height = 30, FontSize = 11.5 };
+            TextBlock lblFgInfo = new TextBlock { Text = "Başlamak için '🔍 Oyunları Tara' veya '📂 Oyun .exe Seç' butonuna tıkla.", FontSize = 11.2, FontWeight = FontWeights.SemiBold, Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
 
-            DockPanel fgPickRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            Button bFgExe = new Button { Content = "📂 Oyun .exe Seç", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 0, 0, 0), Background = H("#18233A"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
-            Button bFgScan = new Button { Content = "🔍 Oyunları Tara", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 0, 0, 0), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            // STEP 1 CARD: PICK GAME
+            StackPanel spStep1;
+            p.Children.Add(MinimalRow(out spStep1));
+            spStep1.Children.Add(new TextBlock { Text = "ADIM 1 — Hedef Tek Oyunculu Oyunu Seç", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF"), Margin = new Thickness(0, 0, 0, 8) });
+            DockPanel fgPickRow = new DockPanel();
+            Button bFgExe = new Button { Content = "📂 Oyun .exe Seç", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(6, 0, 0, 0), Background = H("#18233A"), Foreground = H("#E2E8F0"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            Button bFgScan = new Button { Content = "🔍 Oyunları Tara", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(6, 0, 0, 0), Background = H("#00D2FF"), Foreground = H("#06101B"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             DockPanel.SetDock(bFgExe, Dock.Right);
             DockPanel.SetDock(bFgScan, Dock.Right);
             fgPickRow.Children.Add(bFgExe);
             fgPickRow.Children.Add(bFgScan);
             fgPickRow.Children.Add(cmbFgGames);
-            spFg.Children.Add(fgPickRow);
+            spStep1.Children.Add(fgPickRow);
+            spStep1.Children.Add(lblFgInfo);
 
             Action updateFgSelectionLabel = () =>
             {
@@ -8985,12 +9059,12 @@ namespace SistemMonitoru
                 if (selectedFgGame.HasAntiCheat)
                 {
                     lblFgInfo.Foreground = H("#FF6B81");
-                    lblFgInfo.Text = "🚫 " + selectedFgGame.Name + " — ANTİ-CHEAT TESPİT EDİLDİ (" + selectedFgGame.AntiCheatReason + "). Ban yememen için bu oyuna DLL enjeksiyonu kilitlidir!";
+                    lblFgInfo.Text = "🚫 " + selectedFgGame.Name + " — ANTİ-CHEAT TESPİT EDİLDİ (" + selectedFgGame.AntiCheatReason + "). Ban riskini önlemek için bu oyuna mod kurulumu kilitlidir!";
                 }
                 else
                 {
                     lblFgInfo.Foreground = selectedFgGame.HasInstalledMod ? H("#10E88A") : H("#7DD3FC");
-                    lblFgInfo.Text = (selectedFgGame.HasInstalledMod ? "✓ Mod Kurulu: " : "✓ Güvenli Hedef: ") + selectedFgGame.Name + "  →  " + selectedFgGame.BinDir;
+                    lblFgInfo.Text = (selectedFgGame.HasInstalledMod ? "✓ Mod Kurulu: " : "✓ Güvenli Tek Oyunculu Hedef: ") + selectedFgGame.Name + "   →   " + selectedFgGame.BinDir;
                 }
             };
 
@@ -9002,7 +9076,7 @@ namespace SistemMonitoru
 
             bFgScan.Click += (s, e) =>
             {
-                bFgScan.IsEnabled = false; lblFgInfo.Text = "Steam, Epic, GOG ve disklerdeki oyunlar taranıyor...";
+                bFgScan.IsEnabled = false; lblFgInfo.Text = "Steam, Epic Games, GOG ve disklerdeki oyunlar taranıyor...";
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     var found = FrameGenModManager.ScanInstalledSinglePlayerAndAllGames();
@@ -9012,8 +9086,8 @@ namespace SistemMonitoru
                         fgGames = found;
                         cmbFgGames.Items.Clear();
                         foreach (var g in fgGames) cmbFgGames.Items.Add(g.ToString());
-                        if (fgGames.Count > 0) { cmbFgGames.SelectedIndex = 0; }
-                        else lblFgInfo.Text = "Otomatik oyun bulunamadı — sağdaki '📂 Oyun .exe Seç' ile oyunun .exe dosyasını doğrudan gösterebilirsin.";
+                        if (fgGames.Count > 0) cmbFgGames.SelectedIndex = 0;
+                        else lblFgInfo.Text = "Otomatik oyun bulunamadı — sağdaki '📂 Oyun .exe Seç' ile oyunun .exe dosyasını gösterebilirsin.";
                     }));
                 });
             };
@@ -9033,25 +9107,35 @@ namespace SistemMonitoru
                 }
             };
 
-            WrapPanel fgBtns = new WrapPanel();
-            Button bFgOpti = new Button { Content = "🚀 Resmi OptiScaler Kur (Tüm GPU'lar)", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#00D2FF"), Foreground = H("#06101B"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            // STEP 2 CARD: 3-COLUMN MOD INSTALL OPTIONS
+            Grid modGrid = new Grid();
+            for (int c = 0; c < 3; c++) modGrid.ColumnDefinitions.Add(new ColumnDefinition());
+
+            StackPanel spM1; Border bM1 = MinimalRow(out spM1); bM1.Margin = new Thickness(0, 0, 5, 10); Grid.SetColumn(bM1, 0); modGrid.Children.Add(bM1);
+            spM1.Children.Add(new TextBlock { Text = "🚀 Resmi OptiScaler", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#00E5FF"), Margin = new Thickness(0, 0, 0, 4) });
+            spM1.Children.Add(new TextBlock { Text = "Tüm GPU'larda (RTX 20/30/40/50, AMD RX, Intel Arc) DLSS / FSR 3.1 / XeSS / Frame Gen açar. Otomatik indirir ve kurar.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+            Button bFgOpti = new Button { Content = "🚀 İndir & Oyuna Kur", Height = 32, Background = H("#00D2FF"), Foreground = H("#06101B"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bFgOpti.Click += (s, e) =>
             {
                 var target = selectedFgGame;
-                if (target == null) { lblFgInfo.Text = "Önce yukarıdan bir oyun seç!"; return; }
-                bFgOpti.IsEnabled = false; lblFgInfo.Text = "Resmi OptiScaler GitHub'dan indiriliyor ve yedekli kuruluyor...";
+                if (target == null) { lblFgInfo.Text = "Önce Adım 1'den bir oyun seç!"; return; }
+                bFgOpti.IsEnabled = false; lblFgInfo.Text = "Resmi OptiScaler GitHub'dan indiriliyor, çıkarılıyor ve yedekli kuruluyor...";
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     string res = FrameGenModManager.DownloadOfficialOptiScalerAndInstall(target);
-                    Dispatcher.BeginInvoke(new Action(() => { bFgOpti.IsEnabled = true; lblFgInfo.Foreground = res.StartsWith("🚫") ? H("#FF6B81") : H("#10E88A"); lblFgInfo.Text = res; ShowQuickToast("Frame Gen ✓"); }));
+                    Dispatcher.BeginInvoke(new Action(() => { bFgOpti.IsEnabled = true; lblFgInfo.Foreground = res.StartsWith("🚫") ? H("#FF6B81") : H("#10E88A"); lblFgInfo.Text = res; ShowQuickToast("OptiScaler ✓"); }));
                 });
             };
+            spM1.Children.Add(bFgOpti);
 
-            Button bFgLocal = new Button { Content = "📁 Kendi MFG / Mod Klasöründen Kur (version.dll)", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 10.8, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            StackPanel spM2; Border bM2 = MinimalRow(out spM2); bM2.Margin = new Thickness(5, 0, 5, 10); Grid.SetColumn(bM2, 1); modGrid.Children.Add(bM2);
+            spM2.Children.Add(new TextBlock { Text = "📁 Kendi MFG / Mod Klasörün", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#10E88A"), Margin = new Thickness(0, 0, 0, 4) });
+            spM2.Children.Add(new TextBlock { Text = "Bilgisayarındaki MFG / Frame Gen klasörünü (version.dll, dlssg_sm86 vb.) seçtiğin oyunun doğru klasörüne yedekli kurar.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+            Button bFgLocal = new Button { Content = "📁 Klasör Seç & Kur", Height = 32, Background = H("#10B981"), Foreground = H("#04120C"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bFgLocal.Click += (s, e) =>
             {
                 var target = selectedFgGame;
-                if (target == null) { lblFgInfo.Text = "Önce yukarıdan bir oyun seç!"; return; }
+                if (target == null) { lblFgInfo.Text = "Önce Adım 1'den bir oyun seç!"; return; }
                 using (var fbd = new System.Windows.Forms.FolderBrowserDialog { Description = "İçinde version.dll / dlssg / OptiScaler dosyaları olan mod klasörünü seç" })
                 {
                     if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
@@ -9063,11 +9147,21 @@ namespace SistemMonitoru
                     }
                 }
             };
+            spM2.Children.Add(bFgLocal);
 
-            Button bFgNukem = new Button { Content = "🌐 Nukem9 dlssg-to-fsr3 (RTX 20/30)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 4), Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand };
+            StackPanel spM3; Border bM3 = MinimalRow(out spM3); bM3.Margin = new Thickness(5, 0, 0, 10); Grid.SetColumn(bM3, 2); modGrid.Children.Add(bM3);
+            spM3.Children.Add(new TextBlock { Text = "🌐 Nukem9 dlssg-to-fsr3", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = H("#C084FC"), Margin = new Thickness(0, 0, 0, 4) });
+            spM3.Children.Add(new TextBlock { Text = "RTX 2000 & 3000 serisi ekran kartlarında DLSS Frame Generation'ı FSR 3 üzerinden açan popüler açık kaynak mod.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+            Button bFgNukem = new Button { Content = "🌐 Resmi Sayfayı Aç", Height = 32, Background = H("#1E3A5F"), Foreground = H("#7DD3FC"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bFgNukem.Click += (s, e) => { try { Process.Start("https://github.com/Nukem9/dlssg-to-fsr3/releases"); } catch { } };
+            spM3.Children.Add(bFgNukem);
+            p.Children.Add(modGrid);
 
-            Button bFgUninst = new Button { Content = "🗑 Modu Kaldır & Orijinale Dön", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 4), Background = H("#3B1520"), Foreground = H("#FF6B81"), BorderThickness = new Thickness(0), FontSize = 10.6, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
+            // STEP 3 CARD: 1-CLICK CLEAN UNINSTALL
+            StackPanel spStep3;
+            p.Children.Add(MinimalRow(out spStep3));
+            DockPanel s3Row = new DockPanel();
+            Button bFgUninst = new Button { Content = "🗑 Modu Kaldır & Orijinale Dön", Padding = new Thickness(14, 7, 14, 7), Background = H("#3B1520"), Foreground = H("#FF6B81"), BorderThickness = new Thickness(0), FontSize = 11, FontWeight = FontWeights.Bold, Cursor = Cursors.Hand };
             bFgUninst.Click += (s, e) =>
             {
                 string res = FrameGenModManager.UninstallModFromGame(selectedFgGame);
@@ -9075,10 +9169,13 @@ namespace SistemMonitoru
                 lblFgInfo.Text = res;
                 ShowQuickToast("Mod Kaldırıldı ✓");
             };
-
-            fgBtns.Children.Add(bFgOpti); fgBtns.Children.Add(bFgLocal); fgBtns.Children.Add(bFgNukem); fgBtns.Children.Add(bFgUninst);
-            spFg.Children.Add(fgBtns);
-            spFg.Children.Add(lblFgInfo);
+            DockPanel.SetDock(bFgUninst, Dock.Right);
+            s3Row.Children.Add(bFgUninst);
+            StackPanel s3Txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            s3Txt.Children.Add(new TextBlock { Text = "ADIM 3 — İstediğin An Tertemiz Kaldır", FontSize = 12.6, FontWeight = FontWeights.Bold, Foreground = H("#F4F7FF") });
+            s3Txt.Children.Add(new TextBlock { Text = "Kurulan tüm mod dosyalarını siler ve otomatik yedeklenen orijinal oyun dosyalarını geri yükler.", FontSize = 10.6, Foreground = H("#9AA8C4"), TextWrapping = TextWrapping.Wrap });
+            s3Row.Children.Add(s3Txt);
+            spStep3.Children.Add(s3Row);
         }
 
         private CheckBox AddSettingsToggleRow(StackPanel host, string title, string subtitle, bool initial, bool addDivider = true)

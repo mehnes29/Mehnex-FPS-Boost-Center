@@ -320,29 +320,68 @@ namespace SistemMonitoru
                 }
 
                 string dlUrl = m.Groups[1].Value;
-                if (dlUrl.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
-                {
-                    Process.Start("https://github.com/optiscaler/OptiScaler/releases/latest");
-                    return "Son OptiScaler sürümü .7z arşivinde — resmi indirme sayfası açıldı; çıkarttıktan sonra 'Kendi Mod Klasöründen Kur' ile tek tıkla oyuna ekle!";
-                }
-
-                string tmpZip = Path.Combine(Path.GetTempPath(), "Mehnex_OptiScaler_Latest.zip");
+                bool is7z = dlUrl.EndsWith(".7z", StringComparison.OrdinalIgnoreCase);
+                string tmpArch = Path.Combine(Path.GetTempPath(), is7z ? "Mehnex_OptiScaler_Latest.7z" : "Mehnex_OptiScaler_Latest.zip");
                 string tmpExt = Path.Combine(Path.GetTempPath(), "Mehnex_OptiScaler_Extract");
                 if (Directory.Exists(tmpExt)) Directory.Delete(tmpExt, true);
                 Directory.CreateDirectory(tmpExt);
 
                 using (WebClient wc = new WebClient())
                 {
-                    wc.Headers.Add("User-Agent", "MehnexFPSBoostCenter/4.2");
-                    wc.DownloadFile(dlUrl, tmpZip);
+                    wc.Headers.Add("User-Agent", "MehnexFPSBoostCenter/5.0");
+                    wc.DownloadFile(dlUrl, tmpArch);
                 }
 
-                ProcessStartInfo psi = new ProcessStartInfo("powershell.exe", "-NoProfile -Command \"Expand-Archive -LiteralPath '" + tmpZip + "' -DestinationPath '" + tmpExt + "' -Force\"")
-                { UseShellExecute = false, CreateNoWindow = true };
-                using (Process p = Process.Start(psi)) { if (p != null) p.WaitForExit(30000); }
+                bool extracted = false;
+                if (is7z)
+                {
+                    // Windows 11 built-in tar.exe natively extracts .7z archives!
+                    try
+                    {
+                        ProcessStartInfo tPsi = new ProcessStartInfo("tar.exe", "-xf \"" + tmpArch + "\" -C \"" + tmpExt + "\"")
+                        { UseShellExecute = false, CreateNoWindow = true };
+                        using (Process p = Process.Start(tPsi)) { if (p != null) { p.WaitForExit(30000); extracted = (p.ExitCode == 0); } }
+                    }
+                    catch { }
+                    if (!extracted)
+                    {
+                        string z7 = @"C:\Program Files\7-Zip\7z.exe";
+                        if (File.Exists(z7))
+                        {
+                            try
+                            {
+                                ProcessStartInfo zPsi = new ProcessStartInfo(z7, "x -y -o\"" + tmpExt + "\" \"" + tmpArch + "\"")
+                                { UseShellExecute = false, CreateNoWindow = true };
+                                using (Process p = Process.Start(zPsi)) { if (p != null) { p.WaitForExit(30000); extracted = (p.ExitCode == 0); } }
+                            }
+                            catch { }
+                        }
+                    }
+                    if (!extracted)
+                    {
+                        Process.Start("https://github.com/optiscaler/OptiScaler/releases/latest");
+                        return "OptiScaler .7z arşivi indirildi ama sistemde 7-Zip/Win11 tar bulunamadı — resmi sayfa açıldı, çıkarıp 'Kendi Klasöründen Kur' kullanabilirsin.";
+                    }
+                }
+                else
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo("powershell.exe", "-NoProfile -Command \"Expand-Archive -LiteralPath '" + tmpArch + "' -DestinationPath '" + tmpExt + "' -Force\"")
+                    { UseShellExecute = false, CreateNoWindow = true };
+                    using (Process p = Process.Start(psi)) { if (p != null) p.WaitForExit(30000); }
+                }
 
-                string res = InstallModFolderIntoGame(game, tmpExt);
-                try { File.Delete(tmpZip); Directory.Delete(tmpExt, true); } catch { }
+                // Locate folder containing the extracted DLLs (in case archive has a nested root folder)
+                string modDir = tmpExt;
+                if (Directory.GetFiles(tmpExt, "*.dll").Length == 0)
+                {
+                    foreach (string sub in Directory.GetDirectories(tmpExt))
+                    {
+                        if (Directory.GetFiles(sub, "*.dll").Length > 0) { modDir = sub; break; }
+                    }
+                }
+
+                string res = InstallModFolderIntoGame(game, modDir);
+                try { File.Delete(tmpArch); Directory.Delete(tmpExt, true); } catch { }
                 return "OptiScaler (Resmi GitHub) → " + res;
             }
             catch (Exception ex)
