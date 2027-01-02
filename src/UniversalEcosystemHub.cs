@@ -65,7 +65,7 @@ namespace SistemMonitoru
             { "373B", new BrandRule("ATK / VXE / Attack Shark (Compx 8K)", "ATK V-Hub / Compx 8K", "ATK", "Mehnex Native 8K HID + OpenRGB", "", "https://hub.atk.pro", "#38BDF8") },
             { "1EA7", new BrandRule("GamePower / Attack Shark / Sharkoon", "GamePower Control HUB", "", "Mehnex 8K HID + OpenRGB", "", "https://controlhub.top/gamepower/", "#F59E0B") },
             { "25A7", new BrandRule("Ajazz / Attack Shark / Areson", "Ajazz / Compx Driver", "", "Mehnex HID + OpenRGB", "", "https://openrgb.org", "#A855F7") },
-            { "3151", new BrandRule("AULA / Rongyuan / YUNZII / RK", "AULA Driver / Rongyuan HID", "AULA", "Mehnex Native 83-Tuş RGB + OpenRGB", "", "https://www.aulastar.com/driver/", "#22D3EE") },
+            { "3151", new BrandRule("Tirus / Rongyuan / YUNZII / AULA", "Rongyuan Web-Driver (QMK/RT)", "", "Mehnex Native RGB + OpenRGB", "", "https://iotdriver.qmk.top/", "#22D3EE") },
             { "258A", new BrandRule("AULA / Glorious / Redragon / Rampage", "AULA / Glorious Core", "GloriousCore", "OpenRGB + Mehnex HID", "", "https://www.aulastar.com/driver/", "#EC4899") },
             { "0C45", new BrandRule("Havit / Redragon / Rampage / Sonix", "Havit / Sonix RGB", "", "OpenRGB + Mehnex HID", "", "https://www.prohavit.com/downloads/", "#FB923C") },
             { "1A2C", new BrandRule("Havit / Rampage", "Havit Control", "", "OpenRGB + Mehnex HID", "", "https://www.prohavit.com/downloads/", "#FB923C") },
@@ -103,9 +103,11 @@ namespace SistemMonitoru
             if (l.Contains("razer") || l.Contains("deathadder") || l.Contains("viper") || l.Contains("huntsman") || l.Contains("blackshark") || l.Contains("basilisk")) return VidTable["1532"];
             if (l.Contains("logitech") || l.Contains("g pro") || l.Contains("superlight") || l.Contains("g502") || l.Contains("g733")) return VidTable["046D"];
             if (l.Contains("steelseries") || l.Contains("arctis") || l.Contains("aerox") || l.Contains("apex pro") || l.Contains("rival")) return VidTable["1038"];
-            if (l.Contains("aula") || l.Contains("f75") || l.Contains("f99") || l.Contains("win60") || l.Contains("hero 68") || l.Contains("tirus") || l.Contains("m87") || l.Contains("m75")) return VidTable["3151"];
-            if (l.Contains("atk") || l.Contains("vxe") || l.Contains("vgn") || l.Contains("lamzu") || l.Contains("flow pro") || l.Contains("8k")) return VidTable["3554"];
-            if (l.Contains("gamepower") || l.Contains("attack shark")) return VidTable["1EA7"];
+            if (l.Contains("tirus") || l.Contains("he80")) return new BrandRule("Tirus", "Tirus Web-Driver (RT / SOCD)", "", "Mehnex Native RGB + OpenRGB", "", "https://iotdriver.qmk.top/", "#22D3EE");
+            if (l.Contains("aula") || l.Contains("f75") || l.Contains("f99") || l.Contains("win60") || l.Contains("hero 68") || l.Contains("m87") || l.Contains("m75")) return VidTable["3151"];
+            if (l.Contains("flow pro") || l.Contains("gamepower")) return new BrandRule("GamePower", "GamePower Control HUB", "", "Mehnex 8K HID + OpenRGB", "", "https://controlhub.top/gamepower/", "#F59E0B");
+            if (l.Contains("atk") || l.Contains("vxe") || l.Contains("vgn") || l.Contains("lamzu")) return VidTable["3554"];
+            if (l.Contains("attack shark")) return VidTable["1EA7"];
             if (l.Contains("havit") || l.Contains("fuxi")) return VidTable["0C45"];
             if (l.Contains("rampage") || l.Contains("redragon") || l.Contains("glorious")) return VidTable["258A"];
             if (l.Contains("corsair") || l.Contains("virtuoso") || l.Contains("hs80")) return VidTable["1B1C"];

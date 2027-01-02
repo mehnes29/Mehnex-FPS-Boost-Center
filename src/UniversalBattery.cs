@@ -51,8 +51,8 @@ namespace SistemMonitoru
             { 0x046D, "Logitech" }, { 0x1532, "Razer" }, { 0x1038, "SteelSeries" },
             { 0x03F0, "HyperX / HP" }, { 0x0951, "HyperX" }, { 0x1B1C, "Corsair" },
             { 0x0B05, "ASUS ROG" }, { 0x1462, "MSI" }, { 0x0414, "Gigabyte" },
-            { 0x3554, "Compx / GamePower / ATK" }, { 0x373B, "ATK / VXE" }, { 0x1EA7, "GamePower / Attack Shark" },
-            { 0x25A7, "Ajazz / Attack Shark" }, { 0x3151, "AULA / Tirus" }, { 0x258A, "AULA / Glorious / Rampage" },
+            { 0x3554, "GamePower / ATK" }, { 0x373B, "ATK / VXE" }, { 0x1EA7, "GamePower / Attack Shark" },
+            { 0x25A7, "Ajazz / Attack Shark" }, { 0x3151, "Tirus / Rongyuan" }, { 0x258A, "Glorious / Redragon / Rampage" },
             { 0x0C45, "Havit / Redragon / Rampage" }, { 0x1A2C, "Havit / Rampage" }, { 0x1C4F, "USB Klavye" },
             { 0x31E3, "Wooting" }, { 0x3434, "Keychron" }, { 0x3710, "Pulsar" },
             { 0x3367, "Endgame Gear" }, { 0x04A5, "ZOWIE / BenQ" }, { 0x09DA, "Bloody / A4Tech" },
@@ -470,10 +470,7 @@ namespace SistemMonitoru
                                 ? (brandHint + " " + (string.IsNullOrEmpty(cleanProd) ? baseLabel : cleanProd))
                                 : (string.IsNullOrEmpty(cleanProd) ? (baseLabel + " (" + vp + ")") : cleanProd);
                         }
-                        else if (!string.IsNullOrEmpty(brandHint) && dispName.IndexOf(brandHint.Split(' ')[0], StringComparison.OrdinalIgnoreCase) < 0)
-                        {
-                            dispName = brandHint.Split('/')[0].Trim() + " " + dispName;
-                        }
+                        // NEVER prepend a guessed VID brand onto a real hardware product string (e.g. "TIRUS HE80" must stay "TIRUS HE80", not "AULA TIRUS HE80"!)
 
                         if (IsAlreadySeenFuzzy(seen, dispName)) continue;
 
