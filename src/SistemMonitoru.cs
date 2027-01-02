@@ -128,7 +128,7 @@ namespace SistemMonitoru
     #region Unified LibreHardwareMonitor v0.9.6 + Wireless Battery Engine
     internal class TempEntry { public string Name; public double Temp; }
     internal class FanEntry { public string Id, Name; public double Rpm; public double Pct; public IControl Control; }
-    internal class BatteryEntry { public string Name, Type; public bool Online, Charging; public int Percent, Mv; }
+    internal class BatteryEntry { public string Name, Type, Manufacturer, SerialNumber, MacAddress, VidPid; public bool Online, Charging; public int Percent, Mv; }
 
     internal class Snapshot
     {
@@ -2886,16 +2886,21 @@ namespace SistemMonitoru
                             currentDev = match;
                             if (match != null)
                             {
-                                lblT.Text = "⚡ Oto-Algılanan " + targetCategory + ": " + match.Brand + " — " + match.DeviceName;
+                                lblT.Text = "⚡ " + match.DeviceName;
                                 try { lblT.Foreground = H(match.AccentHex); } catch { }
-                                lblM.Text = match.VidPid + "  •  Köprü: " + match.OpenBridgeName + "  •  Yazılım: " + match.NativeSuiteName + (match.IsNativeRunning ? " (🟢 Aktif)" : " (⚡ Mehnex Hazır)");
-                                bSuite.Content = "🚀 " + match.NativeSuiteName;
+                                List<string> metaParts = new List<string>();
+                                if (!string.IsNullOrEmpty(match.Manufacturer)) metaParts.Add("Üretici: " + match.Manufacturer);
+                                if (!string.IsNullOrEmpty(match.SerialNumber)) metaParts.Add("Seri No: " + match.SerialNumber);
+                                if (!string.IsNullOrEmpty(match.MacAddress)) metaParts.Add("MAC: " + match.MacAddress);
+                                if (!string.IsNullOrEmpty(match.VidPid)) metaParts.Add(match.VidPid);
+                                lblM.Text = string.Join("  •  ", metaParts.ToArray());
+                                bSuite.Content = !string.IsNullOrEmpty(match.NativeSuiteName) ? ("🌐 " + match.NativeSuiteName) : "🌐 Cihazlar";
                             }
                             else
                             {
-                                lblT.Text = fallbackTitle + " (Evrensel HID Modu)";
-                                lblM.Text = "Yeni bir " + targetCategory.ToLowerInvariant() + " taktığında otomatik algılanıp bu sekme o markaya uyarlanır.";
-                                bSuite.Content = "🌐 Tüm Markalar";
+                                lblT.Text = fallbackTitle;
+                                lblM.Text = "Bağlı " + targetCategory.ToLowerInvariant() + " takıldığında gerçek model, üretici ve seri numarası burada görünür.";
+                                bSuite.Content = "🔍 Cihazları Gör";
                             }
                         }));
                     });
@@ -5816,7 +5821,14 @@ namespace SistemMonitoru
                             etaLine = string.Format("{0}{1}\nTahmini Kalan Kullanım: ~{2}", b.Type, voltStr, FormatDuration(runMins));
                         }
                     }
-                    sp.Children.Add(new TextBlock { Text = etaLine, FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, hasPct ? 7 : 0) });
+                    sp.Children.Add(new TextBlock { Text = etaLine, FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, 2) });
+                    List<string> hwIds = new List<string>();
+                    if (!string.IsNullOrEmpty(b.Manufacturer)) hwIds.Add("Üretici: " + b.Manufacturer);
+                    if (!string.IsNullOrEmpty(b.SerialNumber)) hwIds.Add("Seri No: " + b.SerialNumber);
+                    if (!string.IsNullOrEmpty(b.MacAddress)) hwIds.Add("MAC: " + b.MacAddress);
+                    if (!string.IsNullOrEmpty(b.VidPid)) hwIds.Add(b.VidPid);
+                    if (hwIds.Count > 0)
+                        sp.Children.Add(new TextBlock { Text = string.Join("  •  ", hwIds.ToArray()), FontSize = 10.2, FontFamily = new System.Windows.Media.FontFamily("Consolas"), Foreground = H("#7DD3FC"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, hasPct ? 6 : 0) });
                     if (hasPct)
                         sp.Children.Add(new ProgressBar { Height = 5, Maximum = 100, Value = b.Percent, Background = H("#232A3E"), Foreground = col, BorderThickness = new Thickness(0) });
                 }

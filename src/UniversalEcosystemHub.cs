@@ -10,6 +10,9 @@ namespace SistemMonitoru
     public class DetectedBrandDevice
     {
         public string Brand;
+        public string Manufacturer;
+        public string SerialNumber;
+        public string MacAddress;
         public string Category; // Klavye, Mouse, Kulaklık / Ses, Ekran Kartı (GPU), USB / RGB Çevre Birimi
         public string DeviceName;
         public string VidPid;
@@ -200,36 +203,35 @@ namespace SistemMonitoru
 
                         string prod = "";
                         string mfg = "";
+                        string sn = "";
                         try { prod = (hd.GetProductName() ?? "").Trim(); } catch { }
                         try { mfg = (hd.GetManufacturer() ?? "").Trim(); } catch { }
+                        try { sn = (hd.GetSerialNumber() ?? "").Trim(); } catch { }
                         if (string.IsNullOrEmpty(prod) && string.IsNullOrEmpty(mfg)) continue;
 
-                        string fullName = !string.IsNullOrEmpty(prod) ? prod : mfg;
-                        if (!string.IsNullOrEmpty(mfg) && fullName.IndexOf(mfg, StringComparison.OrdinalIgnoreCase) < 0 && mfg.Length <= 20)
-                        {
-                            // Keep clean name if prod already has brand or is crisp
-                            if (fullName.Length < 10) fullName = mfg + " " + fullName;
-                        }
+                        string cleanProd = prod.Replace("_2.4G", " (2.4GHz)").Replace("_", " ").Trim();
+                        string cleanMfg = (!string.IsNullOrEmpty(mfg) && !mfg.ToLowerInvariant().Contains("standard")) ? mfg : "";
+                        string fullName = !string.IsNullOrEmpty(cleanProd) ? cleanProd : cleanMfg;
 
-                        BrandRule rule = MatchByDeviceName(fullName + " " + mfg);
-                        if (rule == null) VidTable.TryGetValue(vid, out rule);
-                        if (rule == null) continue;
-
+                        // Optional official software link lookup ONLY — NEVER overwrite real device name or invent a fake brand!
+                        BrandRule rule = MatchByDeviceName(fullName + " " + cleanMfg);
                         string cat = ClassifyHidDevice(fullName, hd.DevicePath, vid);
                         seenVidPid.Add(vpKey);
                         result.Add(new DetectedBrandDevice
                         {
-                            Brand = rule.Brand,
+                            Brand = cleanMfg,
+                            Manufacturer = cleanMfg,
+                            SerialNumber = sn,
                             Category = cat,
                             DeviceName = fullName,
-                            VidPid = "VID_" + vid + " / PID_" + pid,
-                            NativeSuiteName = rule.Suite,
-                            NativeProcessName = rule.Proc,
-                            OpenBridgeName = rule.Bridge,
-                            WingetId = rule.Winget,
-                            OfficialUrl = rule.Url,
-                            AccentHex = rule.Accent,
-                            IsNativeRunning = !string.IsNullOrEmpty(rule.Proc) && IsProcRunning(runningProcs, rule.Proc)
+                            VidPid = "VID:" + vid + " PID:" + pid,
+                            NativeSuiteName = rule != null ? rule.Suite : "",
+                            NativeProcessName = rule != null ? rule.Proc : "",
+                            OpenBridgeName = rule != null ? rule.Bridge : "Doğrudan HID",
+                            WingetId = rule != null ? rule.Winget : "",
+                            OfficialUrl = rule != null ? rule.Url : "",
+                            AccentHex = rule != null ? rule.Accent : "#38BDF8",
+                            IsNativeRunning = rule != null && !string.IsNullOrEmpty(rule.Proc) && IsProcRunning(runningProcs, rule.Proc)
                         });
                     }
                     catch { }

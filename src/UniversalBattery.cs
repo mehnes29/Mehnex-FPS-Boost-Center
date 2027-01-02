@@ -38,6 +38,15 @@ namespace SistemMonitoru
         [DllImport("hid.dll", CharSet = CharSet.Unicode)]
         private static extern bool HidD_GetProductString(IntPtr hidDeviceObject, StringBuilder buffer, uint bufferLength);
 
+        [DllImport("hid.dll", CharSet = CharSet.Unicode)]
+        private static extern bool HidD_GetManufacturerString(IntPtr hidDeviceObject, StringBuilder buffer, uint bufferLength);
+
+        [DllImport("hid.dll", CharSet = CharSet.Unicode)]
+        private static extern bool HidD_GetSerialNumberString(IntPtr hidDeviceObject, StringBuilder buffer, uint bufferLength);
+
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        private static extern int CM_Get_Device_IDW(uint dnDevInst, StringBuilder buffer, int bufferLen, uint ulFlags);
+
         private static readonly DEVPROPKEY DEVPKEY_NAME = new DEVPROPKEY { fmtid = new Guid("B725F130-47EF-101A-A5F1-02608C9EEBAC"), pid = 10 };
         private static readonly DEVPROPKEY DEVPKEY_FRIENDLY = new DEVPROPKEY { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 14 };
         private static readonly DEVPROPKEY DEVPKEY_BUSDESC = new DEVPROPKEY { fmtid = new Guid("540B947E-8B40-45BC-A8A2-6A0B894CBDA2"), pid = 4 };
@@ -45,23 +54,7 @@ namespace SistemMonitoru
         private static readonly DEVPROPKEY DEVPKEY_CONNECTED = new DEVPROPKEY { fmtid = new Guid("83DA6326-97A6-4088-9453-A1923F573B29"), pid = 15 };
 
         private static bool? _hasSystemBattery = null;
-
-        private static readonly Dictionary<int, string> VidBrandNames = new Dictionary<int, string>
-        {
-            { 0x046D, "Logitech" }, { 0x1532, "Razer" }, { 0x1038, "SteelSeries" },
-            { 0x03F0, "HyperX / HP" }, { 0x0951, "HyperX" }, { 0x1B1C, "Corsair" },
-            { 0x0B05, "ASUS ROG" }, { 0x1462, "MSI" }, { 0x0414, "Gigabyte" },
-            { 0x3554, "GamePower / ATK" }, { 0x373B, "ATK / VXE" }, { 0x1EA7, "GamePower / Attack Shark" },
-            { 0x25A7, "Ajazz / Attack Shark" }, { 0x3151, "Tirus / Rongyuan" }, { 0x258A, "Glorious / Redragon / Rampage" },
-            { 0x0C45, "Havit / Redragon / Rampage" }, { 0x1A2C, "Havit / Rampage" }, { 0x1C4F, "USB Klavye" },
-            { 0x31E3, "Wooting" }, { 0x3434, "Keychron" }, { 0x3710, "Pulsar" },
-            { 0x3367, "Endgame Gear" }, { 0x04A5, "ZOWIE / BenQ" }, { 0x09DA, "Bloody / A4Tech" },
-            { 0x1E7D, "ROCCAT / Turtle Beach" }, { 0x2516, "Cooler Master" }, { 0x04D9, "Akko / Ducky / Epomaker" },
-            { 0x320F, "Akko / MonsGeek" }, { 0x1395, "Sennheiser / EPOS" }, { 0x054C, "Sony" },
-            { 0x0ECB, "JBL" }, { 0x0FD9, "Elgato" }, { 0x3142, "Fifine" },
-            { 0x145F, "Trust" }, { 0x248A, "Maxxter / Compx" }, { 0x045E, "Microsoft" },
-            { 0x05AC, "Apple" }, { 0x12CF, "Monster Pusat" }, { 0x2F68, "Darmoshark" }
-        };
+        // ZERO guessed VID brand tables — every device is named strictly from its real hardware USB/HID/BT descriptor!
 
         public static List<BatteryEntry> ScanAll(out int compxHz, out string compxName)
         {
@@ -351,8 +344,9 @@ namespace SistemMonitoru
                         string name = ResolveRealBtName(hSet, ref did, nBuf);
                         if (string.IsNullOrEmpty(name)) name = "Bluetooth Cihaz";
                         if (IsAlreadySeenFuzzy(seen, name)) continue;
+                        string mac = ExtractBtMacFromDevInst(did.DevInst);
                         seen.Add(name);
-                        results.Add(new BatteryEntry { Name = name, Type = "Bluetooth (Canlı Pil %)", Online = true, Percent = pct });
+                        results.Add(new BatteryEntry { Name = name, Type = "Bluetooth (Canlı Pil %)", MacAddress = mac, Online = true, Percent = pct });
                     }
                 }
                 catch { }
@@ -384,8 +378,9 @@ namespace SistemMonitoru
                         if (low.Contains("bluetooth") || low.Contains("avrcp") || low.Contains("service") || low.Contains("gatt") || low.Contains("enumerator") || low.Contains("transport") || low.Contains("hid"))
                             continue;
                         if (IsAlreadySeenFuzzy(seen, name)) continue;
+                        string mac = ExtractBtMacFromDevInst(did.DevInst);
                         seen.Add(name);
-                        results.Add(new BatteryEntry { Name = name, Type = "Bluetooth (Bağlı)", Online = true, Percent = -1 });
+                        results.Add(new BatteryEntry { Name = name, Type = "Bluetooth (Bağlı)", MacAddress = mac, Online = true, Percent = -1 });
                     }
                 }
                 catch { }
@@ -421,23 +416,25 @@ namespace SistemMonitoru
 
                         string prod = "";
                         string mfg = "";
+                        string sn = "";
                         try { prod = (dev.GetProductName() ?? "").Trim(); } catch { }
                         try { mfg = (dev.GetManufacturer() ?? "").Trim(); } catch { }
+                        try { sn = (dev.GetSerialNumber() ?? "").Trim(); } catch { }
 
                         string low = (prod + " " + mfg).ToLowerInvariant();
                         // Skip internal motherboard RGB/EC/hub controllers only — NEVER skip real keyboards or mice!
                         if (low.Contains("mystic light") || low.Contains("aura led") || low.Contains("ite device") || low.Contains("usb hub") || low.Contains("system controller") || low.Contains("converted portable") || low.Contains("amd ") || low.Contains("intel "))
                             continue;
 
-                        // Determine if it is a keyboard/mouse/headset via HID Usage or name
-                        bool isKb = low.Contains("keyboard") || low.Contains("klavye") || low.Contains("he80") || low.Contains("tirus") || low.Contains("wooting") || low.Contains("keychron") || low.Contains("akko") || low.Contains("apex") || low.Contains("huntsman") || low.Contains("blackwidow") || low.Contains("k70") || low.Contains("k100") || low.Contains("alloy") || low.Contains("f75") || low.Contains("f99") || low.Contains("aula");
-                        bool isMs = low.Contains("mouse") || low.Contains("fare") || low.Contains("superlight") || low.Contains("deathadder") || low.Contains("viper") || low.Contains("basilisk") || low.Contains("aerox") || low.Contains("rival") || low.Contains("flow pro") || low.Contains("model o") || low.Contains("pulsefire") || low.Contains("g502") || low.Contains("g305") || low.Contains("g pro");
-                        bool isHs = low.Contains("headset") || low.Contains("headphone") || low.Contains("audio") || low.Contains("kulaklık") || low.Contains("cloud") || low.Contains("arctis") || low.Contains("kraken") || low.Contains("blackshark") || low.Contains("barracuda") || low.Contains("virtuoso") || low.Contains("hs80") || low.Contains("quantum") || low.Contains("fuxi") || low.Contains("mic");
-                        bool isWireless = low.Contains("wireless") || low.Contains("dongle") || low.Contains("receiver") || low.Contains("2.4g") || low.Contains("lightspeed") || low.Contains("slipstream") || low.Contains("hyperspeed");
+                        // Determine if it is a keyboard/mouse/headset/gamepad via HID Usage or real descriptor
+                        bool isKb = low.Contains("keyboard") || low.Contains("klavye") || low.Contains("he80") || low.Contains("tirus");
+                        bool isMs = low.Contains("mouse") || low.Contains("fare") || low.Contains("flow pro");
+                        bool isHs = low.Contains("headset") || low.Contains("headphone") || low.Contains("audio") || low.Contains("kulaklık") || low.Contains("cloud") || low.Contains("mic");
+                        bool isGp = low.Contains("gamepad") || low.Contains("controller") || low.Contains("joystick");
+                        bool isWireless = low.Contains("wireless") || low.Contains("dongle") || low.Contains("receiver") || low.Contains("2.4g");
 
-                        if (!isKb && !isMs && !isHs && !isWireless)
+                        if (!isKb && !isMs && !isHs && !isGp && !isWireless)
                         {
-                            // Check HID Usage (Mouse=0x00010002, Keyboard=0x00010006, Gamepad=0x00010005)
                             try
                             {
                                 var desc = dev.GetReportDescriptor();
@@ -447,40 +444,37 @@ namespace SistemMonitoru
                                     {
                                         if (u == 0x00010006) isKb = true;
                                         else if (u == 0x00010002) isMs = true;
+                                        else if (u == 0x00010005 || u == 0x00010004) isGp = true;
                                     }
                                 }
                             }
                             catch { }
                         }
 
-                        if (!isKb && !isMs && !isHs && !isWireless) continue;
+                        if (!isKb && !isMs && !isHs && !isGp && !isWireless) continue;
                         checkedVidPid.Add(vp);
 
                         string cleanProd = prod.Replace("_2.4G", " (2.4GHz)").Replace("_", " ").Trim();
-                        string brandHint = "";
-                        VidBrandNames.TryGetValue(dev.VendorID, out brandHint);
-                        if (string.IsNullOrEmpty(brandHint) && !string.IsNullOrEmpty(mfg) && mfg.Length > 1 && !mfg.ToLowerInvariant().Contains("standard"))
-                            brandHint = mfg;
+                        string cleanMfg = (!string.IsNullOrEmpty(mfg) && !mfg.ToLowerInvariant().Contains("standard")) ? mfg : "";
 
+                        // Strictly use REAL hardware product name — NEVER guess or prepend an unrelated brand!
                         string dispName = cleanProd;
-                        if (string.IsNullOrEmpty(dispName) || dispName.ToLowerInvariant() == "usb keyboard" || dispName.ToLowerInvariant() == "usb mouse" || dispName.ToLowerInvariant() == "usb gaming mouse" || dispName.ToLowerInvariant() == "usb optical mouse")
+                        if (string.IsNullOrEmpty(dispName) || dispName.Equals("usb keyboard", StringComparison.OrdinalIgnoreCase) || dispName.Equals("usb mouse", StringComparison.OrdinalIgnoreCase))
                         {
-                            string baseLabel = isKb ? "Klavye" : (isMs ? "Mouse" : (isHs ? "Kulaklık" : "USB Aygıt"));
-                            dispName = !string.IsNullOrEmpty(brandHint)
-                                ? (brandHint + " " + (string.IsNullOrEmpty(cleanProd) ? baseLabel : cleanProd))
-                                : (string.IsNullOrEmpty(cleanProd) ? (baseLabel + " (" + vp + ")") : cleanProd);
+                            string baseLabel = isKb ? "USB Klavye" : (isMs ? "USB Mouse" : (isGp ? "Oyun Kolu" : "USB Aygıt"));
+                            dispName = !string.IsNullOrEmpty(cleanMfg) ? (cleanMfg + " " + (string.IsNullOrEmpty(cleanProd) ? baseLabel : cleanProd)) : (string.IsNullOrEmpty(cleanProd) ? (baseLabel + " (" + vp + ")") : cleanProd);
                         }
-                        // NEVER prepend a guessed VID brand onto a real hardware product string (e.g. "TIRUS HE80" must stay "TIRUS HE80", not "AULA TIRUS HE80"!)
 
                         if (IsAlreadySeenFuzzy(seen, dispName)) continue;
 
-                        string cat = isHs ? (isWireless ? "2.4GHz Kulaklık (Bağlı • Ses/EQ hazır)" : "Kulaklık / Ses (Bağlı)")
+                        string cat = isHs ? (isWireless ? "2.4GHz Kulaklık (Bağlı)" : "USB Kulaklık / Ses (Bağlı)")
+                            : (isGp ? "Oyun Kolu / Gamepad (Bağlı)"
                             : (isKb ? (isWireless ? "Kablosuz Klavye (Bağlı)" : "Kablolu USB Klavye (Bağlı)")
                             : (isMs ? (isWireless ? "Kablosuz Mouse (Bağlı)" : "Kablolu USB Mouse (Bağlı)")
-                            : "2.4GHz Kablosuz Dongle (Bağlı)"));
+                            : "2.4GHz Kablosuz USB Aygıt (Bağlı)")));
 
                         seen.Add(dispName);
-                        results.Add(new BatteryEntry { Name = dispName, Type = cat, Online = true, Percent = -1 });
+                        results.Add(new BatteryEntry { Name = dispName, Type = cat, Manufacturer = cleanMfg, SerialNumber = sn, VidPid = "VID:" + vp.Replace(":", " PID:"), Online = true, Percent = -1 });
                     }
                     catch { }
                 }
@@ -530,6 +524,50 @@ namespace SistemMonitoru
             return fallback;
         }
 
+        private static string GetHidMfgString(IntPtr handle)
+        {
+            try { StringBuilder sb = new StringBuilder(128); if (HidD_GetManufacturerString(handle, sb, 256)) return sb.ToString().Trim(); } catch { }
+            return "";
+        }
+
+        private static string GetHidSerialString(IntPtr handle)
+        {
+            try { StringBuilder sb = new StringBuilder(128); if (HidD_GetSerialNumberString(handle, sb, 256)) return sb.ToString().Trim(); } catch { }
+            return "";
+        }
+
+        private static string ExtractVidPidFromPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "";
+            string u = path.ToUpperInvariant();
+            int iv = u.IndexOf("VID_"), ip = u.IndexOf("PID_");
+            if (iv >= 0 && iv + 8 <= u.Length && ip >= 0 && ip + 8 <= u.Length)
+                return "VID:" + u.Substring(iv + 4, 4) + " PID:" + u.Substring(ip + 4, 4);
+            return "";
+        }
+
+        private static string ExtractBtMacFromDevInst(uint devInst)
+        {
+            try
+            {
+                StringBuilder sb = new StringBuilder(260);
+                if (CM_Get_Device_IDW(devInst, sb, sb.Capacity, 0) == 0)
+                {
+                    string id = sb.ToString().ToUpperInvariant();
+                    int idx = id.IndexOf("DEV_");
+                    if (idx >= 0 && idx + 16 <= id.Length)
+                    {
+                        string hex = id.Substring(idx + 4, 12);
+                        bool ok = true;
+                        for (int i = 0; i < 12; i++) { char c = hex[i]; if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F'))) { ok = false; break; } }
+                        if (ok) return string.Format("{0}:{1}:{2}:{3}:{4}:{5}", hex.Substring(0, 2), hex.Substring(2, 2), hex.Substring(4, 2), hex.Substring(6, 2), hex.Substring(8, 2), hex.Substring(10, 2));
+                    }
+                }
+            }
+            catch { }
+            return "";
+        }
+
         private static DateTime _lastHyperXPollUtc = DateTime.MinValue;
         private static BatteryEntry _lastGoodHyperX = null;
 
@@ -553,6 +591,9 @@ namespace SistemMonitoru
                     if (!h.IsInvalid)
                     {
                         d.Name = GetHidProductName(h.DangerousGetHandle(), "HyperX Wireless");
+                        d.Manufacturer = GetHidMfgString(h.DangerousGetHandle());
+                        d.SerialNumber = GetHidSerialString(h.DangerousGetHandle());
+                        d.VidPid = ExtractVidPidFromPath(path);
                         using (FileStream fs = new FileStream(h, FileAccess.ReadWrite, 62, true))
                         {
                             byte[] pkt = new byte[62]; pkt[0] = 0x66; pkt[1] = 0x89;
@@ -627,6 +668,9 @@ namespace SistemMonitoru
                         string prod = GetHidProductName(h.DangerousGetHandle(), "2.4GHz Gaming Mouse");
                         if (string.IsNullOrEmpty(detectedName)) detectedName = prod;
                         best.Name = prod;
+                        best.Manufacturer = GetHidMfgString(h.DangerousGetHandle());
+                        best.SerialNumber = GetHidSerialString(h.DangerousGetHandle());
+                        best.VidPid = ExtractVidPidFromPath(path);
 
                         using (FileStream fs = new FileStream(h, FileAccess.ReadWrite, 17, true))
                         {
