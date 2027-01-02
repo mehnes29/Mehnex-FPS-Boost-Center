@@ -57,6 +57,7 @@ namespace SistemMonitoru
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern SafeFileHandle CreateFile(string fn, uint acc, uint shr, IntPtr sa, uint cd, uint fl, IntPtr t);
         [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
         [DllImport("user32.dll", SetLastError = true)] public static extern bool DestroyIcon(IntPtr hIcon);
+        [DllImport("dwmapi.dll", PreserveSig = true)] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
         [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
         [DllImport("user32.dll", SetLastError = true)] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         public const int WM_HOTKEY = 0x0312;
@@ -1184,12 +1185,25 @@ namespace SistemMonitoru
             MinWidth = 920; MinHeight = 620;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowStyle = WindowStyle.None;
-            AllowsTransparency = true;
-            Background = MediaBrushes.Transparent;
+            AllowsTransparency = false;
+            Background = H("#FF090C12");
             ResizeMode = ResizeMode.CanResize;
             ShowInTaskbar = true;
             Topmost = false;
             FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+            try
+            {
+                var chrome = new System.Windows.Shell.WindowChrome
+                {
+                    CaptionHeight = 0,
+                    CornerRadius = new CornerRadius(12),
+                    GlassFrameThickness = new Thickness(0),
+                    ResizeBorderThickness = new Thickness(6),
+                    UseAeroCaptionButtons = false
+                };
+                System.Windows.Shell.WindowChrome.SetWindowChrome(this, chrome);
+            }
+            catch { }
             CurrentThemeIdx = DailyTools.LoadSavedThemeIndex();
             AppSettings.Load();
             Topmost = AppSettings.AlwaysOnTop;
@@ -1249,7 +1263,19 @@ namespace SistemMonitoru
                 catch { }
             });
 
-            SourceInitialized += (s, e) => { RegisterForegroundRawInput(); RegisterGlobalRecorderHotkeys(); GlobalRawInputMonitor.EnsureStarted(); };
+            SourceInitialized += (s, e) =>
+            {
+                try
+                {
+                    IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                    int pref = 2; // DWMWCP_ROUND (Windows 11 native rounded corners + drop shadow, 100% GPU accelerated!)
+                    Native.DwmSetWindowAttribute(hwnd, 33, ref pref, sizeof(int));
+                }
+                catch { }
+                RegisterForegroundRawInput();
+                RegisterGlobalRecorderHotkeys();
+                GlobalRawInputMonitor.EnsureStarted();
+            };
             Closed += (s, e) => { try { GlobalRawInputMonitor.Stop(); } catch { } };
             Activated += (s, e) => { if (!RawInputRegistered) RegisterForegroundRawInput(); };
 
@@ -1273,12 +1299,16 @@ namespace SistemMonitoru
                 RecordKeyEvent(now, (ushort)KeyInterop.VirtualKeyFromKey(e.Key == Key.System ? e.SystemKey : e.Key), true);
             };
 
-            LiveInputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(125) };
-            LiveInputTimer.Tick += (s, e) => { if (Visibility == Visibility.Visible && WindowState != WindowState.Minimized) RefreshReactionTab(); };
+            LiveInputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            LiveInputTimer.Tick += (s, e) =>
+            {
+                if (Visibility == Visibility.Visible && WindowState != WindowState.Minimized && (ActiveTab == 3 || ActiveTab == 4 || (HudWin != null && HudWin.IsVisible)))
+                    RefreshReactionTab();
+            };
             LiveInputTimer.Start();
 
-            RgbEdgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-            RgbEdgeTimer.Tick += (s, e) => { if (Visibility == Visibility.Visible && WindowState != WindowState.Minimized) UpdateRgbEdgeFrame(); };
+            RgbEdgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+            RgbEdgeTimer.Tick += (s, e) => { if (UiRgbEdgeEnabled && Visibility == Visibility.Visible && WindowState != WindowState.Minimized) UpdateRgbEdgeFrame(); };
             RgbEdgeTimer.Start();
 
             SloganTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
@@ -1456,6 +1486,7 @@ namespace SistemMonitoru
             MediaBrush subFg = light ? H("#475569") : H("#7A8AA8");
 
             if (ShellBorder != null) { ShellBorder.Background = shellBg; ShellBorder.BorderBrush = cardBdr; }
+            this.Background = shellBg;
             if (SidebarBorder != null) { SidebarBorder.Background = sideBg; SidebarBorder.BorderBrush = cardBdr; }
             if (MiniTelemetryCard != null) { MiniTelemetryCard.Background = cardBg; MiniTelemetryCard.BorderBrush = cardBdr; }
             if (ThemeFooterBox != null) { ThemeFooterBox.Background = cardBg; ThemeFooterBox.BorderBrush = cardBdr; }
@@ -1626,7 +1657,7 @@ namespace SistemMonitoru
                 Background = H("#FF0B0E17"),
                 BorderBrush = H("#232D46"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(0),
                 ClipToBounds = true
             };
             ShellBorder = shell;
@@ -2053,6 +2084,8 @@ namespace SistemMonitoru
             if (LblPageTitle != null && idx < PageTitles.Length) LblPageTitle.Text = Localization.GetPageTitle(idx, PageTitles[idx]);
             if (LblPageSub != null && idx < PageSubs.Length) LblPageSub.Text = Localization.GetPageSub(idx, PageSubs[idx]);
             if (LblPageGuide != null && idx < PageGuides.Length) LblPageGuide.Text = PageGuides[idx];
+            if (LastSnapshot != null && (idx == 0 || idx == 1 || idx == 2 || idx == 3 || idx == 4 || idx == 5 || idx == 14))
+                Render(LastSnapshot);
             if (idx == 3 && !RgbDevicesScannedOnce) { RgbDevicesScannedOnce = true; ScanRgbDevicesUi(); }
             if (idx == 5) RefreshAudioEndpoints();
             if (idx == 6 && !DriverTabScannedOnce) { DriverTabScannedOnce = true; RunHardwareDriverScan(); }
@@ -2066,6 +2099,14 @@ namespace SistemMonitoru
         {
             Border b = new Border { Background = H(ThemeCardBgs[CurrentThemeIdx]), BorderBrush = H(ThemeCardBorders[CurrentThemeIdx]), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 13, 16, 13), Margin = new Thickness(0, 0, 0, 11) };
             AllCardBorders.Add(b);
+            inner = new StackPanel();
+            b.Child = inner;
+            return b;
+        }
+
+        private Border MakeTransientCard(out StackPanel inner)
+        {
+            Border b = new Border { Background = H(ThemeCardBgs[CurrentThemeIdx]), BorderBrush = H(ThemeCardBorders[CurrentThemeIdx]), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 13, 16, 13), Margin = new Thickness(0, 0, 0, 11) };
             inner = new StackPanel();
             b.Child = inner;
             return b;
@@ -5342,8 +5383,8 @@ namespace SistemMonitoru
                 else if (isMouse && (mouseEnt == null || (b.Percent >= 0 && mouseEnt.Percent < 0))) mouseEnt = b;
             }
 
-            // Update Klavye Summary Card (Tab 3)
-            if (LblKbDeviceHeader != null)
+            // Update Klavye Summary Card (Tab 3 — only when Tab 3 is active!)
+            if (ActiveTab == 3 && LblKbDeviceHeader != null)
             {
                 LblKbDeviceHeader.Text = kbEnt != null ? ("⌨ " + kbEnt.Name) : "⌨ Bağlı Klavye";
                 if (kbEnt != null && kbEnt.Online && kbEnt.Percent >= 0)
@@ -5364,8 +5405,8 @@ namespace SistemMonitoru
             }
             if (LblKbCardTitle != null) LblKbCardTitle.Text = kbEnt != null ? ("Canlı Tepki — " + kbEnt.Name) : "Canlı Klavye Tepkime Ölçer (Tuşlara Bas)";
 
-            // Update Mouse Summary Card (Tab 4)
-            if (LblMouseTabDevice != null)
+            // Update Mouse Summary Card (Tab 4 — only when Tab 4 is active!)
+            if (ActiveTab == 4 && LblMouseTabDevice != null)
             {
                 LblMouseTabDevice.Text = mouseEnt != null ? ("🖱 " + mouseEnt.Name) : "🖱 Bağlı Mouse";
                 string msHzStr = HwMsHz > 0 ? string.Format("{0} Hz ({1:0.000} ms)", HwMsHz, 1000.0 / HwMsHz) : "Canlı Ölçüm";
@@ -5392,8 +5433,8 @@ namespace SistemMonitoru
             }
             if (LblMsCardTitle != null) LblMsCardTitle.Text = mouseEnt != null ? ("Canlı Tepki — " + mouseEnt.Name) : "Canlı Mouse Tepki Ölçer (Fareyi Oynat)";
 
-            // Update Kulaklık Summary Card (Tab 5)
-            if (LblHsDeviceHeader != null)
+            // Update Kulaklık Summary Card (Tab 5 — only when Tab 5 is active!)
+            if (ActiveTab == 5 && LblHsDeviceHeader != null)
             {
                 string activeOutName = (OutEndpoints.Count > 0 && CmbOutDev != null && CmbOutDev.SelectedIndex >= 0 && CmbOutDev.SelectedIndex < OutEndpoints.Count)
                     ? OutEndpoints[CmbOutDev.SelectedIndex].Name : "";
@@ -5420,32 +5461,40 @@ namespace SistemMonitoru
                 }
             }
 
-            // Update Connected Monitors (Tab 2 — Cihazlar)
-            if (PanelMonitors != null)
+            // Update Connected Monitors (Tab 2 — dirty-checked + zero memory leak!)
+            if (ActiveTab == 2 && PanelMonitors != null)
             {
-                PanelMonitors.Children.Clear();
-                if (s.Monitors.Count == 0)
-                {
-                    PanelMonitors.Children.Add(new TextBlock { Text = "Monitör bilgisi okunamadı.", FontSize = 11.5, Foreground = H("#7A88A8"), Margin = new Thickness(4) });
-                }
+                StringBuilder mSig = new StringBuilder();
                 foreach (var mon in s.Monitors)
+                    mSig.Append(mon.Name).Append('|').Append(mon.Width).Append('x').Append(mon.Height).Append('@').Append(mon.RefreshHz).Append('|').Append(mon.IsPrimary).Append(';');
+                string curMonSig = mSig.ToString();
+                if (curMonSig != LastMonSignature)
                 {
-                    StackPanel msp;
-                    PanelMonitors.Children.Add(MinimalRow(out msp));
-                    DockPanel mdp = new DockPanel();
-                    TextBlock mhz = new TextBlock { Text = mon.RefreshHz + " Hz", FontSize = 16, FontWeight = FontWeights.ExtraBold, Foreground = mon.RefreshHz >= 120 ? H("#00E68A") : H("#00D8FF") };
-                    DockPanel.SetDock(mhz, Dock.Right);
-                    mdp.Children.Add(mhz);
-                    mdp.Children.Add(new TextBlock { Text = mon.Name + (mon.IsPrimary ? "  (Ana Ekran)" : ""), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) });
-                    msp.Children.Add(mdp);
-                    double frameMs = mon.RefreshHz > 0 ? (1000.0 / mon.RefreshHz) : 16.6;
-                    string orient = mon.IsPortrait ? "Dikey" : "Yatay";
-                    string pnp = !string.IsNullOrEmpty(mon.PnpId) ? (" • " + mon.PnpId) : "";
-                    msp.Children.Add(new TextBlock
+                    LastMonSignature = curMonSig;
+                    PanelMonitors.Children.Clear();
+                    if (s.Monitors.Count == 0)
                     {
-                        Text = string.Format("Çözünürlük: {0} × {1} px ({2})  •  Kare: {3:0.0} ms  •  {4}-bit{5}", mon.Width, mon.Height, orient, frameMs, mon.BitsPerPixel, pnp),
-                        FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, 0)
-                    });
+                        PanelMonitors.Children.Add(new TextBlock { Text = "Monitör bilgisi okunamadı.", FontSize = 11.5, Foreground = H("#7A88A8"), Margin = new Thickness(4) });
+                    }
+                    foreach (var mon in s.Monitors)
+                    {
+                        StackPanel msp;
+                        PanelMonitors.Children.Add(MakeTransientCard(out msp));
+                        DockPanel mdp = new DockPanel();
+                        TextBlock mhz = new TextBlock { Text = mon.RefreshHz + " Hz", FontSize = 16, FontWeight = FontWeights.ExtraBold, Foreground = mon.RefreshHz >= 120 ? H("#00E68A") : H("#00D8FF") };
+                        DockPanel.SetDock(mhz, Dock.Right);
+                        mdp.Children.Add(mhz);
+                        mdp.Children.Add(new TextBlock { Text = mon.Name + (mon.IsPrimary ? "  (Ana Ekran)" : ""), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = H("#E6EEFF"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) });
+                        msp.Children.Add(mdp);
+                        double frameMs = mon.RefreshHz > 0 ? (1000.0 / mon.RefreshHz) : 16.6;
+                        string orient = mon.IsPortrait ? "Dikey" : "Yatay";
+                        string pnp = !string.IsNullOrEmpty(mon.PnpId) ? (" • " + mon.PnpId) : "";
+                        msp.Children.Add(new TextBlock
+                        {
+                            Text = string.Format("Çözünürlük: {0} × {1} px ({2})  •  Kare: {3:0.0} ms  •  {4}-bit{5}", mon.Width, mon.Height, orient, frameMs, mon.BitsPerPixel, pnp),
+                            FontSize = 11, Foreground = H("#9AA8C4"), Margin = new Thickness(0, 3, 0, 0)
+                        });
+                    }
                 }
             }
 
@@ -5463,7 +5512,7 @@ namespace SistemMonitoru
                     s.CpuTemp > 0 ? Math.Round(s.CpuTemp).ToString() : "--",
                     Math.Round(s.GpuTemp), rPct, dispMsHz > 0 ? (Math.Round(dispMsHz) + "Hz") : "--");
 
-                if (LblGaugeCpuPct != null)
+                if (ActiveTab == 14 && LblGaugeCpuPct != null)
                 {
                     LblGaugeCpuPct.Text = string.Format("%{0:0}", s.CpuLoad);
                     LblGaugeCpuMeta.Text = s.CpuPower > 0
@@ -5481,81 +5530,86 @@ namespace SistemMonitoru
                 }
             }
 
-            // Dynamic Hardware Titles (Universal for ANY PC!)
-            LblCpuTitle.Text = s.CpuName;
-            LblGpuTitle.Text = s.GpuName;
-            LblRamTitle.Text = string.Format("Bellek ({0:0} GB RAM)", Math.Ceiling(s.RamTotal));
-            LblMoboTitle.Text = s.MoboName;
-
-            // CPU (Temp + Usage % + Clock + Power + Per-Core Clocks + Live Sparkline)
-            LblCpuVal.Text = s.CpuTemp > 0 ? (s.CpuTemp.ToString("0.0") + "°C") : "--°C";
-            LblCpuVal.Foreground = s.CpuTemp > 0 ? TempColor(s.CpuTemp) : H("#00E5FF");
-            LblCpuMeta.Text = string.Format("Yük: %{0:0.0}  •  Saat: {1}  •  Güç: {2}",
-                s.CpuLoad,
-                s.CpuClockMhz > 0 ? (Math.Round(s.CpuClockMhz) + " MHz") : "--",
-                s.CpuPower > 0 ? (s.CpuPower.ToString("0.0") + "W") : "--");
-            if (LblCpuCores != null)
-                LblCpuCores.Text = s.CpuCoreClocks.Count > 0 ? ("Çekirdekler: " + string.Join("  ", s.CpuCoreClocks.ToArray())) : "";
-            BarCpu.Value = Math.Min(100, s.CpuLoad);
+            // Tab 0 (Isı & Sensörler): only update heavy sparklines, mobo & disks when Tab 0 is active!
             if (s.CpuTemp > 0)
             {
                 CpuTempHistory.Enqueue(s.CpuTemp);
                 while (CpuTempHistory.Count > 45) CpuTempHistory.Dequeue();
-                DrawSparkline(CpuSparkCanvas, CpuTempHistory, 25, 95, ThemeAccents[CurrentThemeIdx]);
             }
-
-            // GPU (Temp + Usage % + Clock + HotSpot + VRAM Used/Total + Power + Live Sparkline)
-            LblGpuVal.Text = Math.Round(s.GpuTemp) + "°C";
-            LblGpuVal.Foreground = TempColor(s.GpuTemp);
-            string vramUsageStr = (s.GpuVramTotalMb > 0)
-                ? string.Format("  •  Bellek: {0:0.0}/{1:0.0} GB", s.GpuVramUsedMb / 1024.0, s.GpuVramTotalMb / 1024.0)
-                : "";
-            LblGpuMeta.Text = string.Format("Yük: %{0:0}  •  {1}  •  HotSpot: {2}  •  VRAM: {3}{4}  •  {5}W",
-                s.GpuLoad,
-                s.GpuClockMhz > 0 ? (Math.Round(s.GpuClockMhz) + " MHz") : "--",
-                s.GpuHotSpot > 0 ? (Math.Round(s.GpuHotSpot) + "°C") : "-",
-                s.GpuMemTemp > 0 ? (Math.Round(s.GpuMemTemp) + "°C") : "-",
-                vramUsageStr,
-                Math.Round(s.GpuPower));
-            BarGpu.Value = Math.Min(100, s.GpuLoad);
-            BarGpu.Foreground = TempColor(s.GpuTemp);
             if (s.GpuTemp > 0)
             {
                 GpuTempHistory.Enqueue(s.GpuTemp);
                 while (GpuTempHistory.Count > 45) GpuTempHistory.Dequeue();
-                DrawSparkline(GpuSparkCanvas, GpuTempHistory, 25, 95, "#10E88A");
             }
 
-            // RAM (Temp + Usage % + GB — supports 1, 2, or 4 DIMMs cleanly!)
-            double ramPct = (s.RamUsed / Math.Max(1, s.RamTotal)) * 100.0;
-            double ramMaxT = -1;
-            foreach (double rt in s.RamTemps) if (rt > ramMaxT) ramMaxT = rt;
-            LblRamVal.Text = ramMaxT > 0 ? (ramMaxT.ToString("0.0") + "°C") : ("%" + Math.Round(ramPct));
-            LblRamVal.Foreground = ramMaxT > 0 ? TempColor(ramMaxT) : H("#C48BFF");
-            string dimmDetail = "";
-            if (s.RamTemps.Count > 0)
+            if (ActiveTab == 0)
             {
-                StringBuilder dsb = new StringBuilder("  •  ");
-                for (int i = 0; i < s.RamTemps.Count; i++) { if (i > 0) dsb.Append(" "); dsb.Append("D").Append(i + 1).Append(":").Append(s.RamTemps[i].ToString("0.0")).Append("°"); }
-                dimmDetail = dsb.ToString();
+                // Dynamic Hardware Titles (Universal for ANY PC!)
+                LblCpuTitle.Text = s.CpuName;
+                LblGpuTitle.Text = s.GpuName;
+                LblRamTitle.Text = string.Format("Bellek ({0:0} GB RAM)", Math.Ceiling(s.RamTotal));
+                LblMoboTitle.Text = s.MoboName;
+
+                // CPU (Temp + Usage % + Clock + Power + Per-Core Clocks + Live Sparkline)
+                LblCpuVal.Text = s.CpuTemp > 0 ? (s.CpuTemp.ToString("0.0") + "°C") : "--°C";
+                LblCpuVal.Foreground = s.CpuTemp > 0 ? TempColor(s.CpuTemp) : H("#00E5FF");
+                LblCpuMeta.Text = string.Format("Yük: %{0:0.0}  •  Saat: {1}  •  Güç: {2}",
+                    s.CpuLoad,
+                    s.CpuClockMhz > 0 ? (Math.Round(s.CpuClockMhz) + " MHz") : "--",
+                    s.CpuPower > 0 ? (s.CpuPower.ToString("0.0") + "W") : "--");
+                if (LblCpuCores != null)
+                    LblCpuCores.Text = s.CpuCoreClocks.Count > 0 ? ("Çekirdekler: " + string.Join("  ", s.CpuCoreClocks.ToArray())) : "";
+                BarCpu.Value = Math.Min(100, s.CpuLoad);
+                if (s.CpuTemp > 0) DrawSparkline(CpuSparkCanvas, CpuTempHistory, 25, 95, ThemeAccents[CurrentThemeIdx]);
+
+                // GPU (Temp + Usage % + Clock + HotSpot + VRAM Used/Total + Power + Live Sparkline)
+                LblGpuVal.Text = Math.Round(s.GpuTemp) + "°C";
+                LblGpuVal.Foreground = TempColor(s.GpuTemp);
+                string vramUsageStr = (s.GpuVramTotalMb > 0)
+                    ? string.Format("  •  Bellek: {0:0.0}/{1:0.0} GB", s.GpuVramUsedMb / 1024.0, s.GpuVramTotalMb / 1024.0)
+                    : "";
+                LblGpuMeta.Text = string.Format("Yük: %{0:0}  •  {1}  •  HotSpot: {2}  •  VRAM: {3}{4}  •  {5}W",
+                    s.GpuLoad,
+                    s.GpuClockMhz > 0 ? (Math.Round(s.GpuClockMhz) + " MHz") : "--",
+                    s.GpuHotSpot > 0 ? (Math.Round(s.GpuHotSpot) + "°C") : "-",
+                    s.GpuMemTemp > 0 ? (Math.Round(s.GpuMemTemp) + "°C") : "-",
+                    vramUsageStr,
+                    Math.Round(s.GpuPower));
+                BarGpu.Value = Math.Min(100, s.GpuLoad);
+                BarGpu.Foreground = TempColor(s.GpuTemp);
+                if (s.GpuTemp > 0) DrawSparkline(GpuSparkCanvas, GpuTempHistory, 25, 95, "#10E88A");
+
+                // RAM (Temp + Usage % + GB — supports 1, 2, or 4 DIMMs cleanly!)
+                double ramPct = (s.RamUsed / Math.Max(1, s.RamTotal)) * 100.0;
+                double ramMaxT = -1;
+                foreach (double rt in s.RamTemps) if (rt > ramMaxT) ramMaxT = rt;
+                LblRamVal.Text = ramMaxT > 0 ? (ramMaxT.ToString("0.0") + "°C") : ("%" + Math.Round(ramPct));
+                LblRamVal.Foreground = ramMaxT > 0 ? TempColor(ramMaxT) : H("#C48BFF");
+                string dimmDetail = "";
+                if (s.RamTemps.Count > 0)
+                {
+                    StringBuilder dsb = new StringBuilder("  •  ");
+                    for (int i = 0; i < s.RamTemps.Count; i++) { if (i > 0) dsb.Append(" "); dsb.Append("D").Append(i + 1).Append(":").Append(s.RamTemps[i].ToString("0.0")).Append("°"); }
+                    dimmDetail = dsb.ToString();
+                }
+                else dimmDetail = "  •  (RAM'de ısı sensörü yok)";
+                LblRamMeta.Text = string.Format("Kullanım: %{0:0}  ({1} / {2} GB){3}", ramPct, s.RamUsed, s.RamTotal, dimmDetail);
+                BarRam.Value = Math.Min(100, ramPct);
+
+                // Mobo
+                PanelMobo.Children.Clear();
+                if (s.MoboTemps.Count == 0)
+                    PanelMobo.Children.Add(new TextBlock { Text = "SuperIO sensörleri için PawnIO sürücüsü bekleniyor", FontSize = 11, Foreground = H("#6B7794") });
+                else
+                    foreach (var mt in s.MoboTemps) AddKeyVal(PanelMobo, mt.Name, mt.Temp + "°C", TempColor(mt.Temp));
+
+                // Disks
+                PanelDisks.Children.Clear();
+                if (s.DiskTemps.Count == 0)
+                    PanelDisks.Children.Add(new TextBlock { Text = "Disk ısı sensörü okunamadı (SMART / NVMe desteklenmiyor olabilir)", FontSize = 11, Foreground = H("#6B7794") });
+                else
+                    foreach (var d in s.DiskTemps) AddKeyVal(PanelDisks, d.Name, d.Temp + "°C", TempColor(d.Temp));
             }
-            else dimmDetail = "  •  (RAM'de ısı sensörü yok)";
-            LblRamMeta.Text = string.Format("Kullanım: %{0:0}  ({1} / {2} GB){3}", ramPct, s.RamUsed, s.RamTotal, dimmDetail);
-            BarRam.Value = Math.Min(100, ramPct);
-
-            // Mobo
-            PanelMobo.Children.Clear();
-            if (s.MoboTemps.Count == 0)
-                PanelMobo.Children.Add(new TextBlock { Text = "SuperIO sensörleri için PawnIO sürücüsü bekleniyor", FontSize = 11, Foreground = H("#6B7794") });
-            else
-                foreach (var mt in s.MoboTemps) AddKeyVal(PanelMobo, mt.Name, mt.Temp + "°C", TempColor(mt.Temp));
-
-            // Disks
-            PanelDisks.Children.Clear();
-            if (s.DiskTemps.Count == 0)
-                PanelDisks.Children.Add(new TextBlock { Text = "Disk ısı sensörü okunamadı (SMART / NVMe desteklenmiyor olabilir)", FontSize = 11, Foreground = H("#6B7794") });
-            else
-                foreach (var d in s.DiskTemps) AddKeyVal(PanelDisks, d.Name, d.Temp + "°C", TempColor(d.Temp));
 
             // Fans (rebuild controls only when fan list changes so sliders stay buttery smooth!)
             LblSuperIoNote.Visibility = s.HasSuperIo ? Visibility.Collapsed : Visibility.Visible;
@@ -5709,7 +5763,9 @@ namespace SistemMonitoru
             }
             finally { UpdatingFanSliders = false; }
 
-            // Batteries (Universal: Bluetooth, Laptop, 2.4GHz Dongles — dirty-checked for ZERO WPF allocation churn!)
+            // Batteries (Universal: Bluetooth, Laptop, 2.4GHz Dongles — only when Tab 2 is active + zero leak!)
+            if (ActiveTab == 2)
+            {
             StringBuilder bSig = new StringBuilder();
             foreach (var b in s.Batteries)
                 bSig.Append(b.Name).Append('|').Append(b.Online).Append('|').Append(b.Percent).Append('|').Append(b.Charging).Append('|').Append(b.Mv).Append('|').Append(b.Type).Append(';');
@@ -5725,7 +5781,7 @@ namespace SistemMonitoru
                 foreach (var b in s.Batteries)
                 {
                     StackPanel sp;
-                    PanelBatts.Children.Add(MinimalRow(out sp));
+                    PanelBatts.Children.Add(MakeTransientCard(out sp));
                     DockPanel dp = new DockPanel();
                     bool hasPct = b.Online && b.Percent >= 0;
                     MediaBrush col = !b.Online ? H("#7A88A8")
@@ -5765,9 +5821,11 @@ namespace SistemMonitoru
                         sp.Children.Add(new ProgressBar { Height = 5, Maximum = 100, Value = b.Percent, Background = H("#232A3E"), Foreground = col, BorderThickness = new Thickness(0) });
                 }
             }
+            }
         }
 
         private string LastBattSignature = "";
+        private string LastMonSignature = "";
         private int LastTrayMainT = -999;
         private int LastTrayMinB = -999;
 
@@ -6644,8 +6702,8 @@ namespace SistemMonitoru
                 if (LblShutdownStatus != null && DailyTools.ShutdownTargetTime.HasValue)
                     LblShutdownStatus.Text = DailyTools.GetShutdownCountdown();
 
-                // 2. Smart Clipboard Watcher
-                if (!ClipboardPaused && Clipboard.ContainsText())
+                // 2. Smart Clipboard Watcher (only when Tab 9 is active so we NEVER block UI thread on clipboard locks!)
+                if (ActiveTab == 9 && IsVisible && !ClipboardPaused && Clipboard.ContainsText())
                 {
                     string txt = Clipboard.GetText();
                     if (!string.IsNullOrWhiteSpace(txt) && txt != LastClipText)
@@ -6658,18 +6716,24 @@ namespace SistemMonitoru
                     }
                 }
 
-                // 3. Live Network Speed & Optional Process Refresh
-                var net = SystemInsight.SampleNetwork();
-                if (ActiveTab == 10 && LblNetDown != null)
+                // 3. Live Network Speed & Optional Process Refresh (ONLY when Tab 10 is active & offloaded to background thread!)
+                if (ActiveTab == 10 && IsVisible && LblNetDown != null)
                 {
-                    LblNetDown.Text = string.Format("↓ {0:0.00} Mbps", net.DownMbps);
-                    LblNetUp.Text = string.Format("↑ {0:0.00} Mbps", net.UpMbps);
-                    LblNetMeta.Text = string.Format("{0}\nYerel IP: {1}  •  Ağ Geçidi: {2}  •  DNS: {3}  •  Aktif TCP: {4}",
-                        net.AdapterName, net.LocalIp, net.Gateway, net.DnsList, net.ActiveTcpCount);
-                    NetDownHistory.Enqueue(net.DownMbps);
-                    while (NetDownHistory.Count > 45) NetDownHistory.Dequeue();
-                    DrawSparkline(NetSparkCanvas, NetDownHistory, 0, Math.Max(10, net.DownMbps * 1.2), ThemeAccents[CurrentThemeIdx]);
-
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        var net = SystemInsight.SampleNetwork();
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (ActiveTab != 10 || LblNetDown == null) return;
+                            LblNetDown.Text = string.Format("↓ {0:0.00} Mbps", net.DownMbps);
+                            LblNetUp.Text = string.Format("↑ {0:0.00} Mbps", net.UpMbps);
+                            LblNetMeta.Text = string.Format("{0}\nYerel IP: {1}  •  Ağ Geçidi: {2}  •  DNS: {3}  •  Aktif TCP: {4}",
+                                net.AdapterName, net.LocalIp, net.Gateway, net.DnsList, net.ActiveTcpCount);
+                            NetDownHistory.Enqueue(net.DownMbps);
+                            while (NetDownHistory.Count > 45) NetDownHistory.Dequeue();
+                            DrawSparkline(NetSparkCanvas, NetDownHistory, 0, Math.Max(10, net.DownMbps * 1.2), ThemeAccents[CurrentThemeIdx]);
+                        }));
+                    });
                     if (++InsightTickCounter % 5 == 0) RefreshDrivesAndProcsUi();
                 }
 
@@ -8366,7 +8430,7 @@ namespace SistemMonitoru
             if (TopAccentStrip != null) TopAccentStrip.Visibility = Visibility.Collapsed;
             if (!IsVisible || WindowState == WindowState.Minimized) return; // 0% CPU when hidden/gaming!
 
-            ShellBorder.CornerRadius = new CornerRadius(16);
+            ShellBorder.CornerRadius = new CornerRadius(AllowsTransparency ? 16 : 0);
             ShellBorder.BorderThickness = new Thickness(UiRgbEdgeThickness);
 
             RgbEdgeAngle = (RgbEdgeAngle + (0.012 * UiRgbEdgeSpeed)) % (Math.PI * 2.0);
@@ -8425,7 +8489,7 @@ namespace SistemMonitoru
         {
             try
             {
-                Opacity = Math.Max(0.75, Math.Min(1.0, UiWindowOpacity / 100.0));
+                if (AllowsTransparency) Opacity = Math.Max(0.75, Math.Min(1.0, UiWindowOpacity / 100.0));
                 if (TopAccentStrip != null) TopAccentStrip.Visibility = UiShowTopAccent ? Visibility.Visible : Visibility.Collapsed;
                 Thickness cardPad = UiCardDensity == 0 ? new Thickness(10, 8, 10, 8) : (UiCardDensity == 2 ? new Thickness(18, 15, 18, 15) : new Thickness(14, 12, 14, 12));
                 foreach (Border cb in AllCardBorders)
